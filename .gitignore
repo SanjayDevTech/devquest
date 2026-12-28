@@ -1,2 +1,7 @@
 # Original spec: describes the first user, so it stays local.
 devquest-prompt.md
+.venv/
+__pycache__/
+dist/
+.pytest_cache/
+.ruff_cache/

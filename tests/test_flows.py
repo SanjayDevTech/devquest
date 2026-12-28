@@ -1,0 +1,189 @@
+import shutil
+import subprocess
+import sys
+
+import pytest
+from conftest import PLAN, Game
+
+from devquest import DevQuestError, attempts, db, paths, plan, transfer
+
+
+def test_a_day_of_quests(game, tmp_path):
+    first = game.quests()
+    assert [q["type"] for q in first] == ["leetcode", "concept"]
+    assert first[0]["item"] == "two-sum"
+    solution = tmp_path / "two_sum.py"
+    solution.write_text("def two_sum(): ...\n")
+    assert game.log("leetcode", topic="arrays", item="two-sum", file=str(solution)).xp == 30
+    assert game.log("concept", "miss", topic=first[1]["topic"], notes="Mixed up two ideas").xp == 20
+    assert [q["done"] for q in game.quests()] == [True, True]
+    assert [q["topic"] for q in game.quests()] == [q["topic"] for q in first]
+
+
+def test_invalid_and_reused_proof_is_rejected(game, tmp_path):
+    with pytest.raises(DevQuestError, match="needs one proof"):
+        game.log("leetcode", topic="arrays")
+    with pytest.raises(DevQuestError, match="not found"):
+        game.log("leetcode", topic="arrays", file=str(tmp_path / "missing.py"))
+    with pytest.raises(DevQuestError, match="failed"):
+        game.log("leetcode", topic="arrays", test=f'"{sys.executable}" -c "raise SystemExit(1)"')
+    with pytest.raises(DevQuestError, match="needs a summary"):
+        game.log("concept", topic="caching")
+    command = f'"{sys.executable}" -c "pass"'
+    assert game.log("leetcode", topic="arrays", test=command, test_dir=str(tmp_path)).xp == 30
+    game.next_day()
+    with pytest.raises(DevQuestError, match="already used"):
+        game.log("leetcode", topic="arrays", test=command, test_dir=str(tmp_path))
+    assert game.progress().xp == 30
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
+def test_a_commit_proves_work_once(game, tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*args):
+        return subprocess.run(
+            ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "work")
+    head = git("rev-parse", "HEAD")
+    with pytest.raises(DevQuestError, match="doesn't exist"):
+        game.log("build", commit_hash="1234567", repo=str(repo))
+    assert game.log("build", commit_hash=head, repo=str(repo)).xp == 40
+    with pytest.raises(DevQuestError, match="already used"):
+        game.log("build", commit_hash=head[:8], repo=str(repo))
+
+
+def test_reviews_earn_only_when_due(game):
+    game.log("concept", topic="caching", notes="Explained write-through")
+    assert game.log("review", topic="caching", notes="Early").xp == 0
+    game.next_day(10)
+    assert [d["topic"] for d in game.due()] == ["caching"]
+    assert game.log("review", topic="caching", notes="Recalled it").xp == 10
+
+
+def test_a_boss_gives_xp_once_and_its_gaps_become_reviews(game):
+    fields = dict(covered=["arrays", "caching"], gaps=["queues"], score=2, notes="Weak on queues")
+    assert game.log("boss", "partial", **fields).xp == 100
+    with pytest.raises(DevQuestError, match="already used"):
+        game.log("boss", "partial", **fields)
+    game.next_day()
+    assert [d["topic"] for d in game.due()] == ["queues"]
+
+
+def test_a_changed_plan_keeps_history_and_starts_tomorrow(game):
+    game.log("concept", topic="queues", notes="At least once delivery")
+    without_queues = PLAN.split('[[topics]]\nid = "queues"')[0].replace("Test plan", "Smaller")
+    start = game.apply(without_queues)
+    assert start == game.now.date().fromordinal(game.now.date().toordinal() + 1)
+    with db.session() as conn:
+        assert plan.load_active(conn, game.now.date())[0].name == "Test plan"
+    game.next_day()
+    game.quests()
+    with db.session() as conn:
+        assert "queues" not in [t["id"] for t in attempts.topics(conn)]
+    assert game.progress().xp == 20
+    game.apply(PLAN, use_today=True)
+    with db.session() as conn:
+        assert "queues" in [t["id"] for t in attempts.topics(conn)]
+    assert list(paths.backups().glob("plan-*.toml"))
+
+
+def test_a_broken_plan_is_rejected_and_the_old_one_stays(game):
+    for broken, problem in (
+        ("name = ", "isn't valid TOML"),
+        (PLAN.replace('title = "Problem"', 'title = "Problem"\nxp = 900'), "from 5 to 50"),
+        (PLAN.replace('id = "queues"', 'id = "caching"'), "used twice"),
+        ("boss_xp = 999\n" + PLAN, "unknown setting"),
+    ):
+        with pytest.raises(plan.PlanError, match=problem):
+            game.apply(broken, use_today=True)
+    assert paths.plan_file().read_text(encoding="utf-8") == PLAN
+
+
+def test_a_one_day_phase_and_a_weekly_task(game):
+    day = game.now.date()
+    weekly = PLAN + f"""
+[[tasks]]
+id = "essay"
+title = "Essay"
+proof = "summary"
+xp = 25
+schedule = "weekly"
+
+[[phases]]
+name = "Interview eve"
+start = {day}
+end = {day}
+tasks = ["concept", "concept"]
+"""
+    game.apply(weekly, use_today=True)
+    assert [q["type"] for q in game.quests()] == ["concept", "concept"]
+    game.next_day()
+    assert [q["type"] for q in game.quests()] == ["leetcode", "concept", "essay"]
+    game.log("essay", notes="Wrote it")
+    game.next_day()
+    assert "essay" not in [q["type"] for q in game.quests()]
+    game.next_day(6)
+    assert "essay" in [q["type"] for q in game.quests()]
+
+
+def test_moving_the_goal_date_moves_later_phases(game):
+    text = PLAN.replace('text = "Learn things"', 'text = "Learn things"\ndate = 2031-06-01') + """
+[[phases]]
+name = "Final week"
+start = 2031-05-25
+end = 2031-05-31
+"""
+    game.apply(text, use_today=True)
+    with db.session() as conn:
+        change = plan.prepare(conn, text.replace("date = 2031-06-01", "date = 2031-06-15"),
+                              game.now.date())
+    assert change.plan.phases[0].start.isoformat() == "2031-06-08"
+    assert any("Final week" in line for line in change.lines)
+
+
+def test_goal_dates_of_every_kind_and_both_templates():
+    from importlib import resources
+
+    for goal in ("", 'date = 2040-01-01\ndate_status = "tentative"',
+                 'date = 2040-01-01\ndate_status = "fixed"',
+                 'date = 2000-01-01\ndate_status = "fixed"'):
+        parsed = plan.parse(PLAN.replace('text = "Learn things"', goal))
+        assert (parsed.goal_date is None) == (not goal)
+    templates = resources.files("devquest") / "data" / "templates"
+    for name in ("interview-prep", "blank"):
+        parsed = plan.parse((templates / f"{name}.toml").read_text(encoding="utf-8"))
+        assert parsed.goal_date is None and parsed.tasks
+
+
+def test_export_then_import_twice_gives_the_same_totals(game, tmp_path, monkeypatch):
+    solution = tmp_path / "s.py"
+    solution.write_text("print(1)\n")
+    game.log("leetcode", topic="arrays", item="two-sum", file=str(solution), hints=1)
+    game.log("concept", topic="caching", notes="ok")
+    game.next_day(2)
+    game.log("review", topic="caching", notes="still ok")
+    with db.session() as conn:
+        data = transfer.export_data(conn, game.now)
+    original = game.progress()
+    data["attempts"][0]["base_xp"] = 99999  # made-up XP is ignored
+
+    monkeypatch.setenv("DEVQUEST_HOME", str(tmp_path / "second"))
+    for expected in (3, 0):
+        with db.session(create=True) as conn:
+            assert transfer.import_data(conn, data, game.now.date()) == expected
+    other = game.progress()
+    assert (other.xp, other.level) == (original.xp, original.level) == (45, 2)
+
+
+def test_two_data_folders_do_not_affect_each_other(game, tmp_path, monkeypatch):
+    game.log("concept", topic="caching", notes="first folder")
+    monkeypatch.setenv("DEVQUEST_HOME", str(tmp_path / "friend"))
+    friend = Game('name = "Spanish"\n[[tasks]]\nid = "speak"\ntitle = "Speak"\n'
+                  'proof = "summary"\nxp = 20\n')
+    assert friend.progress().xp == 0
+    assert friend.log("speak", notes="Ordered food").xp == 20

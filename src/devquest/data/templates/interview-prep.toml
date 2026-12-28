@@ -1,0 +1,318 @@
+# Interview preparation. Change anything here, then run:
+#   quest plan apply FILE
+name = "Interview preparation"
+background = "Preparing for software engineering interviews."
+
+[goal]
+text = "Do well in software engineering interviews."
+date_status = "none"
+
+[review]
+intervals = [1, 3, 7, 14]
+
+[[tasks]]
+id = "leetcode"
+title = "LeetCode problem"
+proof = "code"
+xp = 30
+xp_hints = 15
+areas = ["LeetCode"]
+
+[[tasks]]
+id = "concept"
+title = "Concept"
+proof = "summary"
+xp = 20
+areas = ["Backend", "HLD", "LLD", "AI agents"]
+
+[[tasks]]
+id = "build"
+title = "Build task"
+proof = "code"
+xp = 40
+areas = ["Backend", "HLD", "LLD", "AI agents"]
+
+# LeetCode topics and well-known problems
+
+[[topics]]
+id = "arrays-hashing"
+title = "Arrays and hashing"
+area = "LeetCode"
+problems = [
+  { title = "Two Sum", difficulty = "easy", url = "https://leetcode.com/problems/two-sum/" },
+  { title = "Contains Duplicate", difficulty = "easy", url = "https://leetcode.com/problems/contains-duplicate/" },
+  { title = "Valid Anagram", difficulty = "easy", url = "https://leetcode.com/problems/valid-anagram/" },
+  { title = "Group Anagrams", difficulty = "medium", url = "https://leetcode.com/problems/group-anagrams/" },
+  { title = "Product of Array Except Self", difficulty = "medium", url = "https://leetcode.com/problems/product-of-array-except-self/" },
+]
+
+[[topics]]
+id = "two-pointers"
+title = "Two pointers"
+area = "LeetCode"
+problems = [
+  { title = "Valid Palindrome", difficulty = "easy", url = "https://leetcode.com/problems/valid-palindrome/" },
+  { title = "Two Sum II - Input Array Is Sorted", difficulty = "medium", url = "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/" },
+  { title = "3Sum", difficulty = "medium", url = "https://leetcode.com/problems/3sum/" },
+  { title = "Container With Most Water", difficulty = "medium", url = "https://leetcode.com/problems/container-with-most-water/" },
+  { title = "Trapping Rain Water", difficulty = "hard", url = "https://leetcode.com/problems/trapping-rain-water/" },
+]
+
+[[topics]]
+id = "sliding-window"
+title = "Sliding window"
+area = "LeetCode"
+problems = [
+  { title = "Best Time to Buy and Sell Stock", difficulty = "easy", url = "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/" },
+  { title = "Longest Substring Without Repeating Characters", difficulty = "medium", url = "https://leetcode.com/problems/longest-substring-without-repeating-characters/" },
+  { title = "Longest Repeating Character Replacement", difficulty = "medium", url = "https://leetcode.com/problems/longest-repeating-character-replacement/" },
+  { title = "Permutation in String", difficulty = "medium", url = "https://leetcode.com/problems/permutation-in-string/" },
+  { title = "Minimum Window Substring", difficulty = "hard", url = "https://leetcode.com/problems/minimum-window-substring/" },
+]
+
+[[topics]]
+id = "stack"
+title = "Stack"
+area = "LeetCode"
+problems = [
+  { title = "Valid Parentheses", difficulty = "easy", url = "https://leetcode.com/problems/valid-parentheses/" },
+  { title = "Min Stack", difficulty = "medium", url = "https://leetcode.com/problems/min-stack/" },
+  { title = "Evaluate Reverse Polish Notation", difficulty = "medium", url = "https://leetcode.com/problems/evaluate-reverse-polish-notation/" },
+  { title = "Daily Temperatures", difficulty = "medium", url = "https://leetcode.com/problems/daily-temperatures/" },
+  { title = "Largest Rectangle in Histogram", difficulty = "hard", url = "https://leetcode.com/problems/largest-rectangle-in-histogram/" },
+]
+
+[[topics]]
+id = "binary-search"
+title = "Binary search"
+area = "LeetCode"
+problems = [
+  { title = "Binary Search", difficulty = "easy", url = "https://leetcode.com/problems/binary-search/" },
+  { title = "Search a 2D Matrix", difficulty = "medium", url = "https://leetcode.com/problems/search-a-2d-matrix/" },
+  { title = "Koko Eating Bananas", difficulty = "medium", url = "https://leetcode.com/problems/koko-eating-bananas/" },
+  { title = "Find Minimum in Rotated Sorted Array", difficulty = "medium", url = "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/" },
+  { title = "Search in Rotated Sorted Array", difficulty = "medium", url = "https://leetcode.com/problems/search-in-rotated-sorted-array/" },
+]
+
+[[topics]]
+id = "linked-list"
+title = "Linked list"
+area = "LeetCode"
+problems = [
+  { title = "Reverse Linked List", difficulty = "easy", url = "https://leetcode.com/problems/reverse-linked-list/" },
+  { title = "Merge Two Sorted Lists", difficulty = "easy", url = "https://leetcode.com/problems/merge-two-sorted-lists/" },
+  { title = "Linked List Cycle", difficulty = "easy", url = "https://leetcode.com/problems/linked-list-cycle/" },
+  { title = "Reorder List", difficulty = "medium", url = "https://leetcode.com/problems/reorder-list/" },
+  { title = "Remove Nth Node From End of List", difficulty = "medium", url = "https://leetcode.com/problems/remove-nth-node-from-end-of-list/" },
+]
+
+[[topics]]
+id = "trees"
+title = "Trees"
+area = "LeetCode"
+problems = [
+  { title = "Invert Binary Tree", difficulty = "easy", url = "https://leetcode.com/problems/invert-binary-tree/" },
+  { title = "Maximum Depth of Binary Tree", difficulty = "easy", url = "https://leetcode.com/problems/maximum-depth-of-binary-tree/" },
+  { title = "Binary Tree Level Order Traversal", difficulty = "medium", url = "https://leetcode.com/problems/binary-tree-level-order-traversal/" },
+  { title = "Validate Binary Search Tree", difficulty = "medium", url = "https://leetcode.com/problems/validate-binary-search-tree/" },
+  { title = "Lowest Common Ancestor of a Binary Search Tree", difficulty = "medium", url = "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/" },
+]
+
+[[topics]]
+id = "graphs"
+title = "Graphs"
+area = "LeetCode"
+problems = [
+  { title = "Number of Islands", difficulty = "medium", url = "https://leetcode.com/problems/number-of-islands/" },
+  { title = "Clone Graph", difficulty = "medium", url = "https://leetcode.com/problems/clone-graph/" },
+  { title = "Course Schedule", difficulty = "medium", url = "https://leetcode.com/problems/course-schedule/" },
+  { title = "Rotting Oranges", difficulty = "medium", url = "https://leetcode.com/problems/rotting-oranges/" },
+  { title = "Pacific Atlantic Water Flow", difficulty = "medium", url = "https://leetcode.com/problems/pacific-atlantic-water-flow/" },
+]
+
+[[topics]]
+id = "heap"
+title = "Heap"
+area = "LeetCode"
+problems = [
+  { title = "Kth Largest Element in a Stream", difficulty = "easy", url = "https://leetcode.com/problems/kth-largest-element-in-a-stream/" },
+  { title = "Last Stone Weight", difficulty = "easy", url = "https://leetcode.com/problems/last-stone-weight/" },
+  { title = "K Closest Points to Origin", difficulty = "medium", url = "https://leetcode.com/problems/k-closest-points-to-origin/" },
+  { title = "Task Scheduler", difficulty = "medium", url = "https://leetcode.com/problems/task-scheduler/" },
+  { title = "Find Median from Data Stream", difficulty = "hard", url = "https://leetcode.com/problems/find-median-from-data-stream/" },
+]
+
+[[topics]]
+id = "dynamic-programming"
+title = "Dynamic programming"
+area = "LeetCode"
+problems = [
+  { title = "Climbing Stairs", difficulty = "easy", url = "https://leetcode.com/problems/climbing-stairs/" },
+  { title = "House Robber", difficulty = "medium", url = "https://leetcode.com/problems/house-robber/" },
+  { title = "Coin Change", difficulty = "medium", url = "https://leetcode.com/problems/coin-change/" },
+  { title = "Longest Increasing Subsequence", difficulty = "medium", url = "https://leetcode.com/problems/longest-increasing-subsequence/" },
+  { title = "Longest Common Subsequence", difficulty = "medium", url = "https://leetcode.com/problems/longest-common-subsequence/" },
+]
+
+# Backend
+
+[[topics]]
+id = "api-design"
+title = "API design"
+area = "Backend"
+
+[[topics]]
+id = "indexes"
+title = "Indexes"
+area = "Backend"
+
+[[topics]]
+id = "transactions"
+title = "Transactions"
+area = "Backend"
+
+[[topics]]
+id = "auth"
+title = "Auth"
+area = "Backend"
+
+[[topics]]
+id = "caching"
+title = "Caching"
+area = "Backend"
+
+[[topics]]
+id = "queues"
+title = "Queues"
+area = "Backend"
+
+[[topics]]
+id = "idempotency"
+title = "Idempotency"
+area = "Backend"
+
+[[topics]]
+id = "rate-limits"
+title = "Rate limits"
+area = "Backend"
+
+[[topics]]
+id = "pagination"
+title = "Pagination"
+area = "Backend"
+
+[[topics]]
+id = "n-plus-one"
+title = "N+1 queries"
+area = "Backend"
+
+[[topics]]
+id = "logging"
+title = "Logging"
+area = "Backend"
+
+# HLD
+
+[[topics]]
+id = "url-shortener"
+title = "URL shortener"
+area = "HLD"
+
+[[topics]]
+id = "rate-limiter"
+title = "Rate limiter"
+area = "HLD"
+
+[[topics]]
+id = "notifications"
+title = "Notifications"
+area = "HLD"
+
+[[topics]]
+id = "news-feed"
+title = "News feed"
+area = "HLD"
+
+[[topics]]
+id = "chat"
+title = "Chat"
+area = "HLD"
+
+[[topics]]
+id = "job-alerts"
+title = "Job alerts"
+area = "HLD"
+
+# LLD
+
+[[topics]]
+id = "solid"
+title = "SOLID"
+area = "LLD"
+
+[[topics]]
+id = "strategy"
+title = "Strategy"
+area = "LLD"
+
+[[topics]]
+id = "adapter"
+title = "Adapter"
+area = "LLD"
+
+[[topics]]
+id = "observer"
+title = "Observer"
+area = "LLD"
+
+[[topics]]
+id = "state-machine"
+title = "State machine"
+area = "LLD"
+
+[[topics]]
+id = "parking-lot"
+title = "Parking lot"
+area = "LLD"
+
+[[topics]]
+id = "lru-cache"
+title = "LRU cache"
+area = "LLD"
+
+# AI agents
+
+[[topics]]
+id = "tool-calling"
+title = "Tool calling"
+area = "AI agents"
+
+[[topics]]
+id = "structured-output"
+title = "Structured output"
+area = "AI agents"
+
+[[topics]]
+id = "agent-loop"
+title = "Agent loop"
+area = "AI agents"
+
+[[topics]]
+id = "evals"
+title = "Evals"
+area = "AI agents"
+
+[[topics]]
+id = "rag"
+title = "RAG"
+area = "AI agents"
+
+[[topics]]
+id = "prompt-injection"
+title = "Prompt injection"
+area = "AI agents"
+
+[[topics]]
+id = "human-approval"
+title = "Human approval"
+area = "AI agents"

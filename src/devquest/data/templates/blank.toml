@@ -1,0 +1,58 @@
+# A blank DevQuest plan. Edit it, then run:  quest plan apply FILE
+# Lines starting with # are examples. Remove the # to use one.
+name = "My learning plan"
+background = ""
+# fun = false            # turns animations off
+
+[goal]
+text = ""
+date_status = "none"     # none, tentative or fixed
+# date = "YYYY-MM-DD"    # needed when date_status is tentative or fixed
+
+[review]
+intervals = [1, 3, 7, 14]
+
+# XP for built-in tasks, 5 to 50. Boss XP can't be changed.
+# [xp]
+# duel = 40
+# review = 10
+# learned = 15
+
+[[tasks]]
+id = "concept"
+title = "Learn one idea"
+proof = "summary"        # summary, code, commit, test or file
+xp = 20
+
+# A weekly task appears only when it is due.
+# [[tasks]]
+# id = "build"
+# title = "Build something small"
+# proof = "code"
+# xp = 40
+# schedule = "weekly"
+
+# Your own task type, on chosen weekdays.
+# [[tasks]]
+# id = "speaking"
+# title = "Speak for ten minutes"
+# proof = "summary"
+# xp = 20
+# schedule = "weekdays"
+# weekdays = ["mon", "wed", "fri"]
+# areas = ["Speaking"]
+# count = 1
+
+# Topics. You can also use:  quest topic add
+# [[topics]]
+# id = "small-talk"
+# title = "Small talk"
+# area = "Speaking"
+
+# A dated phase. When it ends, the normal plan returns by itself.
+# [[phases]]
+# name = "Focus week"
+# start = "YYYY-MM-DD"
+# end = "YYYY-MM-DD"
+# focus = ["Speaking"]
+# tasks = ["concept"]

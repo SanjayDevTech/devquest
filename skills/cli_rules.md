@@ -1,0 +1,5 @@
+- Read and change DevQuest data only through the `quest` command. Never open the database.
+- Run one `quest` command at a time: no pipes, `&&`, environment variables or other shell-specific syntax.
+- For a summary or notes, write a UTF-8 file `notes.md` in the data folder (`quest plan path --json` gives `data_folder`) and pass `--notes-file` with its full path.
+- After `quest log`, announce the result in one short line using the real numbers it printed.
+- If `quest` reports a problem, say what it said. Don't invent data or retry with made-up values.
