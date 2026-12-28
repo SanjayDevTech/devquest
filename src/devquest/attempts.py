@@ -167,10 +167,31 @@ def journey(conn: sqlite3.Connection) -> dict:
             "strongest_topics": [t["title"] for t in ranked_topics(conn, strongest=True)]}
 
 
+def boss_info(conn: sqlite3.Connection, plan: Plan, today: date) -> dict:
+    """Whether a boss is due, how hard it should be and which topics to draw from."""
+    row = conn.execute(
+        "SELECT MAX(day) AS day FROM attempts WHERE task_type = 'boss'").fetchone()
+    first = conn.execute("SELECT MIN(day) AS day FROM attempts").fetchone()
+    since = row["day"] or first["day"]
+    due = bool(since) and (today - date.fromisoformat(since)).days >= plan.boss_every_days
+    current = progress(conn)
+    recent = [r["topic_id"] for r in conn.execute(
+        "SELECT topic_id, MAX(created_at) AS at FROM attempts WHERE topic_id != '' "
+        "GROUP BY topic_id ORDER BY at DESC LIMIT 5")]
+    return {
+        "due": due or current.waiting_gate is not None,
+        "difficulty_medal": current.medal,
+        "final_boss": current.level == rules.MAX_LEVEL - 1,
+        "waiting_for_level": current.waiting_gate,
+        "weak_topics": [t["topic"] for t in ranked_topics(conn)],
+        "recent_topics": recent,
+    }
+
+
 # --- Saving ------------------------------------------------------------------
 
 
-def _check_entry(conn: sqlite3.Connection, plan: Plan, entry: Entry) -> None:
+def check_entry(conn: sqlite3.Connection, plan: Plan, entry: Entry) -> None:
     if plan.task(entry.task_type) is None:
         known = sorted({t.id for t in plan.tasks} | set(rules.DEFAULT_XP) | {"boss"})
         raise DevQuestError(f"Unknown task type '{entry.task_type}'. Use one of: "
@@ -186,8 +207,16 @@ def _check_entry(conn: sqlite3.Connection, plan: Plan, entry: Entry) -> None:
     if entry.task_type == "boss":
         if entry.topic:
             raise DevQuestError("A boss takes its topics with --covered, not --topic.")
-        if len(set(entry.covered)) != 2 or entry.score is None:
-            raise DevQuestError("A boss needs --covered twice (two topics) and --score.")
+        if len(set(entry.covered)) < 2 or entry.score is None:
+            raise DevQuestError("A boss needs --covered at least twice (two topics) and --score.")
+        if len(set(entry.gaps)) > 3:
+            raise DevQuestError("Name at most the three biggest gaps with --gap.")
+        if entry.result == "pass" and progress(conn).level == rules.MAX_LEVEL - 1:
+            areas = {t["area"] for t in topics(conn)}
+            missing = areas - {topic(conn, i)["area"] for i in entry.covered}
+            if missing:
+                raise DevQuestError("The level 50 boss covers the whole plan. Add a --covered "
+                                    f"topic from: {', '.join(sorted(missing))}")
     elif entry.covered or entry.gaps:
         raise DevQuestError("--covered and --gap are only for a boss.")
     if entry.task_type in NEEDS_TOPIC and not entry.topic:
@@ -200,7 +229,7 @@ def _check_entry(conn: sqlite3.Connection, plan: Plan, entry: Entry) -> None:
 def record(conn: sqlite3.Connection, plan: Plan, plan_sha: str, entry: Entry,
            now: datetime) -> Recorded:
     """Check an attempt and its proof, then save it. Raises without saving anything."""
-    _check_entry(conn, plan, entry)
+    check_entry(conn, plan, entry)
     today = now.date()
     day = today.isoformat()
     created_at = now.astimezone(UTC).isoformat()
@@ -266,6 +295,42 @@ def record(conn: sqlite3.Connection, plan: Plan, plan_sha: str, entry: Entry,
     db.set_meta(conn, "peak_level", str(after.level))
     return Recorded(attempt_id, after.xp - before.xp, before, after, streak_before,
                     streak(conn, today), first_today, days_away)
+
+
+def prove(conn: sqlite3.Connection, plan_for, attempt_id: str, today: date,
+          **given) -> Recorded:
+    """Add proof to a passed attempt that was saved without any, and give its XP.
+
+    `plan_for` maps a plan sha to the plan that was in force for the attempt.
+    """
+    rows = conn.execute("SELECT * FROM attempts WHERE id LIKE ? || '%'",
+                        (attempt_id.replace("%", "").replace("_", ""),)).fetchall()
+    if len(attempt_id) < 4 or len(rows) != 1:
+        raise DevQuestError(f"No single attempt matches '{attempt_id}'. Give more of its id.")
+    row = rows[0]
+    task = plan_for(row["plan_sha"]).task(row["task_type"])
+    if task is None or task.proof not in rules.CODE_PROOFS:
+        raise DevQuestError("That attempt doesn't need proof. It earns XP from its summary.")
+    if row["result"] != "pass":
+        raise DevQuestError("Only a pass can be proven.")
+    if conn.execute("SELECT 1 FROM proofs WHERE attempt_id = ?", (row["id"],)).fetchone():
+        raise DevQuestError("That attempt already has proof.")
+    found = proof.check(task.proof, **given)
+    used = conn.execute(
+        "SELECT a.day FROM proofs p JOIN attempts a ON a.id = p.attempt_id "
+        "WHERE p.fingerprint = ?", (found.fingerprint,)).fetchone()
+    if used:
+        raise DevQuestError(f"That proof was already used on {used['day']}. "
+                            "The same proof can't earn XP twice.")
+    before, streak_before = progress(conn), streak(conn, today)
+    conn.execute("INSERT INTO proofs VALUES (?, ?, ?, ?)",
+                 (row["id"], found.kind, found.fingerprint, found.detail))
+    conn.execute("UPDATE attempts SET base_xp = ? WHERE id = ?",
+                 (task.xp_hints if row["hints"] else task.xp, row["id"]))
+    after = progress(conn)
+    db.set_meta(conn, "peak_level", str(after.level))
+    return Recorded(row["id"], after.xp - before.xp, before, after, streak_before,
+                    streak(conn, today), False, 0)
 
 
 def _finish_slot(conn: sqlite3.Connection, day: str, entry: Entry, attempt_id: str) -> None:

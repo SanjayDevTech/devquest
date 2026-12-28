@@ -7,13 +7,15 @@ can't invent points.
 import json
 import sqlite3
 import uuid
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
-from . import DevQuestError, attempts, paths, rules, scheduling
+from . import DevQuestError, attempts, checks, db, paths, proof, rules, scheduling
 from . import plan as plans
 
 FORMAT = "devquest-export"
+RESULTS_FORMAT = "devquest-results"
 VERSION = 1
 
 ATTEMPT_FIELDS = ("id", "day", "created_at", "task_type", "topic_id", "area", "item_id",
@@ -40,8 +42,9 @@ def export_data(conn: sqlite3.Connection, now: datetime) -> dict:
         row["topics"] = _rows(
             conn, "SELECT topic_id, area, role FROM attempt_topics WHERE attempt_id = ?", row["id"])
         found.append(row)
-    checks = _rows(conn, f"SELECT {', '.join(CHECK_FIELDS)} FROM checks ORDER BY day, id")
-    for check in checks:
+    saved_checks = _rows(
+        conn, f"SELECT {', '.join(CHECK_FIELDS)} FROM checks ORDER BY day, id")
+    for check in saved_checks:
         check["scores"] = _rows(
             conn, "SELECT skill_id, score FROM check_scores WHERE check_id = ?", check["id"])
         check["answers"] = _rows(
@@ -59,13 +62,15 @@ def export_data(conn: sqlite3.Connection, now: datetime) -> dict:
             "streak": attempts.streak(conn, today),
             "weak_topics": attempts.ranked_topics(conn),
             "due_reviews": attempts.due(conn, loaded[0], today) if loaded else [],
+            "boss": attempts.boss_info(conn, loaded[0], today) if loaded else None,
+            "next_check": str(checks.next_due(conn, today) or ""),
         },
         "plan_versions": _rows(
             conn, "SELECT toml, applied_at, effective_from FROM plan_versions ORDER BY id"),
         "topics": _rows(conn, f"SELECT {', '.join(TOPIC_FIELDS)} FROM topics ORDER BY rowid"),
         "daily_tasks": _rows(conn, "SELECT * FROM daily_tasks ORDER BY day, slot"),
         "attempts": found,
-        "checks": checks,
+        "checks": saved_checks,
     }
 
 
@@ -99,8 +104,12 @@ def _checked_attempt(raw: dict) -> dict:
 def add_attempt(conn: sqlite3.Connection, plan: plans.Plan, row: dict, proof: dict | None,
                 links: list[dict]) -> bool:
     """Insert one imported attempt, calculating its XP here. False if already saved."""
-    if conn.execute("SELECT 1 FROM attempts WHERE id = ?", (row["id"],)).fetchone():
-        return False
+    known = conn.execute("SELECT 1 FROM attempts WHERE id = ?", (row["id"],)).fetchone()
+    if known:
+        # Proof added on the other machine since the last import still counts.
+        if proof is None or conn.execute(
+                "SELECT 1 FROM proofs WHERE attempt_id = ?", (row["id"],)).fetchone():
+            return False
     task = plan.task(row["task_type"])
     if task is None:
         raise DevQuestError(f"The file has an unknown task type: '{row['task_type']}'")
@@ -114,6 +123,12 @@ def add_attempt(conn: sqlite3.Connection, plan: plans.Plan, row: dict, proof: di
         row["task_type"], row["result"], row["hints"], proof_kind=task.proof, xp=task.xp,
         xp_hints=task.xp_hints, has_summary=bool(row["notes"].strip()), has_proof=has_proof,
         review_due=review_due)
+    if known:
+        conn.execute("INSERT INTO proofs VALUES (?, ?, ?, ?)",
+                     (row["id"], proof["kind"], proof["fingerprint"], proof.get("detail", "")))
+        conn.execute("UPDATE attempts SET base_xp = max(base_xp, ?) WHERE id = ?",
+                     (base_xp, row["id"]))
+        return False
     columns = [*ATTEMPT_FIELDS, "base_xp"]
     conn.execute(
         f"INSERT INTO attempts ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
@@ -165,8 +180,8 @@ def import_data(conn: sqlite3.Connection, data: dict, today: date) -> int:
                 "attempt_id) VALUES (?, ?, ?, ?, ?, ?)",
                 [slot[k] for k in ("day", "slot", "task_type", "topic_id", "item_id",
                                    "attempt_id")])
-        for check in data.get("checks", []):
-            _add_check(conn, check)
+        for saved in data.get("checks", []):
+            _add_check(conn, saved)
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise DevQuestError(f"The file is damaged or incomplete ({error}).") from None
 
@@ -197,3 +212,103 @@ def _add_check(conn: sqlite3.Connection, check: dict) -> None:
         conn.execute("INSERT OR REPLACE INTO check_answers VALUES (?, ?, ?, ?, ?)",
                      (check["id"], answer["n"], answer["skill_id"], answer["question"],
                       answer["answer"]))
+
+
+# --- Results from the Claude chat skill --------------------------------------
+
+
+@dataclass
+class Imported:
+    added: int
+    need_proof: list[tuple[str, str]]  # (attempt id, what it was)
+
+
+def _content_id(*parts: object) -> str:
+    """An id made from the content, so the same file never counts twice.
+
+    Ids written by a chat model aren't reliably random, so they aren't used.
+    """
+    text = json.dumps(parts, sort_keys=True, ensure_ascii=False)
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"devquest:{text}"))
+
+
+def _number(value: object, name: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 24 * 60:
+        raise DevQuestError(f"'{name}' must be a whole number, not negative.")
+    return value
+
+
+def import_results(conn: sqlite3.Connection, data: dict, now: datetime) -> Imported:
+    """Save the attempts from a chat session. Any XP written in the file is ignored."""
+    if data.get("version") != VERSION:
+        raise DevQuestError("That results file is from a different DevQuest version.")
+    today = now.date()
+    loaded = plans.load_active(conn, today)
+    if loaded is None:
+        raise DevQuestError("Import your plan first: quest plan apply FILE, or quest init.")
+    plan, plan_sha = loaded
+    result = Imported(0, [])
+    try:
+        for topic in data.get("topics", []):
+            if not plans.SLUG.match(topic["id"]) or not topic["title"].strip() \
+                    or not topic["area"].strip():
+                raise DevQuestError(f"Bad topic in the file: {topic.get('id')}")
+            conn.execute(
+                "INSERT OR IGNORE INTO topics (id, title, area, source, created_on) "
+                "VALUES (?, ?, ?, 'user', ?)",
+                (topic["id"], topic["title"].strip(), topic["area"].strip(), today.isoformat()))
+        for order, raw in enumerate(data.get("attempts", [])):
+            _import_chat_attempt(conn, plan, plan_sha, raw, order, now, result)
+        for check in data.get("checks", []):
+            _import_chat_check(conn, check, today)
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        raise DevQuestError(f"The file is damaged or incomplete ({error}).") from None
+    db.set_meta(conn, "peak_level", str(attempts.progress(conn).level))
+    return result
+
+
+def _import_chat_attempt(conn, plan, plan_sha, raw, order, now, result: Imported) -> None:
+    day = date.fromisoformat(raw["date"])
+    if day > now.date():
+        raise DevQuestError(f"An attempt is dated in the future: {day}")
+    covered, gaps = list(raw.get("covered", [])), list(raw.get("gaps", []))
+    entry = attempts.Entry(
+        task_type=raw["type"], result=raw["result"], topic=raw.get("topic", ""),
+        item=raw.get("item", ""), difficulty=raw.get("difficulty", ""),
+        hints=_number(raw.get("hints", 0), "hints"),
+        minutes=_number(raw.get("minutes", 0), "minutes"), score=raw.get("score"),
+        notes=raw.get("notes", "").strip(), covered=covered, gaps=gaps)
+    attempts.check_entry(conn, plan, entry)
+    moment = min(datetime.combine(day, time(12)).astimezone(), now)
+    row = {
+        "id": _content_id(raw["date"], entry.task_type, entry.topic, entry.item, entry.result,
+                          entry.hints, entry.minutes, entry.notes, covered, gaps),
+        "day": day.isoformat(),
+        "created_at": (moment.astimezone(UTC) + timedelta(microseconds=order)).isoformat(),
+        "task_type": entry.task_type, "topic_id": entry.topic,
+        "area": attempts.topic(conn, entry.topic)["area"] if entry.topic else "",
+        "item_id": entry.item, "difficulty": entry.difficulty, "result": entry.result,
+        "hints": entry.hints, "minutes": entry.minutes, "score": entry.score,
+        "notes": entry.notes, "plan_sha": plan_sha, "source": "chat",
+    }
+    task = plan.task(entry.task_type)
+    saved = None
+    if task.proof == "summary" and entry.notes:
+        found = proof.summary(entry.task_type, entry.topic, entry.item, entry.notes, row["day"])
+        saved = {"kind": found.kind, "fingerprint": found.fingerprint}
+    links = [{"topic_id": i, "area": attempts.topic(conn, i)["area"], "role": role}
+             for role, ids in (("covered", covered), ("gap", gaps)) for i in dict.fromkeys(ids)]
+    if add_attempt(conn, plan, row, saved, links):
+        result.added += 1
+        if task.proof in rules.CODE_PROOFS and entry.result == "pass":
+            what = " ".join(p for p in (entry.task_type, entry.topic, entry.item) if p)
+            result.need_proof.append((row["id"], f"{what}, {row['day']}"))
+
+
+def _import_chat_check(conn, check: dict, today: date) -> None:
+    day = date.fromisoformat(check["date"])
+    if day > today:
+        raise DevQuestError(f"A progress check is dated in the future: {day}")
+    check_id = _content_id("check", check["date"], check["scores"], check["answers"])
+    if not conn.execute("SELECT 1 FROM checks WHERE id = ?", (check_id,)).fetchone():
+        checks.save(conn, check, day, check_id=check_id)

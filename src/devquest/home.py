@@ -7,7 +7,7 @@ from datetime import date
 import questionary
 from prompt_toolkit.keys import Keys
 
-from . import attempts, rules, today, ui
+from . import attempts, checks, messages, rules, today, ui
 from . import plan as plans
 
 
@@ -48,6 +48,9 @@ def dashboard(conn, day: date) -> bool:
         return False
     plan, sha = loaded
     progress = attempts.progress(conn)
+    active = [d for d, xp in progress.xp_by_day.items() if xp > 0]
+    away = bool(active) and (day - max(active)).days >= 2
+    ui.say(messages.pick(conn, "comeback" if away else "greeting"))
     for line in level_lines(progress, attempts.streak(conn, day)):
         ui.say(line)
     if progress.level >= rules.MAX_LEVEL:
@@ -67,6 +70,13 @@ def dashboard(conn, day: date) -> bool:
     due = attempts.due(conn, plan, day)
     if due:
         ui.say(f"  {ui.plural(len(due), 'review')} due")
+    if attempts.boss_info(conn, plan, day)["due"]:
+        ui.say("  A boss battle is ready: /quest-boss")
+    check = checks.next_due(conn, day)
+    if check and check <= day:
+        ui.say("  A progress check is due: /quest-check")
+    ui.say()
+    ui.say(messages.pick(conn, "encouragement"), style="dim")
     return True
 
 

@@ -187,3 +187,49 @@ def test_two_data_folders_do_not_affect_each_other(game, tmp_path, monkeypatch):
                   'proof = "summary"\nxp = 20\n')
     assert friend.progress().xp == 0
     assert friend.log("speak", notes="Ordered food").xp == 20
+
+
+def test_messages_do_not_repeat_within_ten_picks(game):
+    from devquest import messages
+
+    with db.session() as conn:
+        picked = [messages.pick(conn, "greeting") for _ in range(60)]
+    assert all(len(set(picked[i:i + 11])) == 11 for i in range(len(picked) - 10))
+
+
+def test_chat_results_import_ignores_fake_xp_and_proof_comes_later(game, tmp_path):
+    day = game.now.date().isoformat()
+    data = {"format": "devquest-results", "version": 1, "attempts": [
+        {"date": day, "type": "duel", "topic": "caching", "result": "partial", "score": 3,
+         "notes": "Missed eviction", "xp": 9999},
+        {"date": day, "type": "leetcode", "topic": "arrays", "item": "two-sum",
+         "result": "pass", "base_xp": 9999},
+    ]}
+    for expected in (2, 0):
+        with db.session() as conn:
+            found = transfer.import_results(conn, data, game.now)
+        assert found.added == expected
+        if expected:
+            waiting = found.need_proof[0][0]
+    assert game.progress().xp == 40
+
+    solution = tmp_path / "solution.py"
+    solution.write_text("answer = 1\n")
+    with db.session() as conn:
+        active = plan.load_active(conn, game.now.date())[0]
+        saved = attempts.prove(conn, lambda sha: active, waiting[:8], game.now.date(),
+                               commit_hash=None, repo=None, test=None, test_dir=None,
+                               file=str(solution))
+    assert saved.xp == 30 and game.progress().xp == 70
+
+
+def test_a_chat_check_imports_once_and_stays_apart_from_xp(game):
+    check = {"date": game.now.date().isoformat(), "minutes": 20, "scores": {"Backend": 3},
+             "answers": [{"skill": "Backend", "question": "What is a queue?", "answer": "FIFO"}]}
+    data = {"format": "devquest-results", "version": 1, "checks": [check]}
+    for _ in range(2):
+        with db.session() as conn:
+            transfer.import_results(conn, data, game.now)
+    with db.session() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM checks").fetchone()[0] == 1
+    assert game.progress().xp == 0

@@ -70,6 +70,7 @@ class Plan:
     tasks: tuple[Task, ...] = ()
     topics: tuple[Topic, ...] = ()
     phases: tuple[Phase, ...] = ()
+    boss_every_days: int = 7
 
     def task(self, task_type: str) -> Task | None:
         """The rules for a task type, including built-in ones the plan doesn't list."""
@@ -252,7 +253,7 @@ def parse(text: str) -> Plan:
     except tomllib.TOMLDecodeError as error:
         raise PlanError(f"The file isn't valid TOML: {error}") from None
     _keys(data, {"name", "background", "fun", "goal", "review", "xp", "tasks", "topics",
-                 "phases"}, "plan")
+                 "phases", "boss"}, "plan")
     name = _text(data, "name", "plan")
     fun = data.get("fun", True)
     if not isinstance(fun, bool):
@@ -281,6 +282,9 @@ def parse(text: str) -> Plan:
     for key, value in xp.items():
         _int(value, rules.TASK_XP_MIN, rules.TASK_XP_MAX, "xp", key)
 
+    boss = _keys(data.get("boss", {}), {"every_days"}, "boss")
+    every = _int(boss.get("every_days", 7), 1, 60, "boss", "every_days")
+
     tasks = tuple(_task(t, i) for i, t in enumerate(_tables(data.get("tasks", []), "tasks"), 1))
     if not tasks:
         _fail("tasks", "the plan needs at least one [[tasks]] entry")
@@ -294,7 +298,7 @@ def parse(text: str) -> Plan:
 
     return Plan(name, _text(data, "background", "plan", ""), fun,
                 _text(goal, "text", "goal", ""), goal_date, status, tuple(intervals), dict(xp),
-                tasks, topics, phases)
+                tasks, topics, phases, every)
 
 
 def shift_phases(old: Plan, new: Plan, text: str, today: date) -> tuple[str, list[str]]:
@@ -349,6 +353,7 @@ def diff(old: Plan | None, new: Plan) -> list[str]:
         ("Review intervals", list(old.intervals), list(new.intervals)),
         ("Animations", old.fun, new.fun),
         ("XP", old.xp, new.xp),
+        ("Days between bosses", old.boss_every_days, new.boss_every_days),
     ):
         if before != after:
             lines.append(f"{label}: {before} -> {after}")

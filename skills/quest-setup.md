@@ -14,7 +14,7 @@ Read [plan-format.md](plan-format.md) before writing a plan file.
 5. **Ask only what's missing**, one question at a time, usually no more than five, and only if the answer would change the plan: time per day, deadline, priorities, topics to skip. "Not sure" is always fine.
 6. **Draft the plan** and show a short readable summary with the reason for each main choice, not raw TOML.
 7. **Revise** until they clearly say yes.
-8. **Save.** Write the plan to `plan-draft.toml` in the data folder (`quest plan path --json`), then run `quest plan apply PATH --yes --today`. If it's rejected, fix the named problem and apply again. Then offer to start the first quest with `/quest`.
+8. **Save.** Write the plan to `plan-draft.toml` in the data folder (`quest plan path --json`), then run `quest plan apply PATH --yes --today`. If it's rejected, fix the named problem and apply again. Then offer a baseline progress check with `/quest-check` (it can be skipped), and the first quest with `/quest`.
 
 ## The plan
 

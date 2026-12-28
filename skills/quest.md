@@ -8,7 +8,7 @@ description: DevQuest daily quests. Use only for DevQuest, when the user runs /q
 1. Run `quest today --json` and `quest stats --json`. If there is no plan, suggest `/quest-setup` and stop.
 2. Greet in one line with level and streak. List today's quests and mark those already done.
 3. Run the unfinished quests one at a time. Ask before moving to the next one; stopping is fine.
-4. If `reviews_due` is above 0, offer `/quest-review` at the end.
+4. At the end, offer what is waiting: `/quest-review` if `reviews_due` is above 0, `/quest-boss` if `boss.due`, `/quest-check` if `check_due`.
 
 ## Running each type
 

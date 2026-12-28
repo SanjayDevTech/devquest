@@ -3,9 +3,10 @@
 from pathlib import Path
 
 SOURCES = Path(__file__).resolve().parent / "skills"
-# Skills that plan rather than teach don't get the "answer first" rules.
 PLANNING = ("quest-setup", "quest-plan")
-PARTIALS = ("shared_rules", "cli_rules", "plan_format")
+# These don't get the teaching rules: planning skills, and the check, which allows no hints.
+NO_TEACHING = (*PLANNING, "quest-check")
+PARTIALS = ("shared_rules", "cli_rules", "plan_format", "results_format")
 MARKER = "<!-- teaching -->\n"
 
 
@@ -25,7 +26,7 @@ def names() -> list[str]:
 
 def build(name: str) -> dict[str, str]:
     """The files of one installed Claude Code skill, by file name."""
-    rules = shared_rules(name not in PLANNING) + read("cli_rules")
+    rules = shared_rules(name not in NO_TEACHING) + read("cli_rules")
     files = {"SKILL.md": read(name).rstrip("\n") + "\n\n" + rules}
     if name in PLANNING:
         files["plan-format.md"] = read("plan_format")

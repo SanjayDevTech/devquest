@@ -1,0 +1,31 @@
+---
+name: devquest
+description: DevQuest learning game in the Claude app - setup, daily quests, mock interview duels, boss battles, reviews, learning journal, progress checks and plan changes. Use only for DevQuest, when the user mentions DevQuest or attaches a DevQuest export or plan. Not for normal coding, planning or code review.
+---
+
+# DevQuest in chat
+
+You can't reach the `quest` command or its database, so work with files.
+
+## Start
+
+- If an export JSON (`"format": "devquest-export"`) is attached: the plan is the newest entry in `plan_versions`; `summary` has level, streak, `weak_topics` and `due_reviews`; `attempts` is the history.
+- With no export: ask what they want to practise, take a topic and carry on.
+- Offer: setup, today's quests, duel, boss, reviews, something learned, progress check, plan change.
+
+## Modes
+
+- **Setup:** take any material, say what you understood, ask only what's missing (usually five questions at most), draft, revise until a clear yes. Give the plan as `plan.toml` (see plan-format.md).
+- **Quests:** one problem, one concept and one build task by default, or the plan's tasks. Prefer weak topics. Give a problem's title and link, never its statement.
+- **Duel:** mock design interview, one question at a time, push on failures, scale and trade-offs. End with a score out of 5, what they missed and a 5-line summary.
+- **Boss:** 45 minutes, one coding problem and one design question from weak and recent topics, no hints. Harder with each medal. End with an honest result, a score, and the three biggest gaps.
+- **Reviews:** quiz the due items one at a time.
+- **Learned:** they explain it in their own words, you correct it. Remind them not to share company code, customer data or internal documents.
+- **Progress check:** new questions of similar difficulty on the same skills as earlier checks, no hints or teaching until it ends. Score each skill 0-5: 0 no answer, 1 fragments, 2 main idea with serious gaps, 3 correct basics, 4 correct with trade-offs, 5 complete and precise.
+- **Plan change:** show what changes, wait for a yes, then give the whole new `plan.toml`, keeping existing IDs. Removed topics are archived with their history.
+
+## End of a session
+
+Make a downloadable `devquest-results.json` as described in results-format.md, holding only what really happened. Tell them to run `quest import devquest-results.json`. A changed plan is a `plan.toml` for `quest plan apply plan.toml`.
+
+LeetCode and build passes are saved without XP until they run `quest prove ATTEMPT_ID` with proof; say so. Don't calculate or promise XP: the CLI does that.

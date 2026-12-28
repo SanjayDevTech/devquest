@@ -12,7 +12,22 @@ from typing import Annotated
 
 import typer
 
-from . import DevQuestError, arena, attempts, db, home, paths, today, transfer, ui
+from . import (
+    DevQuestError,
+    animate,
+    arena,
+    attempts,
+    checks,
+    cli_progress,
+    db,
+    home,
+    messages,
+    paths,
+    rules,
+    today,
+    transfer,
+    ui,
+)
 from . import plan as plans
 
 app = typer.Typer(add_completion=False, pretty_exceptions_enable=False,
@@ -21,6 +36,7 @@ plan_app = typer.Typer(help="Show or change the plan.", no_args_is_help=True)
 topic_app = typer.Typer(help="Add or list topics.", no_args_is_help=True)
 app.add_typer(plan_app, name="plan")
 app.add_typer(topic_app, name="topic")
+cli_progress.register(app)
 
 Json = Annotated[bool, typer.Option("--json", help="Machine-readable output.")]
 
@@ -192,8 +208,12 @@ def today_cmd(as_json: Json = False) -> None:
         reviews = attempts.due(conn, plan, day)
     phase = plan.phase_on(day)
     if as_json:
+        with db.session() as conn:
+            boss = attempts.boss_info(conn, plan, day)
+            check = checks.next_due(conn, day)
         ui.emit_json({"date": day, "phase": phase.name if phase else None, "quests": quests,
-                      "reviews_due": len(reviews)})
+                      "reviews_due": len(reviews), "boss": boss,
+                      "check_due": check is not None and check <= day})
         return
     ui.say(f"Today's quests{f' - {phase.name}' if phase else ''}", style="bold")
     for number, quest in enumerate(quests, 1):
@@ -290,20 +310,54 @@ def log(
     with db.session() as conn:
         plan, sha = need_plan(conn, moment.date())
         today.ensure(conn, plan, sha, moment.date())
-        saved = attempts.record(conn, plan, sha, entry, moment)
-    announce(saved)
+        fun = animate.enabled(plan.fun)
+        if test and fun:
+            with ui.console().status(messages.pick(conn, "loading") + "..."):
+                saved = attempts.record(conn, plan, sha, entry, moment)
+        else:
+            saved = attempts.record(conn, plan, sha, entry, moment)
+        line = messages.pick(conn, moment_category(saved, result))
+    announce(saved, line, fun)
 
 
-def announce(saved: attempts.Recorded) -> None:
+def moment_category(saved: attempts.Recorded, result: str) -> str:
+    """Which kind of line suits this attempt."""
+    if saved.after.level > saved.before.level:
+        return "level_up"
+    if result == "miss":
+        return "miss"
+    if saved.days_away >= 2:
+        return "comeback"
+    if saved.first_today:
+        return "first_quest"
+    return "pass" if result == "pass" else "encouragement"
+
+
+def level_fraction(progress: rules.Progress) -> float:
+    start = rules.total_xp_for_level(progress.level)
+    end = progress.next_level_xp
+    return 1.0 if end is None else (progress.xp - start) / (end - start)
+
+
+def announce(saved: attempts.Recorded, line: str, fun: bool) -> None:
     """Report a saved attempt using the real numbers."""
-    after = saved.after
+    before, after = saved.before, saved.after
+    level_up = after.level if after.level > before.level else None
+    medal = after.medal if after.medal != before.medal else None
+    milestone = next((m for m in animate.STREAK_MILESTONES
+                      if saved.streak_before < m <= saved.streak_after), None)
     ui.say(f"Saved. +{saved.xp} XP. {after.xp} XP total.")
-    for line in home.level_lines(after, saved.streak_after):
-        ui.say(line)
-    if after.level > saved.before.level:
-        ui.say(f"Level up! You are now level {after.level}.", style="bold green")
-    if after.medal != saved.before.medal:
-        ui.say(f"New medal: {after.medal}!", style="bold yellow")
+    if fun:
+        animate.finish(level_fraction(before), level_fraction(after), level_up, medal, milestone)
+    for text in home.level_lines(after, saved.streak_after):
+        ui.say(text)
+    if level_up:
+        ui.say(f"Level up! You are now level {level_up}.", style="bold green")
+    if medal:
+        ui.say(f"New medal: {medal}!", style="bold yellow")
+    if milestone:
+        ui.say(f"{milestone}-day streak!", style="bold magenta")
+    ui.say(line)
 
 
 @topic_app.command("add")
@@ -366,12 +420,43 @@ def export(file: Path) -> None:
 
 @app.command("import")
 def import_(file: Path) -> None:
-    """Load an export from another machine."""
+    """Load an export from another machine, or results from the Claude chat skill."""
     data = transfer.read(file)
+    if data.get("format") == transfer.RESULTS_FORMAT:
+        with db.session() as conn:
+            before = attempts.progress(conn).xp
+            found = transfer.import_results(conn, data, now())
+            after = attempts.progress(conn)
+        ui.say(f"Imported {ui.plural(found.added, 'new attempt')}. "
+               f"+{after.xp - before} XP, {after.xp} XP total, level {after.level}.")
+        for attempt_id, what in found.need_proof:
+            ui.say(f"No XP yet for {what}. Add proof: quest prove {attempt_id[:8]} --file PATH")
+        return
     with db.session(create=True) as conn:
         added = transfer.import_data(conn, data, now().date())
         arena.ensure()
     ui.say(f"Imported {ui.plural(added, 'new attempt')}.")
+
+
+@app.command()
+def prove(
+    attempt_id: str,
+    commit: Annotated[str | None, typer.Option(help="Proof: commit hash.")] = None,
+    repo: Annotated[str | None, typer.Option(help="Folder of the commit's repo.")] = None,
+    test: Annotated[str | None, typer.Option(help="Proof: test command that passes.")] = None,
+    test_dir: Annotated[str | None, typer.Option("--dir", help="Folder for --test.")] = None,
+    file: Annotated[str | None, typer.Option(help="Proof: solution file.")] = None,
+) -> None:
+    """Add proof to a pass saved without it, such as one done in the Claude app."""
+    moment = now()
+    with db.session() as conn:
+        plan, _ = need_plan(conn, moment.date())
+        fun = animate.enabled(plan.fun)
+        saved = attempts.prove(
+            conn, lambda sha: plans.by_sha(conn, sha) or plan, attempt_id, moment.date(),
+            commit_hash=commit, repo=repo, test=test, test_dir=test_dir, file=file)
+        line = messages.pick(conn, moment_category(saved, "pass"))
+    announce(saved, line, fun)
 
 
 def run() -> None:

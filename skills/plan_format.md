@@ -18,6 +18,9 @@ intervals = [1, 3, 7, 14]            # days, shortest first
 [xp]                                 # optional, 5 to 50 each: duel, review, learned
 duel = 40
 
+[boss]
+every_days = 7                       # how often a boss is offered
+
 [[tasks]]                            # at least one
 id = "leetcode"                      # leetcode, concept, build, or your own id
 title = "LeetCode problem"
