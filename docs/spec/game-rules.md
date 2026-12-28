@@ -1,0 +1,48 @@
+## Game rules
+
+**Reviews**
+- After each pass, the next review comes at 1, 3, 7, then 14 days by default. After the last interval, it stays there.
+- A miss restarts at the first interval. A partial repeats the same interval.
+
+**XP** (defaults, which a plan can change)
+
+| Task | XP |
+|---|---|
+| LeetCode without hints | 30 |
+| LeetCode with hints | 15 |
+| Concept | 20 |
+| Duel | 40 |
+| Boss, completed | 100 |
+| Boss, passed | 150 |
+| Something learned | 15 |
+| Build task | 40 |
+| Review | 10 |
+
+- A custom task type must use one of the proof types below, or a saved summary.
+- LeetCode and build tasks need one of these as proof: a commit hash that exists in a given local repo, a test command that passes when the CLI runs it, or a solution file that exists.
+- Concepts, duels, bosses, reviews and things learned need a saved summary. A boss gives either the completed or the passed XP, not both. Things learned earn XP once a day at most.
+- The same proof can't earn XP twice.
+- A plan can set 5 to 50 XP per task, but can't change boss XP or the level rules. Apart from bosses, at most 250 XP counts per day.
+
+**Levels**
+- There are exactly 50 levels. Everyone starts at level 1, and level 50 is the end.
+- Total XP needed for level L is `30 * (L - 1)^2`. So level 2 needs 30 XP, level 10 needs 2,430, level 20 needs 10,830, level 35 needs 34,680 and level 50 needs 72,030.
+- Medals: Bronze (1-9), Silver (10-19), Gold (20-34), Platinum (35-49), Diamond (50).
+- **Medal gates:** moving up to levels 10, 20, 35 and 50 also needs a boss passed after reaching the level just before. XP earned while waiting is kept and counts as soon as the boss is passed. Gates start in phase 2, when bosses exist.
+- Bosses get harder with each medal. The level 50 boss covers topics from the whole plan.
+- Levels, XP and medals never go down, even after missed days or a plan change.
+- At level 50, show a special ending with the full journey: days active, problems solved, bosses passed and strongest topics. After that, XP and streaks still count, but there are no more levels and no reset.
+- Keep the level rules in one place in the code and show the XP needed for the next level in `quest stats`.
+
+**Streak**
+- A day counts if I complete at least one task that earns XP.
+- One missed day per ISO week is forgiven automatically.
+- Use the computer's local date.
+
+## Scheduling
+
+Put all review-date and streak logic in `scheduling.py`, and implement it fully.
+
+- Use pure functions with type hints and short docstrings. No database, terminal or system clock access: pass in today's date, the review intervals and the activity dates.
+- Cover it with about 10 to 15 tests, including: a miss, a partial, the last interval, one and two missed days in a week, a missed Sunday followed by a missed Monday, a week that crosses New Year, and no activity yet.
+- Today never breaks the streak while the day isn't over.

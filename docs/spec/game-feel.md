@@ -1,0 +1,35 @@
+## Game feel
+
+It should feel alive and a little playful, like Claude Code, but never slow me down.
+
+**In the CLI**
+- The home screen menu uses arrow keys and Enter, and also accepts number keys. Esc or Ctrl+C always exits cleanly.
+- Finishing a task fills the XP bar. Level-ups, new medals and 7, 30 and 100-day streaks each get their own short celebration.
+- Keep animations under 1 second (level-ups under 2), and let any key skip them. Never add fake waiting time.
+- Show a different greeting, loading text and short line of encouragement each time. Don't repeat any of the last 10.
+- Match the moment: first quest of the day, a pass, a miss, a level-up, a return after missed days. After a miss or a break, be kind and never guilt-trip.
+
+**In Claude Code**
+- `quest init` creates an `arena` folder in the data folder, with its own `.claude/settings.json`. `quest play` starts Claude Code there, so my normal Claude Code settings never change.
+- That file sets `spinnerVerbs` (at least 40 DevQuest loading texts), `spinnerTipsOverride` (short learning tips and encouragement) and `statusLine`. Check the current format in the official Claude Code settings docs before writing it.
+- `statusLine` runs `quest statusline`, which prints one line: level, XP, streak and today's progress. It must finish in under 300 ms and never show an error.
+- Skills announce wins in one short line, using the real numbers from the CLI.
+
+**Messages**
+- Keep all text in one editable `messages.toml`, with at least 20 lines per category. Friends can add their own.
+- Write original lines. Don't use quotes from real people, films, games or songs.
+
+**Turning it off**
+- Turn animations off for `--json`, `NO_COLOR`, output that isn't a terminal, and when `fun = false` is in the plan.
+
+## Share cards
+
+`quest share --period day|week|month` makes an image and a short caption that the user can post themselves.
+
+- Save a 1080 x 1080 PNG and print the caption. Make it locally with Pillow and a bundled open-licence font. No online services.
+- Show the streak, XP earned in the period, level, medal and number of tasks completed. Use only real saved data.
+- Use the medals from the level rules, with an original design.
+- `--learned "TEXT"` adds one line about what the user learned.
+- Private by default: never show the goal, goal date, companies, weak topics, scores, notes or file paths. Show a name only with `--name`.
+- Never post, log in to or connect with a social media account.
+- Print where the image was saved. If there is no activity in the period, say so instead of making an empty card.
