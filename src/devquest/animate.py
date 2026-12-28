@@ -11,9 +11,11 @@ from rich.text import Text
 from . import ui
 
 FRAME = 0.04
-BAR_SECONDS = 0.6
-STREAK_SECONDS = 0.8
-LEVEL_SECONDS = 1.4
+# A whole level-up, medal and streak together stays under 2 seconds; without one, under 1.
+BAR_SECONDS = 0.45
+STREAK_SECONDS = 0.35
+LEVEL_SECONDS = 0.55
+MEDAL_SECONDS = 0.45
 STREAK_MILESTONES = (7, 30, 100)
 
 
@@ -99,6 +101,6 @@ def finish(old_fraction: float, new_fraction: float, level_up: int | None,
         if level_up:
             _play(keys, LEVEL_SECONDS, _sparkle(f"LEVEL {level_up}", "bold green"))
         if medal:
-            _play(keys, LEVEL_SECONDS, _sparkle(f"{medal.upper()} MEDAL", "bold yellow"))
+            _play(keys, MEDAL_SECONDS, _sparkle(f"{medal.upper()} MEDAL", "bold yellow"))
         if streak:
             _play(keys, STREAK_SECONDS, _sparkle(f"{streak}-DAY STREAK", "bold magenta"))

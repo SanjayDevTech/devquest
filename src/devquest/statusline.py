@@ -1,19 +1,31 @@
 """One status line for Claude Code. It skips Typer and Rich to stay fast, and never fails."""
 
+import sqlite3
 import sys
 from datetime import date
 
 
 def line(today: date) -> str:
-    from . import attempts, db
+    # Only the pure rule modules are imported: the rest of DevQuest is too slow to load here.
+    from . import paths, rules, scheduling
 
-    with db.session() as conn:
-        progress = attempts.progress(conn)
-        streak = attempts.streak(conn, today)
+    if not paths.database().exists():
+        return "DevQuest"
+    conn = sqlite3.connect(paths.database(), timeout=0.2)
+    try:
+        progress = rules.progress(
+            rules.Earned(date.fromisoformat(day), kind, result, xp)
+            for day, kind, result, xp in conn.execute(
+                "SELECT day, task_type, result, base_xp FROM attempts ORDER BY created_at, id"))
+        peak = conn.execute("SELECT value FROM meta WHERE key = 'peak_level'").fetchone()
         done, total = conn.execute(
             "SELECT COUNT(attempt_id), COUNT(*) FROM daily_tasks WHERE day = ?",
             (today.isoformat(),)).fetchone()
-    parts = [f"Lv {progress.level} {progress.medal}", f"{progress.xp} XP", f"streak {streak}",
+    finally:
+        conn.close()
+    level = max(progress.level, int(peak[0]) if peak else 1)
+    streak = scheduling.streak([d for d, xp in progress.xp_by_day.items() if xp > 0], today)
+    parts = [f"Lv {level} {rules.medal(level)}", f"{progress.xp} XP", f"streak {streak}",
              f"today {done}/{total}" if total else "today: run quest today"]
     return "DevQuest | " + " | ".join(parts)
 

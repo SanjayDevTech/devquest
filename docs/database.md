@@ -1,4 +1,4 @@
-# Database (approved, not built)
+# Database
 
 ```sql
 meta(key PK, value)                     -- schema version, peak level

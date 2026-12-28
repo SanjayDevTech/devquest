@@ -1,3 +1,178 @@
 # DevQuest
 
-A terminal learning game taught by Claude Code skills.
+A learning game in your terminal. It gives you daily tasks, interviews you, brings back what you got wrong and rewards real work.
+
+The `quest` command keeps your data and applies the rules. Claude Code skills do the teaching. Everything stays on your machine: no accounts, no web UI, no API key.
+
+## You need
+
+- Python 3.12 or newer
+- [uv](https://docs.astral.sh/uv/)
+- git
+- [Claude Code](https://code.claude.com/docs/en/setup), signed in with your own Claude plan
+
+## Use it yourself
+
+Replace `REPO_URL` with the address of this repository.
+
+```text
+git clone REPO_URL devquest
+cd devquest
+uv run install.py
+quest init
+quest play
+```
+
+The first time, Claude Code asks whether you trust the arena folder: accept, or its status line and allowed commands are ignored.
+
+`quest init` creates your data folder. `quest play` opens Claude Code, where `/quest-setup` makes your plan in a conversation. To start without that conversation, use `quest init --template interview-prep` (or `blank`).
+
+### First time on Windows (PowerShell)
+
+```powershell
+winget install --id Git.Git -e
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Open a new window, then run the five commands above.
+
+### First time on Windows (cmd)
+
+```bat
+winget install --id Git.Git -e
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Open a new window, then run the five commands above.
+
+### First time on Linux
+
+```sh
+sudo apt install git          # or your distribution's package manager
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Open a new shell, then run the five commands above.
+
+If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To update later, `git pull` and run `uv run install.py` again.
+
+`install.py` installs the command and copies the skills to `~/.claude/skills`. It is safe to run twice and never overwrites a skill it didn't create. It doesn't change your Claude Code settings: DevQuest's spinner texts and status line live in an `arena` folder that `quest play` uses.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `quest` | Home screen with level, streak, today's quests and a menu. |
+| `quest init [--template NAME]` | Creates the data folder and database. |
+| `quest play` | Opens Claude Code in the arena. |
+| `quest today` / `quest due` / `quest stats` | Today's tasks, due reviews, your numbers. |
+| `quest log --type T --result pass\|partial\|miss ...` | Saves an attempt. The skills do this for you. |
+| `quest prove ATTEMPT_ID ...` | Adds proof to a pass saved without it. |
+| `quest plan show` / `quest plan path` | Shows the plan, or where its file is. |
+| `quest plan apply FILE [--yes] [--today]` | Checks a changed plan, shows the changes, applies it. |
+| `quest topic add TITLE --area AREA` / `quest topic list` | Manages topics. |
+| `quest check save --file FILE` / `quest check skip` / `quest check postpone [--days N]` | Progress checks. |
+| `quest progress` | Compares your progress checks. |
+| `quest report --period week\|month\|all [--save FILE.md]` | Progress report. |
+| `quest share --period day\|week\|month` | Makes a share card. |
+| `quest export FILE` / `quest import FILE` | Moves your plan and progress. |
+
+Commands that show data also accept `--json`. `quest COMMAND --help` lists every option.
+
+## Skills in Claude Code
+
+| Skill | What it does |
+|---|---|
+| `/quest-setup` | Makes your first plan. |
+| `/quest` | Runs today's tasks one at a time. |
+| `/quest-duel [topic]` | Mock design interview, scored out of 5. |
+| `/quest-review` | Quizzes you on due items. |
+| `/quest-boss` | 45-minute mock interview, no hints. |
+| `/quest-learn` | Turns something you learned into a reviewed topic. |
+| `/quest-check` | Progress test with no hints or teaching. |
+| `/quest-report` | Explains your report and suggests one plan change. |
+| `/quest-plan` | Changes your plan in plain words. |
+
+## Game rules in brief
+
+- **XP:** LeetCode 30 (15 with hints), concept 20, duel 40, boss 100 completed or 150 passed, build 40, review 10, something learned 15. Apart from bosses, at most 250 XP counts per day.
+- **Proof:** LeetCode and build tasks earn XP only on a pass with a commit (`--commit HASH --repo FOLDER`), a passing test command (`--test "COMMAND" --dir FOLDER`) or a solution file (`--file PATH`). Other tasks need a saved summary. The same proof never counts twice.
+- **Levels:** 50 of them. Level L needs `30 * (L - 1)^2` XP. Medals are Bronze (1-9), Silver (10-19), Gold (20-34), Platinum (35-49) and Diamond (50). Reaching 10, 20, 35 and 50 also needs a passed boss. Levels and medals never go down.
+- **Reviews:** after a pass, the next review comes in 1, 3, 7, then 14 days. A miss starts again, a partial repeats the interval. A review earns XP only when it is due.
+- **Streak:** any day with XP counts. One missed day per week is forgiven.
+
+## Plans
+
+A plan is one TOML file: goal, optional goal date, daily tasks, topics and dated phases. Change it with `/quest-plan`, or edit the file and run:
+
+```text
+quest plan apply FILE
+```
+
+A change starts tomorrow unless you add `--today`. A broken file is rejected and the old plan keeps working. Removed topics are archived, never lost. You can apply a friend's plan file: it holds no progress. The format is described in [skills/plan_format.md](skills/plan_format.md).
+
+## The Claude app (web, desktop, phone)
+
+The `devquest` chat skill works with files, since the app can't reach `quest`.
+
+1. Build it: `uv run package_skill.py`
+2. Upload `dist/devquest.zip` in the Claude app's skills settings.
+3. Run `quest export devquest-export.json` and attach that file to a chat. Without it you can still practise any topic.
+4. At the end of the session, download `devquest-results.json` and run `quest import devquest-results.json`.
+5. If the session changed your plan, run `quest plan apply plan.toml` on the file it gave you.
+
+XP is calculated on your machine, not taken from the file. LeetCode and build passes from chat earn XP once you add proof, using the id that `quest import` prints:
+
+```text
+quest prove ATTEMPT_ID --file PATH
+```
+
+## Moving to another machine
+
+```text
+quest export devquest-export.json
+```
+
+On the other machine, after installing:
+
+```text
+quest import devquest-export.json
+```
+
+Importing the same file twice adds nothing twice. An export contains your notes and local proof paths, so keep it private.
+
+## Share cards
+
+```text
+quest share --period week --learned "How consistent hashing works" --name "Your name"
+```
+
+This saves a 1080 x 1080 PNG in the `cards` folder inside your data folder and prints a caption. `--learned` and `--name` are optional. Cards show only your streak, XP, level, medal and tasks done, never your goal, weak topics, scores, notes or paths. DevQuest never posts anything.
+
+## Make it yours
+
+- **Messages:** edit `messages.toml` in your data folder.
+- **Animations:** set `fun = false` in your plan, or set `NO_COLOR`.
+- **Data folder:** `%LOCALAPPDATA%\devquest` on Windows, `~/.local/share/devquest` on Linux. Set `DEVQUEST_HOME` to use another, for a separate profile:
+
+| Shell | Command |
+|---|---|
+| PowerShell | `$env:DEVQUEST_HOME = "D:\quest-data"` |
+| cmd | `set DEVQUEST_HOME=D:\quest-data` |
+| Linux | `export DEVQUEST_HOME=~/quest-data` |
+
+## Uninstall
+
+```text
+uv tool uninstall devquest
+```
+
+Then delete the `quest`, `quest-setup`, `quest-duel`, `quest-review`, `quest-boss`, `quest-learn`, `quest-check`, `quest-report` and `quest-plan` folders in `~/.claude/skills`. Delete the data folder too if you want your progress gone.
+
+## Development
+
+```text
+uv sync
+uv run pytest
+uv run ruff check .
+```

@@ -5,6 +5,7 @@ description = "A terminal learning game taught by Claude Code skills."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "pillow>=10",
     "platformdirs>=4",
     "questionary>=2",
     "rich>=13",

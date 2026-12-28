@@ -120,7 +120,10 @@ def play() -> None:
         ui.say(f"The /{skill} skill isn't installed. In the DevQuest folder, run: "
                "uv run install.py")
         raise typer.Exit(1)
-    subprocess.run([claude, f"/{skill}"], cwd=arena.ensure(), check=False)
+    folder = arena.ensure()
+    with db.session() as conn:
+        ui.say(f"{messages.pick(conn, 'loading')}...")
+    subprocess.run([claude, f"/{skill}"], cwd=folder, check=False)
 
 
 @plan_app.command("path")
@@ -457,6 +460,34 @@ def prove(
             commit_hash=commit, repo=repo, test=test, test_dir=test_dir, file=file)
         line = messages.pick(conn, moment_category(saved, "pass"))
     announce(saved, line, fun)
+
+
+@app.command("share")
+def share_cmd(
+    period: Annotated[str, typer.Option(help="day, week or month.")] = "week",
+    learned: Annotated[str, typer.Option(help="One line about what you learned.")] = "",
+    name: Annotated[str, typer.Option(help="Show this name on the card.")] = "",
+) -> None:
+    """Make an image and caption you can post yourself."""
+    from . import share  # Pillow is only needed here
+
+    if period not in share.PERIODS:
+        raise DevQuestError("The period is day, week or month.")
+    day = now().date()
+    with db.session() as conn:
+        need_plan(conn, day)
+        card = share.gather(conn, period, day, learned, name)
+    if card is None:
+        ui.say(f"Nothing completed in this {period} yet, so there's no card to make.")
+        return
+    target = paths.home() / "cards" / f"devquest-{period}-{day}.png"
+    try:
+        share.render(card, target)
+    except OSError as error:
+        raise DevQuestError(f"Couldn't save the card: {error}") from None
+    ui.say(share.caption(card))
+    ui.say()
+    ui.say(f"Image saved to {target}")
 
 
 def run() -> None:

@@ -1,19 +1,37 @@
-# Status (2026-12-28)
+# Status (2026-12-29)
 
 ## Done
 
-- Design plan approved, with all recommended decisions (`docs/design.md`).
-- Progress report added to the spec. Database change and report plan approved (`docs/database.md`, `docs/report-plan.md`).
-- Spec split into `docs/spec/`, checked line for line against the original.
-- `.gitignore` keeps `devquest-prompt.md` out of git.
+All four phases are built and committed. Nothing is pushed.
 
-## Not started
+- The user asked for all phases to be built unattended, so there was no stop between phases.
+- Automated tests and ruff pass on Windows.
 
-- No code. No commits.
+## Not checked yet
 
-## Next
+- Linux, including skipping an animation with a key.
+- A real `quest play` session with the skills, signed in.
+- Uploading `dist/devquest.zip` to the Claude app.
+- Skipping an animation with a key in a real Windows terminal.
+- The LeetCode links in `interview-prep.toml` were written from memory, not opened.
 
-- Wait for the user to say to start Phase 1.
+## Try it
+
+In a throwaway data folder (PowerShell):
+
+```powershell
+uv sync
+$env:DEVQUEST_HOME = "$env:TEMP\dq-try"
+uv run quest init --template interview-prep
+uv run quest
+uv run quest log --type concept --topic api-design --result pass --notes "Verbs and idempotency"
+uv run quest report
+uv run quest share --period week
+```
+
+In cmd use `set DEVQUEST_HOME=%TEMP%\dq-try`, in Linux `export DEVQUEST_HOME=/tmp/dq-try`.
+
+For real use: `uv run install.py`, `quest init`, `quest play`.
 
 ## Environment seen on Windows
 

@@ -25,6 +25,7 @@ devquest/
 │  ├─ plan.py         # load, check, diff, apply
 │  ├─ today.py  proof.py  transfer.py  arena.py  ui.py
 │  ├─ checks.py       # phase 2
+│  ├─ attempts.py  cli_progress.py  messages.py  animate.py  statusline.py
 │  ├─ report.py       # phase 2 (pure calculations)
 │  ├─ share.py        # phase 4
 │  └─ data/  messages.toml, templates/{interview-prep,blank}.toml

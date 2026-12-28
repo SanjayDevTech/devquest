@@ -233,3 +233,25 @@ def test_a_chat_check_imports_once_and_stays_apart_from_xp(game):
     with db.session() as conn:
         assert conn.execute("SELECT COUNT(*) FROM checks").fetchone()[0] == 1
     assert game.progress().xp == 0
+
+
+def test_share_cards_have_correct_totals_and_nothing_private(game, tmp_path):
+    from PIL import Image
+
+    from devquest import share
+
+    with db.session() as conn:
+        assert share.gather(conn, "month", game.now.date()) is None
+    game.log("concept", topic="caching", notes="secret note")
+    game.next_day(3)
+    game.log("concept", topic="queues", notes="another secret")
+    game.next_day(10)
+    game.log("duel", topic="caching", notes="third secret", score=4)
+    with db.session() as conn:
+        cards = {p: share.gather(conn, p, game.now.date()) for p in share.PERIODS}
+    assert [(c.xp, c.tasks) for c in cards.values()] == [(40, 1), (40, 1), (80, 3)]
+    text = share.caption(cards["month"]).lower()
+    for private in ("secret", "caching", "queues", "learn things", "test plan"):
+        assert private not in text and private not in str(cards["month"]).lower()
+    share.render(cards["month"], tmp_path / "card.png")
+    assert Image.open(tmp_path / "card.png").size == (1080, 1080)
