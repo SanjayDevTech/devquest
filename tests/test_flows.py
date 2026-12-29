@@ -288,3 +288,19 @@ def test_a_connected_leetcode_account_decides_a_pass(game, monkeypatch):
     assert game.log("leetcode", **fields).xp == 30
     with pytest.raises(DevQuestError, match="already used"):
         game.log("leetcode", **fields)
+
+
+def test_the_leetcode_cookie_is_never_exported(game):
+    import json
+
+    from devquest import arena, leetcode
+
+    secret = "eyJ0eXAiOiJKV1Qi.not-a-real-cookie_123"
+    leetcode.save_session(leetcode.clean_session(f"LEETCODE_SESSION={secret};"))
+    assert leetcode.session() == secret
+    arena.add_leetcode_mcp()
+    arena.ensure()
+    with db.session() as conn:
+        assert secret not in json.dumps(transfer.export_data(conn, game.now))
+    assert all(secret not in f.read_text(encoding="utf-8")
+               for f in paths.arena().rglob("*") if f.is_file())

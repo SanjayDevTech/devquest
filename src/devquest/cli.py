@@ -133,9 +133,7 @@ def offer_leetcode() -> None:
 def offer_leetcode_mcp() -> None:
     ui.say()
     ui.say("Optional: Claude can also use leetcode-mcp-server, a third-party tool, to look up "
-           "problems while you play. To let it read your submitted code, set LEETCODE_SESSION "
-           "to your session cookie yourself. That cookie gives it your logged-in account. "
-           "DevQuest never asks for it or stores it. The same account risk applies.")
+           "problems and, with your session cookie, read your submitted code.")
     if not typer.confirm("Add it to DevQuest's Claude Code folder? (optional)", default=False):
         return
     if not shutil.which("npx"):
@@ -143,6 +141,32 @@ def offer_leetcode_mcp() -> None:
         return
     arena.add_leetcode_mcp()
     ui.say("Added. Claude Code will ask you to approve it the next time you play.")
+    offer_leetcode_session()
+
+
+def offer_leetcode_session() -> None:
+    ui.say()
+    ui.say(leetcode.SESSION_WARNING, style="yellow")
+    if not typer.confirm("Save your session cookie? (optional)", default=False):
+        return
+    ui.say(leetcode.SESSION_HELP)
+    pasted = typer.prompt("Paste it here (hidden; Enter to skip)", default="",
+                          show_default=False, hide_input=True)
+    if not pasted.strip():
+        return
+    try:
+        value = leetcode.clean_session(pasted)
+    except DevQuestError as error:
+        ui.say(f"{error} Skipped. Try again with: quest leetcode session", style="red")
+        return
+    name = leetcode.signed_in_as(value)
+    if name == "":
+        ui.say("LeetCode says that cookie isn't signed in, so it wasn't saved. Copy it again, "
+               "then run: quest leetcode session", style="red")
+        return
+    leetcode.save_session(value)
+    ui.say(f"Saved. Signed in as {name}." if name else
+           "Saved, but LeetCode couldn't be reached to check it.")
 
 
 @app.command()
@@ -476,12 +500,32 @@ def leetcode_connect(username: str) -> None:
     offer_leetcode_mcp()
 
 
+@leetcode_app.command("session")
+def leetcode_session() -> None:
+    """Save or replace your session cookie, after a warning."""
+    if not home.interactive():
+        raise DevQuestError("Run this yourself in a terminal: it needs your own yes. "
+                            "quest leetcode session")
+    arena.ensure()
+    if arena.has_leetcode_mcp():
+        offer_leetcode_session()
+    else:
+        offer_leetcode_mcp()
+
+
+@leetcode_app.command("mcp", hidden=True)
+def leetcode_mcp() -> None:
+    """Start the LeetCode MCP server. Claude Code runs this."""
+    raise typer.Exit(arena.run_leetcode_mcp(leetcode.session()))
+
+
 @leetcode_app.command("disconnect")
 def leetcode_disconnect() -> None:
     """Turn the account check off."""
     with db.session() as conn:
         leetcode.disconnect(conn)
     arena.remove_leetcode_mcp()
+    leetcode.remove_session()
     ui.say("Disconnected. LeetCode passes need a file, commit or test again.")
 
 
@@ -491,9 +535,11 @@ def leetcode_status(as_json: Json = False) -> None:
     with db.session() as conn:
         name = leetcode.username(conn)
     if as_json:
-        ui.emit_json({"connected": bool(name), "username": name})
+        ui.emit_json({"connected": bool(name), "username": name,
+                      "session_saved": bool(leetcode.session())})
     else:
         ui.say(f"Connected to {name}." if name else "Not connected.")
+        ui.say("Session cookie saved." if leetcode.session() else "No session cookie saved.")
 
 
 @app.command()

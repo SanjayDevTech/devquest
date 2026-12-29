@@ -2,6 +2,8 @@
 
 import json
 import os
+import shutil
+import subprocess
 from pathlib import Path
 
 from . import DevQuestError, messages, paths
@@ -50,15 +52,30 @@ def _mcp_servers(change) -> None:
 def add_leetcode_mcp() -> None:
     """Let Claude use the LeetCode MCP server in the arena.
 
-    A session cookie is never stored: the server only gets one if the user sets
-    LEETCODE_SESSION in their own environment.
+    It starts through `quest leetcode mcp`, which hands it the saved cookie, so the
+    cookie is never written into Claude Code's files.
     """
-    command = ["npx", "-y", MCP_PACKAGE]
-    if os.name == "nt":
-        command = ["cmd", "/c", *command]  # npx is a .cmd file on Windows
-    server = {"command": command[0], "args": command[1:],
-              "env": {"LEETCODE_SITE": "global", "LEETCODE_SESSION": "${LEETCODE_SESSION:-}"}}
+    server = {"command": "quest", "args": ["leetcode", "mcp"]}
     _mcp_servers(lambda servers: servers.update(leetcode=server))
+
+
+def has_leetcode_mcp() -> bool:
+    try:
+        config = json.loads(paths.read_text(paths.arena() / ".mcp.json"))
+        return "leetcode" in config["mcpServers"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def run_leetcode_mcp(session: str) -> int:
+    """Run the server on this process's input and output."""
+    npx = shutil.which("npx")
+    if not npx:
+        raise DevQuestError("The LeetCode MCP server needs Node.js 20 or newer (npx).")
+    env = os.environ | {"LEETCODE_SITE": "global"}
+    if session:
+        env["LEETCODE_SESSION"] = session
+    return subprocess.run([npx, "-y", MCP_PACKAGE], env=env, check=False).returncode
 
 
 def remove_leetcode_mcp() -> None:
@@ -84,5 +101,10 @@ def ensure() -> Path:
     allow += [rule for rule in allow_rules() if rule not in allow]
     messages.install_user_file()
     settings.update(game_settings())
+    deny = permissions.setdefault("deny", [])
+    if "Read(//**/leetcode.session)" not in deny:
+        deny.append("Read(//**/leetcode.session)")
+    if has_leetcode_mcp():
+        add_leetcode_mcp()  # brings an older entry up to date
     paths.write_text(target, json.dumps(settings, indent=2) + "\n")
     return folder

@@ -21,6 +21,7 @@
 - A custom task type must use one of the proof types below, or a saved summary.
 - LeetCode and build tasks need one of these as proof: a commit hash that exists in a given local repo, a test command that passes when the CLI runs it, or a solution file that exists.
 - Optional LeetCode account check, off until the user turns it on. On first use, warn that LeetCode's terms forbid scraping and the account could be banned, and get their own yes. While on, a pass on a LeetCode problem must appear in the account's recent accepted submissions, dated on or after the day of the task.
+- Optional LeetCode session cookie for the MCP server: only after its own warning and yes, typed by the user as hidden input. Kept in a file outside the database, never exported or written into Claude Code's files.
 - A commit used as proof must change files and be made on or after the day of the task.
 - Concepts, duels, bosses, reviews and things learned need a saved summary. A boss gives either the completed or the passed XP, not both. Things learned earn XP once a day at most.
 - The same proof can't earn XP twice.

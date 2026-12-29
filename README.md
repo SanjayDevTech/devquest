@@ -127,7 +127,13 @@ quest leetcode connect YOUR_USERNAME
 
 **LeetCode's terms of service forbid automated scraping and crawling, so your account could be restricted or banned.** DevQuest shows this warning and waits for your yes before it sends anything. While connected, a LeetCode pass counts only if it is in your recent accepted submissions (LeetCode shows the last 20), so submit there first and log soon after. No password is used, and your username stays on this machine. It relies on an unofficial endpoint that may stop working; turn it off with `quest leetcode disconnect`.
 
-You're also asked, separately, about [leetcode-mcp-server](https://github.com/jinzcdev/leetcode-mcp-server) (third party, needs Node.js 20+), so Claude can look up problems during play. It can read your submitted code only if you set the `LEETCODE_SESSION` environment variable to your session cookie. That cookie gives the program your logged-in account. DevQuest never asks for it or stores it.
+You're also asked, separately, about [leetcode-mcp-server](https://github.com/jinzcdev/leetcode-mcp-server) (third party, needs Node.js 20+), so Claude can look up problems during play and, with your session cookie, read your submitted code. DevQuest tells you where to copy the cookie from and takes it as hidden input. Add or renew it any time, as cookies expire:
+
+```text
+quest leetcode session
+```
+
+**The cookie is your logged-in account.** It is saved as plain text in `leetcode.session` in your data folder, never exported, and passed only to that server. `quest leetcode disconnect` deletes it.
 
 ## Plans
 

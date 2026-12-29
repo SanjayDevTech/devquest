@@ -6,13 +6,15 @@ public data, one request per check, and never logs in.
 """
 
 import json
+import os
 import re
 import sqlite3
 import urllib.error
 import urllib.request
 from datetime import date
+from pathlib import Path
 
-from . import DevQuestError, db
+from . import DevQuestError, db, paths
 from .proof import Proof
 
 URL = "https://leetcode.com/graphql"
@@ -63,6 +65,65 @@ def connect(conn: sqlite3.Connection, name: str) -> None:
 
 def disconnect(conn: sqlite3.Connection) -> None:
     db.set_meta(conn, "leetcode_user", "")
+
+
+SESSION_WARNING = (
+    "Your LEETCODE_SESSION cookie is your logged-in account: whoever has it can act as you. "
+    "DevQuest saves it in a plain text file in your data folder, never exports it, and gives "
+    "it only to the LeetCode MCP server. LeetCode's terms forbid this kind of automated "
+    "access, so your account could be restricted or banned."
+)
+SESSION_HELP = (
+    "To copy it: sign in at leetcode.com, press F12, open Application (Firefox: Storage), "
+    "then Cookies, then https://leetcode.com, and copy the value of LEETCODE_SESSION."
+)
+
+
+def session_file() -> Path:
+    """A file rather than the database, so it can never end up in an export."""
+    return paths.home() / "leetcode.session"
+
+
+def session() -> str:
+    try:
+        return paths.read_text(session_file()).strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def clean_session(pasted: str) -> str:
+    """Accept the bare value or `LEETCODE_SESSION=value;` as copied from a browser."""
+    value = pasted.strip().removeprefix("LEETCODE_SESSION=").split(";")[0].strip().strip('"')
+    if not re.fullmatch(r"[A-Za-z0-9._\-]{20,8000}", value):
+        raise DevQuestError("That doesn't look like a LEETCODE_SESSION value.")
+    return value
+
+
+def save_session(value: str) -> None:
+    target = session_file()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Created private on Linux. On Windows the user's own AppData folder protects it.
+    handle = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(handle, "w", encoding="utf-8") as stream:
+        stream.write(value + "\n")
+
+
+def remove_session() -> None:
+    session_file().unlink(missing_ok=True)
+
+
+def signed_in_as(value: str) -> str | None:
+    """The username the cookie belongs to, "" if it isn't signed in, None if unreachable."""
+    body = json.dumps({"query": "query { userStatus { isSignedIn username } }"})
+    request = urllib.request.Request(URL, data=body.encode(), headers={
+        "Content-Type": "application/json", "Referer": "https://leetcode.com/",
+        "User-Agent": "devquest", "Cookie": f"LEETCODE_SESSION={value}"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            status = json.load(response)["data"]["userStatus"]
+        return status["username"] if status["isSignedIn"] else ""
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def slug(url: str) -> str:
