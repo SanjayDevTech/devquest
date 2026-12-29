@@ -14,6 +14,7 @@ from rich.panel import Panel
 from rich.text import Text
 
 from . import DevQuestError, arena, db, engine, home, hud, mascot, paths, ui
+from .keys import NEWLINE_HELP, newline_keys
 from .slash import Slash
 
 COMMANDS = {
@@ -265,10 +266,12 @@ def run(light: bool = False) -> None:
         listed.setdefault(f"/{name}", "Claude Code")
     words = Slash(listed, {"/model": ("auto", *engine.MODELS), "/mode": tuple(MODES)})
     keys = PromptSession(history=FileHistory(str(paths.home() / "chat_history")),
-                         completer=words, complete_while_typing=True)
+                         completer=words, complete_while_typing=True,
+                         key_bindings=newline_keys())
     ui.console().print(mascot.with_speech(
         "happy", "Ask me anything. I can read and edit files, run commands and search the web."))
     ui.say("/help for commands    Ctrl+C stops a reply    /exit to leave", style="dim")
+    ui.say(NEWLINE_HELP, style="dim")
     def toolbar() -> str:
         return f" {session.meter.line() or 'ready'} | model: {chosen} "
 

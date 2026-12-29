@@ -14,7 +14,7 @@ from prompt_toolkit import prompt
 from prompt_toolkit.application import get_app
 from prompt_toolkit.filters import Condition
 from prompt_toolkit.formatted_text import FormattedText
-from prompt_toolkit.key_binding import KeyBindings
+from prompt_toolkit.key_binding import KeyBindings, merge_key_bindings
 from rich.markup import escape
 from rich.panel import Panel
 
@@ -43,6 +43,7 @@ from . import (
     update,
 )
 from . import plan as plans
+from .keys import NEWLINE_HELP, newline_keys
 from .slash import Slash
 from .tutor import Tutor
 
@@ -145,8 +146,9 @@ def suggestions(hint: str) -> tuple:
 
 
 def read(label: str = "you") -> str:
-    """One line, or a whole paste. /quit, /exit and Ctrl+C leave the activity."""
+    """One answer, or a whole paste. /quit, /exit and Ctrl+C leave the activity."""
     placeholder, keys = suggestions(ui.take_hint())
+    keys = merge_key_bindings([keys, newline_keys()])
     while True:
         try:
             answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
@@ -280,7 +282,7 @@ def title(text: str, mood: str = "idle", words: str = "", style: str = "cyan") -
     console = ui.console()
     console.print()
     console.rule(f"[bold]{escape(text)}[/]", style=style)
-    ui.say("/hint  a hint    /quit  leave without saving", style="dim")
+    ui.say(f"/hint  a hint    /quit  leave without saving    {NEWLINE_HELP}", style="dim")
 
 
 def show_verdict(verdict: dict) -> None:

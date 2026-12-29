@@ -13,7 +13,9 @@ Website: Part A is done, at https://devquest-claude.pages.dev/, deployed by each
 ## Not checked yet
 
 - Leaderboards: a second real person joining a group, and the free-plan limits under use.
-- macOS at all, and Linux, including skipping an animation with a key.
+- macOS at all.
+- Linux: on 2026-12-29 the tests, install and the commands that don't need Claude passed on Ubuntu under WSL. Not tried there: anything that talks to Claude, skipping an animation with a key, or a Linux desktop.
+- Shift+Enter with a real key press, on any system. It can't be seen in a Wayland-only terminal or over SSH, where Ctrl+J is the way.
 - A real `quest play` session with the skills, signed in.
 - Asking Claude to follow `INSTALL.md`.
 - The LeetCode account check against a real account, and the MCP server inside Claude Code.

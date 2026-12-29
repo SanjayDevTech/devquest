@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 (2026-12-29)
+
+- A new line in answers and chat: Shift+Enter, or Ctrl+J where a terminal can't report Shift. Enter still sends.
+
 ## 0.5.1 (2026-12-29)
 
 - Leaderboards no longer repeat the fair-play line under every board, and `quest board preview` no longer shows the server's address.

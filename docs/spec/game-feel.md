@@ -3,6 +3,7 @@
 It should feel alive and a little playful, like Claude Code, but never slow me down.
 
 **In the CLI**
+- Enter sends an answer or chat message. Shift+Enter adds a new line on every system, by asking the system whether Shift is held or reading the terminal's own signal. Ctrl+J and Esc then Enter do too, for SSH and Wayland-only terminals where Shift can't be seen.
 - Pip is at the top of every screen: each activity starts on a cleared screen with Pip as its header. Pip's loading and verdict reactions stay where they happen.
 - The home screen menu uses arrow keys and Enter, and also accepts number keys. Esc or Ctrl+C always exits cleanly.
 - Finishing a task fills the XP bar. Level-ups, new medals and 7, 30 and 100-day streaks each get their own short celebration.
