@@ -6,18 +6,21 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src https://devquest.sanjay.workers.dev http://127.0.0.1:8787; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Your page - DevQuest</title>
+<link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="pages.css">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
   <a class="brand" href="./">DEVQUEST</a>
-  <span class="links"><a href="board.html">Leaderboard</a><a href="privacy.html">Privacy</a><a href="./#install">Install</a></span>
+  <span class="links"><a href="./#screens">The game</a><a href="./#day">A day</a><a href="./#share">Share</a><a href="./#private">Privacy</a><a href="board.html">Leaderboard</a><a href="./#install">Install</a></span>
+  <a class="github" href="https://github.com/SanjayDevTech/devquest">GitHub</a>
 </nav>
 <main class="page">
 <h1>Your page</h1>
 <div id="me" aria-live="polite"><p class="quiet">Loading...</p></div>
 <noscript><p>This page needs JavaScript.</p></noscript>
 </main>
+<footer><a href="./">Home</a> &middot; <a href="board.html">Leaderboard</a> &middot; <a href="privacy.html">Privacy</a></footer>
 <script src="common.js"></script>
 <script src="me.js"></script>
 </body>

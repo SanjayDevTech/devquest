@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://devquest-claude.pages.dev/card-wide.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2356c4ba'/%3E%3Crect x='3' y='3' width='10' height='9' fill='%23fff4dc'/%3E%3Crect x='5' y='5' width='2' height='3' fill='%23202246'/%3E%3Crect x='9' y='5' width='2' height='3' fill='%23202246'/%3E%3Crect x='5' y='10' width='6' height='1' fill='%23202246'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="nav.css">
 <style>
 @font-face{font-family:Poppins;src:url(fonts/Poppins-Regular.ttf);font-weight:400;font-display:swap}
 @font-face{font-family:Poppins;src:url(fonts/Poppins-Bold.ttf);font-weight:700;font-display:swap}
@@ -30,10 +31,6 @@ em{font-style:normal;color:var(--gold)}
 .tag{display:inline-flex;align-items:center;gap:10px;font:700 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:16px}
 .tag::before{content:"";width:10px;height:10px;background:currentColor}
 
-.nav{position:sticky;top:12px;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:940px;margin:12px auto 0;padding:8px 8px 8px 18px;background:rgba(11,13,36,.82);backdrop-filter:blur(10px);border:2px solid var(--panel);border-radius:14px}
-.nav .brand{font-weight:700;letter-spacing:.2em;color:var(--gold);text-decoration:none;font-size:14px}
-.nav .links a{text-decoration:none;font-size:14px;margin:0 12px}
-.nav .links a:hover{color:var(--cream)}
 
 .btn{display:inline-block;font:700 14px Poppins,sans-serif;text-decoration:none;border:0;border-radius:10px;padding:11px 18px;cursor:pointer;background:var(--gold);color:var(--ink);box-shadow:4px 4px 0 var(--deep);transition:transform .12s,box-shadow .12s}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--deep)}
@@ -153,8 +150,6 @@ footer a{color:var(--teal)}
 .js .act .term{display:block}
 .band .wrap{grid-template-columns:1fr 1fr}
 section{padding:70px 0}
-.nav{margin-left:12px;margin-right:12px}
-.nav .links{display:none}
 }
 @media (max-width:520px){.term{font-size:11px}.cards{grid-template-columns:1fr}.fan{height:420px}.fan .term{top:60px}}
 @media (prefers-reduced-motion:reduce){
@@ -169,7 +164,7 @@ html{scroll-behavior:auto}
 <nav class="nav" aria-label="Main">
   <a class="brand" href="#top">DEVQUEST</a>
   <span class="links"><a href="#screens">The game</a><a href="#day">A day</a><a href="#share">Share</a><a href="#private">Privacy</a><a href="board.html">Leaderboard</a><a href="#install">Install</a></span>
-  <a class="btn small" href="https://github.com/SanjayDevTech/devquest">GitHub</a>
+  <a class="github" href="https://github.com/SanjayDevTech/devquest">GitHub</a>
 </nav>
 
 <header class="hero" id="top">
