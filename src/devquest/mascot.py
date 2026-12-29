@@ -97,6 +97,18 @@ def _cells(filled: int, start: int, style: str) -> Text:
     return text
 
 
+def _comet(start: int, forward: bool) -> Text:
+    """A thin track with a bright streak on it, fading behind the way it moves."""
+    line, track = ui.symbol("━", "="), ui.symbol("─", "-")
+    third = BLOCK // 3
+    tail = [("blue", third), ("cyan", third), ("bold bright_cyan", BLOCK - 2 * third)]
+    text = Text(track * start, style="bright_black")
+    for style, length in tail if forward else reversed(tail):
+        text.append(line * length, style=style)
+    text.append(track * (WIDTH - start - BLOCK), style="bright_black")
+    return text
+
+
 def xp_bar(fraction: float) -> Text:
     fraction = max(0.0, min(1.0, fraction))
     text = _cells(round(fraction * WIDTH), 0, "bold bright_green")
@@ -105,7 +117,7 @@ def xp_bar(fraction: float) -> Text:
 
 
 class Loading:
-    """Shown while Claude works: Pip thinking over a bright block that moves to and fro."""
+    """Shown while Claude works: Pip thinking over a streak of light that moves to and fro."""
 
     def __init__(self, words: str, fun: bool = True):
         self.words = words
@@ -137,12 +149,12 @@ class Loading:
         passed = time.monotonic() - self.started
         travel = WIDTH - BLOCK
         step = int(passed * 30) % (2 * travel)
-        start = step if step <= travel else 2 * travel - step
-        bar = _cells(BLOCK, start, "bold bright_yellow")
-        bar.append(f" {int(passed)}s", style="bold bright_yellow")
+        forward = step <= travel
+        bar = _comet(step if forward else 2 * travel - step, forward)
+        bar.append(f" {int(passed)}s", style="bold bright_cyan")
         dots = "." * (1 + int(passed * 3) % 3)
         return Group(with_speech("think", self.words + dots, int(passed * 3)),
-                     Text("  LOADING ", style="bold black on bright_yellow") + Text(" ") + bar,
+                     Text("  ") + bar,
                      *self._done())
 
     def __enter__(self) -> "Loading":

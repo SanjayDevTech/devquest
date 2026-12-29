@@ -3,6 +3,7 @@
 ## 0.6.3 (2026-12-29)
 
 - While Pip works, the steps show under the loading bar: each web search, page read and app opened.
+- The loading bar is now a slim cyan streak.
 
 ## 0.6.2 (2026-12-29)
 
