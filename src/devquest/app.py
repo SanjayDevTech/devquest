@@ -511,16 +511,16 @@ def _ask_proof(allowed: str, account: str) -> tuple[dict, str]:
             raise Leave
         try:
             if kinds[picked] == "file":
-                path = read("path of your solution file").strip('"')
+                path = sources.unquote(read("path of your solution file"))
                 return ({} if account else {"file": path}), sources.read(path)
             if kinds[picked] == "commit":
-                repo = read("folder of the repo").strip('"')
+                repo = sources.unquote(read("folder of the repo"))
                 commit_hash = read("commit hash")
                 return ({"commit_hash": commit_hash, "repo": repo},
                         sources.commit_text(commit_hash, repo))
             command = read("test command")
-            folder = read("folder to run it in").strip('"')
-            path = read("file with the code it tests").strip('"')
+            folder = sources.unquote(read("folder to run it in"))
+            path = sources.unquote(read("file with the code it tests"))
             return {"test": command, "test_dir": folder}, sources.read(path)
         except DevQuestError as error:
             ui.say(str(error), style="red")
@@ -866,7 +866,7 @@ def learning_resources() -> None:
 
 def _work(reply: str) -> str:
     """The code they pasted, or the file they pointed at."""
-    path = reply.strip().strip('"')
+    path = sources.unquote(reply)
     if "\n" not in path and len(path) < 500:
         try:
             return sources.read(path)
@@ -1276,8 +1276,8 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                 "and say how many you read, how many the list claims and what is missing. You "
                 "can't open apps yourself: text from them arrives attached.\n\n" + fmt,
                 fun, "plan-talk")
-    ui.say("/attach FILE OR LINK shares a resume, notes or a problem list.  /apps reads from "
-           "Notion or another connected app.  /quit leaves.", style="dim")
+    ui.say("/attach FILE OR LINK shares a resume (PDF is fine), notes or a problem list.  "
+           "/apps reads from Notion or another connected app.  /quit leaves.", style="dim")
     message, problems = opening, 0
     writing = False
     while True:

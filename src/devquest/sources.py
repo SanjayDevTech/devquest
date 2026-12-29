@@ -53,9 +53,17 @@ def _pdf(data, name: str) -> str:
         raise DevQuestError(f"Couldn't read that PDF ({name}): {error}") from None
 
 
+def unquote(path: str) -> str:
+    """A typed or dragged-in path, without the quotes a terminal puts around it."""
+    path = path.strip()
+    if len(path) > 1 and path[0] == path[-1] and path[0] in "'\"":
+        return path[1:-1]
+    return path
+
+
 def read(source: str) -> str:
     """The text of a web link, PDF or text file."""
-    source = source.strip().strip('"')
+    source = unquote(source)
     if source.startswith(("http://", "https://")):
         request = urllib.request.Request(source, headers={"User-Agent": "devquest"})
         try:

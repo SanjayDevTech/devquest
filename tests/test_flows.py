@@ -645,6 +645,15 @@ def test_patterns_hide_passes_confirm_and_reviews_resolve(tmp_path):
                                    ("2031-03-06", "pass")])
 
 
+def test_a_dragged_in_path_keeps_working_in_quotes(tmp_path):
+    from devquest import sources
+
+    file = tmp_path / "my notes.txt"
+    file.write_text("hello", encoding="utf-8")
+    for given in (str(file), f'"{file}"', f"'{file}'"):
+        assert sources.read(f" {given} ") == "hello"
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 
