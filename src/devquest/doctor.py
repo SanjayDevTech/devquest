@@ -110,7 +110,7 @@ def _data() -> list[Check]:
             if conn.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                 return [Check(name, False, "the database is damaged", broken)]
             checks = [Check(name, True, str(paths.home()))]
-            row = plans.active_row(conn, day)
+            row = plans.latest(conn)  # it may only start later
             if row is None:
                 checks.append(Check("Your plan", False, "no plan yet", fix))
             else:
