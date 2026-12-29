@@ -266,3 +266,25 @@ def test_share_cards_have_correct_totals_and_nothing_private(game, tmp_path):
         assert private not in text and private not in str(cards["month"]).lower()
     share.render(cards["month"], tmp_path / "card.png")
     assert Image.open(tmp_path / "card.png").size == (1080, 1080)
+
+
+def test_a_connected_leetcode_account_decides_a_pass(game, monkeypatch):
+    from devquest import leetcode
+
+    accepted = []
+    monkeypatch.setattr(leetcode, "fetch", lambda name: accepted)
+    with db.session() as conn:
+        leetcode.connect(conn, "someone")
+    two_sum = PLAN.replace("https://example.com/two-sum", "https://leetcode.com/problems/two-sum/")
+    game.apply(two_sum, use_today=True)
+    fields = dict(topic="arrays", item="two-sum")
+
+    accepted.append({"id": "1", "titleSlug": "two-sum",
+                     "timestamp": str(int(game.now.timestamp()) - 86400 * 3)})
+    with pytest.raises(DevQuestError, match="no accepted"):
+        game.log("leetcode", **fields)
+    accepted.insert(0, {"id": "2", "titleSlug": "two-sum",
+                        "timestamp": str(int(game.now.timestamp()))})
+    assert game.log("leetcode", **fields).xp == 30
+    with pytest.raises(DevQuestError, match="already used"):
+        game.log("leetcode", **fields)

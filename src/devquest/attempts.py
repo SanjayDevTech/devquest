@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
-from . import DevQuestError, db, proof, rules, scheduling
+from . import DevQuestError, db, leetcode, proof, rules, scheduling
 from .plan import Plan
 
 RESULTS = ("pass", "partial", "miss")
@@ -191,6 +191,21 @@ def boss_info(conn: sqlite3.Connection, plan: Plan, today: date) -> dict:
 # --- Saving ------------------------------------------------------------------
 
 
+def account_problem(conn: sqlite3.Connection, plan: Plan, task_type: str, topic_id: str,
+                    item: str) -> tuple[str, str]:
+    """`(account, problem)` when a pass must be checked on LeetCode, else empty strings."""
+    name = leetcode.username(conn)
+    if not name or task_type != "leetcode":
+        return "", ""
+    if not item:
+        raise DevQuestError("Your LeetCode account is connected, so a pass needs --item.")
+    planned = plan.topic(topic_id)
+    problem = next((p for p in planned.problems if p.id == item), None) if planned else None
+    # A problem on another site keeps the usual proof.
+    found = leetcode.slug(problem.url) if problem else item
+    return (name, found) if found else ("", "")
+
+
 def check_entry(conn: sqlite3.Connection, plan: Plan, entry: Entry) -> None:
     if plan.task(entry.task_type) is None:
         known = sorted({t.id for t in plan.tasks} | set(rules.DEFAULT_XP) | {"boss"})
@@ -247,9 +262,10 @@ def record(conn: sqlite3.Connection, plan: Plan, plan_sha: str, entry: Entry,
     found: proof.Proof | None = None
     if task.proof in rules.CODE_PROOFS:
         if entry.result == "pass":
-            found = proof.check(task.proof, commit_hash=entry.commit_hash, repo=entry.repo,
-                                test=entry.test, test_dir=entry.test_dir, file=entry.file,
-                                since=today)
+            name, slug = account_problem(conn, plan, entry.task_type, entry.topic, entry.item)
+            found = leetcode.verify(name, slug, today) if name else proof.check(
+                task.proof, commit_hash=entry.commit_hash, repo=entry.repo, test=entry.test,
+                test_dir=entry.test_dir, file=entry.file, since=today)
     else:
         if not notes:
             raise DevQuestError(f"A {entry.task_type} attempt needs a summary: "
@@ -309,14 +325,18 @@ def prove(conn: sqlite3.Connection, plan_for, attempt_id: str, today: date,
     if len(attempt_id) < 4 or len(rows) != 1:
         raise DevQuestError(f"No single attempt matches '{attempt_id}'. Give more of its id.")
     row = rows[0]
-    task = plan_for(row["plan_sha"]).task(row["task_type"])
+    plan = plan_for(row["plan_sha"])
+    task = plan.task(row["task_type"])
     if task is None or task.proof not in rules.CODE_PROOFS:
         raise DevQuestError("That attempt doesn't need proof. It earns XP from its summary.")
     if row["result"] != "pass":
         raise DevQuestError("Only a pass can be proven.")
     if conn.execute("SELECT 1 FROM proofs WHERE attempt_id = ?", (row["id"],)).fetchone():
         raise DevQuestError("That attempt already has proof.")
-    found = proof.check(task.proof, since=date.fromisoformat(row["day"]), **given)
+    since = date.fromisoformat(row["day"])
+    name, slug = account_problem(conn, plan, row["task_type"], row["topic_id"], row["item_id"])
+    found = leetcode.verify(name, slug, since) if name else \
+        proof.check(task.proof, since=since, **given)
     used = conn.execute(
         "SELECT a.day FROM proofs p JOIN attempts a ON a.id = p.attempt_id "
         "WHERE p.fingerprint = ?", (found.fingerprint,)).fetchone()

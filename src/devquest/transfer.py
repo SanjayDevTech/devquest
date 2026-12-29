@@ -118,7 +118,7 @@ def add_attempt(conn: sqlite3.Connection, plan: plans.Plan, row: dict, proof: di
     review_due = row["task_type"] == "review" and scheduling.is_due(
         attempts.events(conn, row["topic_id"], row["item_id"], before=row["created_at"]),
         date.fromisoformat(row["day"]), plan.intervals)
-    has_proof = proof is not None and proof["kind"] in ("commit", "test", "file")
+    has_proof = proof is not None and proof["kind"] in ("commit", "test", "file", "leetcode")
     base_xp = 0 if reused else rules.attempt_xp(
         row["task_type"], row["result"], row["hints"], proof_kind=task.proof, xp=task.xp,
         xp_hints=task.xp_hints, has_summary=bool(row["notes"].strip()), has_proof=has_proof,

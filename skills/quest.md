@@ -19,6 +19,11 @@ description: DevQuest daily quests. Use only for DevQuest, when the user runs /q
 
 Never write their solution or code for them, and never create proof for them.
 
+## LeetCode account check
+
+If `leetcode_account` is true, `quest` checks a LeetCode pass against their account: they submit on LeetCode first, then log with `--item` and no proof option. Still ask them to paste the code and review it as below.
+If it is false, don't push it. If they ask, tell them to run `quest leetcode connect USERNAME` themselves; it warns that LeetCode's terms forbid this and their account could be banned. Never run it or agree for them.
+
 ## Check the work before logging
 
 Proof only shows that something exists. You decide whether it is right, so always read it.

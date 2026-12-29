@@ -101,6 +101,14 @@ Commands that show data also accept `--json`. `quest COMMAND --help` lists every
 - **Reviews:** after a pass, the next review comes in 1, 3, 7, then 14 days. A miss starts again, a partial repeats the interval. A review earns XP only when it is due.
 - **Streak:** any day with XP counts. One missed day per week is forgiven.
 
+## LeetCode account check (optional)
+
+```text
+quest leetcode connect YOUR_USERNAME
+```
+
+**LeetCode's terms of service forbid automated scraping and crawling, so your account could be restricted or banned.** DevQuest shows this warning and waits for your yes before it sends anything. While connected, a LeetCode pass counts only if it is in your recent accepted submissions (LeetCode shows the last 20), so submit there first and log soon after. No password is used, and your username stays on this machine. It relies on an unofficial endpoint that may stop working; turn it off with `quest leetcode disconnect`.
+
 ## Plans
 
 A plan is one TOML file: goal, optional goal date, daily tasks, topics and dated phases. Change it with `/quest-plan`, or edit the file and run:

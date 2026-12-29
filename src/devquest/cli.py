@@ -21,6 +21,7 @@ from . import (
     cli_progress,
     db,
     home,
+    leetcode,
     messages,
     paths,
     rules,
@@ -36,6 +37,9 @@ plan_app = typer.Typer(help="Show or change the plan.", no_args_is_help=True)
 topic_app = typer.Typer(help="Add or list topics.", no_args_is_help=True)
 app.add_typer(plan_app, name="plan")
 app.add_typer(topic_app, name="topic")
+leetcode_app = typer.Typer(help="Optionally check passes against your LeetCode account.",
+                           no_args_is_help=True)
+app.add_typer(leetcode_app, name="leetcode")
 cli_progress.register(app)
 
 Json = Annotated[bool, typer.Option("--json", help="Machine-readable output.")]
@@ -214,9 +218,11 @@ def today_cmd(as_json: Json = False) -> None:
         with db.session() as conn:
             boss = attempts.boss_info(conn, plan, day)
             check = checks.next_due(conn, day)
+            account = bool(leetcode.username(conn))
         ui.emit_json({"date": day, "phase": phase.name if phase else None, "quests": quests,
                       "reviews_due": len(reviews), "boss": boss,
-                      "check_due": check is not None and check <= day})
+                      "check_due": check is not None and check <= day,
+                      "leetcode_account": account})
         return
     ui.say(f"Today's quests{f' - {phase.name}' if phase else ''}", style="bold")
     for number, quest in enumerate(quests, 1):
@@ -407,6 +413,40 @@ def topic_list(as_json: Json = False) -> None:
         ui.say(f"  {row['id']:<28} {row['area']:<12} {score:>4}  {row['title']}")
     if not rows:
         ui.say("No topics yet. Add one with: quest topic add TITLE --area AREA")
+
+
+@leetcode_app.command("connect")
+def leetcode_connect(username: str) -> None:
+    """Turn the account check on, after a warning. Only you can agree to it."""
+    if not home.interactive():
+        raise DevQuestError("Run this yourself in a terminal: it needs your own yes. "
+                            f"quest leetcode connect {username}")
+    ui.say(leetcode.WARNING, style="yellow")
+    if not typer.confirm("Do you accept that risk?", default=False):
+        ui.say("Left off. Nothing was sent to LeetCode.")
+        return
+    with db.session() as conn:
+        leetcode.connect(conn, username)
+    ui.say(f"Connected to {username}. A LeetCode pass is now checked against that account.")
+
+
+@leetcode_app.command("disconnect")
+def leetcode_disconnect() -> None:
+    """Turn the account check off."""
+    with db.session() as conn:
+        leetcode.disconnect(conn)
+    ui.say("Disconnected. LeetCode passes need a file, commit or test again.")
+
+
+@leetcode_app.command("status")
+def leetcode_status(as_json: Json = False) -> None:
+    """Say whether the account check is on."""
+    with db.session() as conn:
+        name = leetcode.username(conn)
+    if as_json:
+        ui.emit_json({"connected": bool(name), "username": name})
+    else:
+        ui.say(f"Connected to {name}." if name else "Not connected.")
 
 
 @app.command()
