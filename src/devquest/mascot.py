@@ -12,21 +12,32 @@ from . import animate, ui
 WIDTH = 40
 BLOCK = 10  # length of the moving part of the loading bar
 
-# Each mood is a list of frames; each frame is four lines of equal width.
+# Each mood is a list of (eyes, mouth) frames. Plain ASCII, so the face lines up everywhere.
 MOODS = {
-    "idle": ["^.^", "-.-"],
-    "think": ["o.O", "O.o", "o.o", "-.-"],
-    "happy": ["^o^", "^.^"],
-    "sad": [";.;", "-.-"],
-    "boss": [">.<", "o.o"],
+    "idle": [("O   O", "\\___/"), ("-   -", "\\___/")],
+    "think": [("o   O", " ... "), ("O   o", " ..  "), ("o   o", " .   "), ("-   -", "     ")],
+    "happy": [("^   ^", "\\___/"), ("^   ^", " \\_/ ")],
+    "sad": [(";   ;", " ___ "), ("-   -", " ___ ")],
+    "boss": [(">   <", "vvvvv"), ("o   o", "vvvvv")],
 }
+BODY = "bold bright_cyan"
+SCREEN = "bold black on bright_white"  # a lit screen, so the face stands out
 
 
-def face(mood: str = "idle", frame: int = 0) -> str:
-    eyes = MOODS[mood][frame % len(MOODS[mood])]
-    antenna = "*" if frame % 2 == 0 else "+"
-    arms = "\\[_#_]/" if mood == "happy" else "/[_#_]\\"
-    return f"    {antenna}    \n  [ {eyes} ]\n  {arms}\n   d   b "
+def face(mood: str = "idle", frame: int = 0) -> Text:
+    """Pip: a little robot, five lines tall and eleven wide."""
+    eyes, mouth = MOODS[mood][frame % len(MOODS[mood])]
+    light = ui.symbol("█", "o") if frame % 2 == 0 else ui.symbol("▄", "*")
+    block, top, low = ui.symbol("█", "#"), ui.symbol("▄", "_"), ui.symbol("▀", "-")
+    pip = Text()
+    pip.append(f"     {light}     \n", style="bold bright_yellow")
+    pip.append(f" {top * 4}{block}{top * 4} \n", style=BODY)
+    for inside in (eyes, mouth):
+        pip.append(f" {block}", style=BODY)
+        pip.append(f" {inside} ", style=SCREEN)
+        pip.append(f"{block} \n", style=BODY)
+    pip.append(f" {low * 2}{block}{low * 3}{block}{low * 2} ", style=BODY)
+    return pip
 
 
 def with_speech(mood: str, words: str, frame: int = 0) -> Table:
@@ -34,7 +45,7 @@ def with_speech(mood: str, words: str, frame: int = 0) -> Table:
     grid = Table.grid(padding=(0, 2))
     grid.add_column(no_wrap=True)
     grid.add_column(vertical="middle")
-    grid.add_row(Text(face(mood, frame), style="bold bright_cyan"), Text(words, style="bold"))
+    grid.add_row(face(mood, frame), Text(words, style="bold"))
     return grid
 
 
