@@ -802,6 +802,35 @@ def leaderboards() -> None:
     cli_board.menu()
 
 
+def offer_leaderboards() -> None:
+    """Mention them once, when there is something to show. Every step still asks."""
+    with db.session() as conn:
+        if db.get_meta(conn, "board_offered") or not attempts.progress(conn).xp:
+            return
+    signed_in = bool(board.token())
+    try:
+        private = board.call("GET", "/api/me")["private"] if signed_in else True
+    except board.BoardError:
+        return  # offline: ask another time
+    with db.session() as conn:
+        db.set_meta(conn, "board_offered", "yes")
+    if not private:
+        return
+    if not signed_in:
+        wanted = "Show me how it works"
+        if home.choose("Compare with friends on a leaderboard? It's optional.",
+                       ["Skip for now", wanted]) != wanted:
+            ui.say("It's under Leaderboards in the menu whenever you like.", style="dim")
+            return
+        if not cli_board.opt_in() or not board.call("GET", "/api/me")["private"]:
+            return
+    public = "Show me on the public board"
+    if home.choose("Only your groups can see you. Be on the public board too?",
+                   ["Skip for now", public]) == public:
+        cli_board.private("off")  # says what becomes public, then asks, with No first
+    ui.say("Leaderboards in the menu has this, and your groups.", style="dim")
+
+
 def check() -> None:
     plan, _ = _plan()
     day = _now().date()
@@ -1089,6 +1118,9 @@ def home_screen() -> bool:
     ui.say("\nTODAY'S QUESTS" + (f" - {phase.name}" if phase else ""), style="bold")
     for number, quest in enumerate(found, 1):
         ui.say(ui.quest_line(number, quest), style="green" if quest["done"] else None)
+    with db.session() as conn:
+        tip = messages.pick(conn, "protip")
+    ui.say(f"\nPro tip: {tip}", style="bright_black")
     return True
 
 
@@ -1105,6 +1137,7 @@ def _menu() -> dict:
     return {
         f"Today's quests ({left} left)": quests,
         f"Reviews ({due} due)": reviews,
+        "Leaderboards": leaderboards,
         "Duel: mock interview": duel,
         "Boss battle" + (" (waiting!)" if boss_due else ""): boss,
         "I learned something": learned,
@@ -1113,7 +1146,6 @@ def _menu() -> dict:
         "Progress report": progress_report,
         "Change my plan": change_plan,
         "Share card": share_card,
-        "Leaderboards": leaderboards,
         "Undo last entry": undo_last,
         "Ask Pip anything (files, web, tools)": _chat,
         **extra,
@@ -1175,5 +1207,7 @@ def _game() -> None:
         if actions[picked] is update.install:
             return  # quest has to close to be replaced
         board.quietly()
+        if actions[picked] is not leaderboards:
+            _run(offer_leaderboards)
         pause()
         home_screen()

@@ -133,6 +133,33 @@ lines = [
     "Mistakes you write down are mistakes you can revisit.",
 ]
 
+[protip]
+lines = [
+    "Leaderboards in the menu: make a group and send friends the join command.",
+    "Your groups see you on their board even while you're private.",
+    "To join the global board: Leaderboards, then Public or private.",
+    "Leaderboards can show exactly what would be sent, before anything is.",
+    "/hint during a quest gives one small nudge.",
+    "/quit leaves a quest without saving anything.",
+    "Shift+Enter or Ctrl+J adds a new line to your answer.",
+    "Tab types the grey reply for you, and the arrows switch between replies.",
+    "My notes keeps what you learned, in your own words.",
+    "I learned something turns today's discovery into XP and later reviews.",
+    "Undo last entry takes back a save, XP and all.",
+    "Share card draws your day as a picture. Nothing is posted for you.",
+    "quest share --period week makes a card for the whole week.",
+    "Change my plan: just say what you want in plain words.",
+    "Ask Pip anything can read files, run commands and search. It asks first.",
+    "In Ask Pip, /note TOPIC goes straight to your notes on it.",
+    "Today's quests can be done in any order.",
+    "Duel lists your weakest topics first.",
+    "A passed boss opens the next medal.",
+    "quest export FILE takes your progress to another computer.",
+    "quest doctor checks that everything DevQuest needs is in place.",
+    "Drag to copy text. The wheel and PgUp scroll back.",
+    "Prefer the old display? quest screen plain brings it back.",
+]
+
 [first_quest]
 lines = [
     "First quest of the day. Nice and steady.",

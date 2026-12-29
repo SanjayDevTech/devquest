@@ -8,6 +8,7 @@ Optional boards for groups of friends, and one public board. Approved 2026-12-29
 | Global | Anyone, no sign-in | Only people who turned private off | This week, last week (top 100) |
 
 - **Off by default.** Opting in shows what is sent, then asks. Turning on, joining or changing a group, `private off`, `web`, `off` and `delete` need a real terminal and the player's own yes, so Claude can't do them.
+- **Offered once:** after the first activity that leaves the player with XP, the game mentions leaderboards (default "Skip for now"); a signed-in player who is private is asked once about the public board. The usual disclosure and yes/no questions still apply.
 - **Private is on by default** and belongs to the account. Turning it off says that the GitHub username, active days and points become public. Joining a group doesn't change it, and private people still show to their own group.
 - **Sign-in is from `quest` only**, with GitHub's device flow and no permissions. The server runs the flow, keeps GitHub's id and username and discards its token. DevQuest's token is kept in `<data>/board.token` with the address of the server that made it, is never exported, and Claude Code is denied reading it.
 - **The website shows a person only their own data**, in full, plus the private switch. `quest board web` opens it with a link that works once, for 5 minutes; the session lasts until the tab closes, at most a day.

@@ -694,6 +694,7 @@ def test_a_quest_on_the_fullscreen_display(game, monkeypatch):
     _play_on_the_screen(monkeypatch, game, tutor, [
         *_TO_A_CONCEPT, "a copy\x0akept close\r", "to save time\r",
         "\x1b",  # "Which quest?" back
+        "\r",  # the one-time leaderboard offer: skip
         "\r",  # Press Enter to continue
         "\x1b",  # "What next?" leave
     ])

@@ -27,6 +27,7 @@ It should feel alive and a little playful, like Claude Code, but never slow me d
 - The arena also shows a dashboard when a session starts (`quest hud`), uses a DevQuest output style, and `quest log` prints text banners where animations can't play.
 
 **Messages**
+- The home screen ends with a rotating pro tip about DevQuest's own features, from the `protip` list. The `tip` list stays study advice for Claude Code's spinner.
 - Keep all text in one editable `messages.toml`, with at least 20 lines per category. Friends can add their own.
 - Write original lines. Don't use quotes from real people, films, games or songs.
 
