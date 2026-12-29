@@ -467,6 +467,7 @@ def note(
     topic: Annotated[str, typer.Argument(help="Topic id or title; a new name adds a topic.")] = "",
     text: Annotated[str, typer.Argument(help="The note; leave out to read them.")] = "",
     notes_file: Annotated[Path | None, typer.Option(help="UTF-8 file with the note.")] = None,
+    edit: Annotated[bool, typer.Option("--edit", help="Change a topic's saved notes.")] = False,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Keep your own notes on a topic. No XP, and Claude isn't involved."""
@@ -475,6 +476,11 @@ def note(
             text = paths.read_text(notes_file)
         except (OSError, UnicodeDecodeError):
             raise DevQuestError(f"Can't read the notes file as UTF-8: {notes_file}") from None
+    if edit:
+        if not topic or text or as_json:
+            raise DevQuestError('Use --edit with a topic only: quest note "TOPIC" --edit')
+        if not home.interactive():
+            raise DevQuestError("Editing needs a terminal.")
     day = now().date()
     with db.session() as conn:
         need_plan(conn, day)
@@ -494,6 +500,19 @@ def note(
                 ui.say(f"{item['title']}  ({ui.plural(item['notes'], 'note')})")
             if not found:
                 ui.say('No notes yet. Add one: quest note "TOPIC" "what you learned"')
+        return
+    if edit:
+        old = notes.read(row["id"]) if row else ""
+        if not old:
+            raise DevQuestError(f"No notes on '{topic}' yet.")
+        from . import app as game
+
+        changed = game.write_note(old)
+        if not changed or changed == old:
+            ui.say("Nothing changed.")
+            return
+        notes.replace(row["id"], row["title"], changed, day)
+        ui.say(f"Saved your notes on {row['title']}.")
         return
     if text:
         notes.add(row["id"], row["title"], text, day)

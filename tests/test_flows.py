@@ -560,3 +560,25 @@ def test_the_card_opens_with_open_on_a_mac(monkeypatch, tmp_path):
     monkeypatch.setattr(share.subprocess, "Popen", lambda args, **kwargs: ran.append(args[0]))
     assert share.show(tmp_path / "card.png")
     assert ran == ["/usr/bin/open"]
+
+
+def test_editing_notes_keeps_a_backup_and_every_line(game):
+    notes.add("arrays", "Arrays", "First line\n\nSecond line", game.now.date())
+    assert notes.read("arrays").endswith("First line\n\nSecond line")
+    notes.replace("arrays", "Arrays", "Rewritten without a date\nTwo lines", game.now.date())
+    assert notes.read("arrays") == f"## {game.now.date()}\nRewritten without a date\nTwo lines"
+    assert "First line" in next(paths.backups().glob("note-arrays-*.md")).read_text("utf-8")
+
+
+def test_the_note_editor_takes_new_lines_and_saves_on_ctrl_s():
+    from prompt_toolkit.application import create_app_session
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    from devquest import app
+
+    with create_pipe_input() as typed, create_app_session(input=typed, output=DummyOutput()):
+        typed.send_text(" more\r\rlast\x13")
+        assert app.write_note("kept") == "kept more\n\nlast"
+        typed.send_text("dropped\x03")
+        assert app.write_note() is None

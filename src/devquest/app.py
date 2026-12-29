@@ -163,6 +163,24 @@ def read(label: str = "you") -> str:
         return answer
 
 
+def write_note(text: str = "") -> str | None:
+    """A small editor: Enter makes a new line. None when the player leaves without saving."""
+    keys = KeyBindings()
+
+    @keys.add("c-s")
+    @keys.add("escape", "enter")
+    def done(event) -> None:
+        event.app.exit(result=event.current_buffer.text)
+
+    ui.say("\nEnter for a new line. Ctrl+S (or Esc, then Enter) saves. Ctrl+C leaves.",
+           style="dim")
+    try:
+        return prompt(FormattedText([("bold ansibrightgreen", "note:\n")]), multiline=True,
+                      default=text, key_bindings=keys).strip()
+    except (EOFError, KeyboardInterrupt):
+        return None
+
+
 def confirm(question: str) -> bool:
     return home.choose(question, ["Yes", "No"]) == "Yes"
 
@@ -695,18 +713,21 @@ def my_notes() -> None:
     with db.session() as conn:
         found = notes.find(conn, name)
     old = notes.read(found["id"]) if found else ""
+    editing = False
     if old:
         ui.say(f"\n{old}")
-    ui.say("\nType or paste your note. An empty line saves it; /quit leaves without saving.",
-           style="dim")
-    lines = []
-    while line := read("note"):
-        lines.append(line)
-    if not lines:
+        wanted = home.choose("Your notes on this", ["Add to them", "Edit them", "Back"])
+        if wanted not in ("Add to them", "Edit them"):
+            return
+        editing = wanted == "Edit them"
+    text = write_note(old if editing else "")
+    if not text or (editing and text == old):
+        ui.say("Nothing changed.", style="yellow")
         return
     with db.session() as conn:
         topic = notes.topic_for(conn, name, day)
-    target = notes.add(topic["id"], topic["title"], "\n".join(lines), day)
+    save_note = notes.replace if editing else notes.add
+    target = save_note(topic["id"], topic["title"], text, day)
     ui.say(f"Saved to {target}", style="bright_black")
     ui.say("Want XP and reviews for it too? Pick 'I learned something'.", style="dim")
 

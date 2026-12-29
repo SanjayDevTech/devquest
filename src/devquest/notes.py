@@ -5,7 +5,7 @@ A note is kept as typed. It earns no XP and Claude isn't involved.
 
 import re
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from . import DevQuestError, paths
@@ -69,6 +69,21 @@ def add(topic_id: str, title: str, text: str, day: date) -> Path:
     target = file(topic_id)
     old = paths.read_text(target).rstrip() if target.exists() else f"# {title}"
     paths.write_text(target, f"{old}\n\n## {day.isoformat()}\n{text}\n")
+    return target
+
+
+def replace(topic_id: str, title: str, text: str, day: date) -> Path:
+    """Save the edited notes of a topic. The version before goes to the backups folder."""
+    text = text.strip()
+    if not text:
+        raise DevQuestError("The note is empty.")
+    if not ENTRY.match(text):  # text above the first date would otherwise never be shown
+        text = f"## {day.isoformat()}\n{text}"
+    target = file(topic_id)
+    if target.exists():
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        paths.write_text(paths.backups() / f"note-{topic_id}-{stamp}.md", paths.read_text(target))
+    paths.write_text(target, f"# {title}\n\n{text}\n")
     return target
 
 
