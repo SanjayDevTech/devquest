@@ -95,6 +95,14 @@ def ensure(conn: sqlite3.Connection, plan: Plan, plan_sha: str, today: date) -> 
                 "INSERT INTO daily_tasks (day, slot, task_type, topic_id, item_id) "
                 "VALUES (?, ?, ?, ?, ?)", (day, slot, task.id, topic_id, item))
         db.set_meta(conn, "today_picked", stamp)
+    # A quest chosen before its topic had problems gets one now.
+    for row in conn.execute("SELECT slot, topic_id FROM daily_tasks WHERE day = ? AND "
+                            "task_type = 'leetcode' AND item_id = '' AND attempt_id IS NULL",
+                            (day,)).fetchall():
+        item = _pick_problem(conn, plan, row["topic_id"])
+        if item:
+            conn.execute("UPDATE daily_tasks SET item_id = ? WHERE day = ? AND slot = ?",
+                         (item, day, row["slot"]))
     return quests(conn, plan, today)
 
 

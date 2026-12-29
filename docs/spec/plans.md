@@ -37,3 +37,7 @@ These go in the `interview-prep` template.
 - **HLD:** URL shortener, rate limiter, notifications, news feed, chat, job alerts.
 - **LLD:** SOLID, strategy, adapter, observer, state machine, parking lot, LRU cache.
 - **AI agents:** tool calling, structured output, agent loop, evals, RAG, prompt injection, human approval.
+
+## Problems for coding topics
+
+A topic in a coding area (LeetCode, DSA, coding, algorithms, data structures) that lists no `problems` gets a built-in list, matched by its id or title, so every coding quest has a problem and a link. One that matches no pattern, such as timed mocks, draws on all the medium ones. The lists are the interview prep template's (the NeetCode 150 without paid-only problems) and `data/more_problems.toml`. A coding quest also offers to show the pattern first.

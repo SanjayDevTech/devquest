@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2 (2026-12-29)
+
+- Every coding quest now names a problem and links to it, also in plans that list none. Today's quests gain theirs.
+- A coding quest can show the pattern first, with fresh blogs and videos.
+- The interview prep template holds the NeetCode 150 problems (without the paid-only ones) and more design topics.
+- Double-click selects a word and a third click the line, and copies it.
+- Skipping the leaderboard offer brings it back a week later, three times in all, with "Don't ask again".
+
 ## 0.6.1 (2026-12-29)
 
 - The Leaderboards menu shows who is signed in, and "Turn off on this computer" is now "Log out on this computer".

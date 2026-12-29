@@ -1,0 +1,50 @@
+# Problems for coding topics that interview-prep.toml doesn't name. Addresses and difficulties
+# were checked against a public list of LeetCode problems.
+
+[[topics]]
+id = "prefix-sum"
+problems = [
+  { title = "Range Sum Query - Immutable", difficulty = "easy", url = "https://leetcode.com/problems/range-sum-query-immutable/" },
+  { title = "Find Pivot Index", difficulty = "easy", url = "https://leetcode.com/problems/find-pivot-index/" },
+  { title = "Subarray Sum Equals K", difficulty = "medium", url = "https://leetcode.com/problems/subarray-sum-equals-k/" },
+  { title = "Product of Array Except Self", difficulty = "medium", url = "https://leetcode.com/problems/product-of-array-except-self/" },
+  { title = "Range Sum Query 2D - Immutable", difficulty = "medium", url = "https://leetcode.com/problems/range-sum-query-2d-immutable/" },
+]
+
+[[topics]]
+id = "sorting"
+problems = [
+  { title = "Merge Sorted Array", difficulty = "easy", url = "https://leetcode.com/problems/merge-sorted-array/" },
+  { title = "Sort Colors", difficulty = "medium", url = "https://leetcode.com/problems/sort-colors/" },
+  { title = "Sort an Array", difficulty = "medium", url = "https://leetcode.com/problems/sort-an-array/" },
+  { title = "Merge Intervals", difficulty = "medium", url = "https://leetcode.com/problems/merge-intervals/" },
+  { title = "Largest Number", difficulty = "medium", url = "https://leetcode.com/problems/largest-number/" },
+]
+
+[[topics]]
+id = "recursion"
+problems = [
+  { title = "Reverse Linked List", difficulty = "easy", url = "https://leetcode.com/problems/reverse-linked-list/" },
+  { title = "Merge Two Sorted Lists", difficulty = "easy", url = "https://leetcode.com/problems/merge-two-sorted-lists/" },
+  { title = "Maximum Depth of Binary Tree", difficulty = "easy", url = "https://leetcode.com/problems/maximum-depth-of-binary-tree/" },
+  { title = "Pow(x, n)", difficulty = "medium", url = "https://leetcode.com/problems/powx-n/" },
+  { title = "Subsets", difficulty = "medium", url = "https://leetcode.com/problems/subsets/" },
+]
+
+[[topics]]
+id = "union-find"
+problems = [
+  { title = "Number of Provinces", difficulty = "medium", url = "https://leetcode.com/problems/number-of-provinces/" },
+  { title = "Redundant Connection", difficulty = "medium", url = "https://leetcode.com/problems/redundant-connection/" },
+  { title = "Longest Consecutive Sequence", difficulty = "medium", url = "https://leetcode.com/problems/longest-consecutive-sequence/" },
+  { title = "Accounts Merge", difficulty = "medium", url = "https://leetcode.com/problems/accounts-merge/" },
+]
+
+[[topics]]
+id = "topological-sort"
+problems = [
+  { title = "Course Schedule", difficulty = "medium", url = "https://leetcode.com/problems/course-schedule/" },
+  { title = "Course Schedule II", difficulty = "medium", url = "https://leetcode.com/problems/course-schedule-ii/" },
+  { title = "Find Eventual Safe States", difficulty = "medium", url = "https://leetcode.com/problems/find-eventual-safe-states/" },
+  { title = "Minimum Height Trees", difficulty = "medium", url = "https://leetcode.com/problems/minimum-height-trees/" },
+]

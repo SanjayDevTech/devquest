@@ -57,6 +57,7 @@ WHEEL = 3  # lines for one step of the mouse wheel
 EDGE_WAIT = 0.35  # resting on the first or last line this long, a drag starts to scroll
 PAST_WAIT = 0.05  # past the page it starts at once
 EDGE_STEP = 0.08  # seconds for each further line
+CLICK_AGAIN = 0.4  # seconds within which another click on the same spot counts up
 _NOT_TYPED = (Keys.Vt100MouseEvent, Keys.WindowsMouseEvent, Keys.CPRResponse)
 _OSC = re.compile(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)")  # link codes would show as junk
 STYLE = Style.from_dict({
@@ -397,6 +398,9 @@ class Stage:
         self._anchor: tuple[int, int] | None = None  # where a drag began: line and character
         self._head: tuple[int, int] | None = None
         self._dragging = False
+        self._clicks, self._clicked_at = 0, 0.0
+        self._spot: tuple[int, int] | None = None  # where the last click landed
+        self._span: tuple[int, int] = (0, 0)  # the word or line a second or third click took
         self._pull, self._column = 0, 0  # which way a drag is scrolling, and where it is
         self._timer: asyncio.TimerHandle | None = None
         self._note = ""  # shown in the footer for a moment
@@ -558,13 +562,38 @@ class Stage:
     # -- selecting with the mouse ---------------------------------------------
 
     def press(self, row: int, column: int) -> None:
-        self._anchor = (self._start + row, column)
-        self._head, self._dragging = None, True
+        spot, now = (self._start + row, column), time.monotonic()
+        again = spot == self._spot and now - self._clicked_at < CLICK_AGAIN
+        self._clicks = self._clicks % 3 + 1 if again else 1
+        self._spot, self._clicked_at = spot, now
+        self._anchor, self._head, self._dragging = spot, None, True
+        if self._clicks > 1:
+            self._take(*spot)
         self.redraw()
+
+    def _take(self, line: int, column: int) -> None:
+        """A second click takes the word under it, a third the whole line."""
+        lines = self.lines(self.width)
+        words = "".join(text for _, text in lines[line]).rstrip() if line < len(lines) else ""
+        spans = [(0, len(words))] if self._clicks == 3 else [
+            found.span() for found in re.finditer(r"\S+", words)]
+        for first, end in spans:
+            if first <= column < end or (self._clicks == 3 and words):
+                self._span = (first, end - 1)
+                self._anchor, self._head = (line, first), (line, end - 1)
+                return
+        self._clicks = 1  # nothing there
 
     def drag(self, row: int, column: int) -> None:
         if not self._dragging:
             return
+        if self._clicks > 1:
+            if (self._start + row, column) == self._spot:
+                return  # the mouse hasn't moved: keep the word or line
+            # Dragging on keeps all of it, whichever way the drag goes.
+            line, (first, last) = self._spot[0], self._span
+            before = (self._start + row, column) < (line, first)
+            self._anchor = (line, last if before else first)
         self._head, self._column = (self._start + row, column), column
         edge = -1 if row <= 0 else 1 if row >= self._height - 1 else 0
         self._scroll_towards(edge, EDGE_WAIT)
@@ -609,7 +638,9 @@ class Stage:
             self._say_for_a_moment("Copied")
 
     def _selection(self) -> tuple | None:
-        if not self._anchor or not self._head or self._anchor == self._head:
+        if not self._anchor or not self._head:
+            return None
+        if self._anchor == self._head and self._clicks < 2:  # a word may be one letter
             return None
         return tuple(sorted((self._anchor, self._head)))
 

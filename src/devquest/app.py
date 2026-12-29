@@ -7,7 +7,7 @@ and saves results, so every number and rule stays with `quest`.
 import re
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from importlib import resources
 
 from prompt_toolkit import prompt
@@ -360,7 +360,7 @@ def _score(value: object) -> float:
 # --- Activities --------------------------------------------------------------
 
 
-def study_list(chat: Chat, subject: str, goal: str) -> str:
+def study_list(chat: Chat, subject: str, goal: str, then: str = "be interviewed") -> str:
     """Show what to cover and where to learn it, and wait while the player studies."""
     file = study.saved(subject)
     text = paths.read_text(file) if file.exists() else ""
@@ -374,7 +374,7 @@ def study_list(chat: Chat, subject: str, goal: str) -> str:
             ui.say(line.lstrip("# "), style="bold cyan" if line.startswith("#") else None)
         ui.say(f"\nSaved to {file}", style="bright_black")
         ui.say("Study at your own pace. /quit leaves; the list is kept for next time.")
-        reply = read("you (ready to be interviewed, or refresh)")
+        reply = read(f"you (ready to {then}, or refresh)")
         while reply.lower() not in ("ready", "refresh"):
             reply = read("you (ready or refresh)")
         if reply.lower() == "ready":
@@ -469,13 +469,18 @@ def _ask_proof(allowed: str, account: str) -> tuple[dict, str]:
             ui.say(str(error), style="red")
 
 
-def code(plan, sha, quest: dict) -> None:
+def _heading(quest: dict) -> None:
     subject = " - ".join(p for p in (quest["topic_title"], quest["item_title"]) if p)
     detail = f" ({quest['difficulty']})" if quest["difficulty"] else ""
     title(f"{quest['title']}: {subject or 'your choice'}{detail}  [{quest['xp']} XP]",
           words="You write it. I read it.")
     if quest["url"]:
         ui.say(quest["url"], style="bold underline")
+
+
+def code(plan, sha, quest: dict) -> None:
+    subject = " - ".join(p for p in (quest["topic_title"], quest["item_title"]) if p)
+    _heading(quest)
     chat = Chat(f"Run one hands-on quest. Task: {quest['title']}. Topic: "
                 f"{subject or 'their choice'}. The player's goal: {plan.goal or 'not stated'}. "
                 "When shown their work, decide whether it is really right: trace a normal case "
@@ -487,6 +492,14 @@ def code(plan, sha, quest: dict) -> None:
         reply = read("you (ok, or say what to change)")
         if reply.lower() not in ("ok", "yes", "y", ""):
             chat.say(reply + "\nAgree the thing to build, briefly.")
+    if quest["type"] == "leetcode" and quest["topic_title"]:
+        learn = "Show me the pattern first (fresh blogs and videos)"
+        if home.choose("Open the link and solve it there.",
+                       ["I'm solving it", learn]) == learn:
+            study_list(chat, f"The {quest['topic_title']} pattern for coding interviews",
+                       plan.goal, "solve it")
+            ui.console().clear()
+            _heading(quest)
     ui.say("\nGo and solve it. Come back here when you're done.", style="bold")
     with db.session() as conn:
         account = attempts.account_problem(conn, plan, quest["type"], quest["topic"],
@@ -802,32 +815,66 @@ def leaderboards() -> None:
     cli_board.menu()
 
 
-def offer_leaderboards() -> None:
-    """Mention them once, when there is something to show. Every step still asks."""
+OFFERS = 3  # how often the leaderboards are mentioned to someone who skips
+OFFER_AGAIN = 7  # days between those
+NEVER = "Don't ask again"
+
+
+def _offer_due(today: date) -> int:
+    """Which offer this would be, or 0 when it isn't time."""
     with db.session() as conn:
-        if db.get_meta(conn, "board_offered") or not attempts.progress(conn).xp:
-            return
+        seen = db.get_meta(conn, "board_offered")
+        if seen == "never" or not attempts.progress(conn).xp:
+            return 0
+        if not seen:
+            return 1
+        if seen == "yes":  # offered before it came back: wait from today
+            db.set_meta(conn, "board_offered", f"1 {today.isoformat()}")
+            return 0
+    count, when = seen.split()
+    if int(count) >= OFFERS or (today - date.fromisoformat(when)).days < OFFER_AGAIN:
+        return 0
+    return int(count) + 1
+
+
+def _offered(value: str) -> None:
+    with db.session() as conn:
+        db.set_meta(conn, "board_offered", value)
+
+
+def offer_leaderboards() -> None:
+    """Mention them when there is something to show, a few times at most. Every step still asks."""
+    today = _now().date()
+    number = _offer_due(today)
+    if not number:
+        return
     signed_in = bool(board.token())
     try:
         private = board.call("GET", "/api/me")["private"] if signed_in else True
     except board.BoardError:
         return  # offline: ask another time
-    with db.session() as conn:
-        db.set_meta(conn, "board_offered", "yes")
     if not private:
+        _offered("never")
         return
+    _offered(f"{number} {today.isoformat()}")
     if not signed_in:
         wanted = "Show me how it works"
-        if home.choose("Compare with friends on a leaderboard? It's optional.",
-                       ["Skip for now", wanted]) != wanted:
+        picked = home.choose("Compare with friends on a leaderboard? It's optional.",
+                             ["Skip for now", wanted, NEVER])
+        if picked != wanted:
+            if picked == NEVER:
+                _offered("never")
             ui.say("It's under Leaderboards in the menu whenever you like.", style="dim")
             return
         if not cli_board.opt_in() or not board.call("GET", "/api/me")["private"]:
             return
     public = "Show me on the public board"
-    if home.choose("Only your groups can see you. Be on the public board too?",
-                   ["Skip for now", public]) == public:
+    picked = home.choose("Only your groups can see you. Be on the public board too?",
+                         ["Skip for now", public, NEVER])
+    if picked == public:
         cli_board.private("off")  # says what becomes public, then asks, with No first
+    elif picked == NEVER:
+        _offered("never")
     ui.say("Leaderboards in the menu has this, and your groups.", style="dim")
 
 

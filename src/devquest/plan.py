@@ -7,7 +7,7 @@ import tomllib
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from . import DevQuestError, db, paths, rules
+from . import DevQuestError, catalog, db, paths, rules
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 DIFFICULTIES = ("easy", "medium", "hard")
@@ -225,7 +225,11 @@ def _topic(raw: object, number: int) -> Topic:
         item_id = _slug(item, spot) if "id" in item else slugify(title)
         problems.append(Problem(item_id, title, difficulty, url))
     _unique([p.id for p in problems], f"{where} problems")
-    return Topic(topic_id, _text(raw, "title", where), _text(raw, "area", where), tuple(problems))
+    title, area = _text(raw, "title", where), _text(raw, "area", where)
+    if not problems:
+        problems = [Problem(slugify(p["title"]), p["title"], p["difficulty"], p["url"])
+                    for p in catalog.problems(topic_id, title, area)]
+    return Topic(topic_id, title, area, tuple(problems))
 
 
 def _phase(raw: object, number: int, task_ids: set[str]) -> Phase:

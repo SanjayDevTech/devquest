@@ -462,6 +462,23 @@ def test_quests_can_be_done_in_any_order(monkeypatch):
     assert offered == [2, 1]
 
 
+def test_the_leaderboard_offer_comes_back_until_told_not_to(monkeypatch):
+    from datetime import datetime
+
+    from devquest import app
+
+    with db.session(create=True):
+        pass
+    asked, answers = [], ["Skip for now", app.NEVER]
+    monkeypatch.setattr(app.home, "choose", lambda *_: asked.append(1) or answers.pop(0))
+    monkeypatch.setattr(app.attempts, "progress", lambda conn: type("P", (), {"xp": 20}))
+    monkeypatch.setattr(app.board, "token", lambda: "")
+    for day, expected in [(1, 1), (2, 1), (8, 2), (20, 2)]:
+        monkeypatch.setattr(app, "_now", lambda day=day: datetime(2031, 3, day))
+        app.offer_leaderboards()
+        assert len(asked) == expected
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 
