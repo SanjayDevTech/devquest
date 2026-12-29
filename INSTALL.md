@@ -10,6 +10,6 @@ Instructions for Claude, when the user asks you to install DevQuest from this re
 3. If this repository isn't on the machine yet, clone it into a folder the user chooses.
 4. In the repository folder, run `uv run install.py`. It never overwrites a skill it didn't create. Report anything it skipped.
 5. If `quest` isn't found afterwards, run `uv tool update-shell` and say that a new terminal is needed.
-6. Ask the user to run `quest init` and then `quest play` themselves. `init` asks optional questions that need their own answers, including accepting a risk to their LeetCode account. Don't run it, answer for them, or run `quest leetcode connect`.
+6. Ask the user to run `quest` themselves. On first run it sets up and asks optional questions that need their own answers, including accepting a risk to their LeetCode account. Don't run it, answer for them, or run `quest leetcode connect`.
 
 Don't change the user's git or Claude Code settings.

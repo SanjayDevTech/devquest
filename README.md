@@ -27,7 +27,7 @@ npx github:SanjayDevTech/devquest
 
 If PowerShell says running scripts is disabled, use `npx.cmd github:SanjayDevTech/devquest`.
 
-Then run `quest init` and `quest play`.
+Then run `quest`. That's the only command you need.
 
 **Or by hand:**
 
@@ -35,13 +35,10 @@ Then run `quest init` and `quest play`.
 git clone https://github.com/SanjayDevTech/devquest devquest
 cd devquest
 uv run install.py
-quest init
-quest play
+quest
 ```
 
-The first time, Claude Code asks whether you trust the arena folder: accept, or its status line and allowed commands are ignored.
-
-`quest init` creates your data folder. `quest play` opens Claude Code, where `/quest-setup` makes your plan in a conversation. To start without that conversation, use `quest init --template interview-prep` (or `blank`).
+The first run creates your data folder, then helps you make a plan: describe your goal or pick a template. Everything else is on the menu.
 
 ### First time on Windows (PowerShell)
 
@@ -72,13 +69,13 @@ Open a new shell, then run the five commands above.
 
 If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To update later, `git pull` and run `uv run install.py` again.
 
-`install.py` installs the command and copies the skills to `~/.claude/skills`. It is safe to run twice and never overwrites a skill it didn't create. It doesn't change your Claude Code settings: DevQuest's spinner texts and status line live in an `arena` folder that `quest play` uses.
+`install.py` installs the command and copies the skills to `~/.claude/skills`. It is safe to run twice and never overwrites a skill it didn't create. It doesn't change your Claude Code settings: DevQuest's spinner texts and status line live in an `arena` folder that `quest play --classic` uses.
 
 ## DevQuest's own screen
 
-`quest play` runs the whole game on DevQuest's screen, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
+`quest` runs the whole game on DevQuest's screen, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
 
-`quest chat` gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Type `/` to see command suggestions (Tab picks one), or `/help` for the list.
+**Ask Pip anything** on the menu gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Type `/` to see command suggestions (Tab picks one), or `/help` for the list.
 
 | Work | Model |
 |---|---|
@@ -87,23 +84,26 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 | Duel, boss, planning | Opus (Sonnet once your week is 80% used) |
 | Chat | Chosen per message, moving up only. `/model` overrides it |
 
-Your MCP servers and connectors load into every chat and take up context. `quest chat --light` leaves them out.
+Your MCP servers and connectors load into every chat and take up context. To leave them out, start the chat with `quest chat --light`.
 
 Every reply shows the model, context use and your 5-hour and weekly limits. `DEVQUEST_MODEL=sonnet` forces one model.
 
 Before a concept quest or duel you can get a study list: what to cover, with blogs and videos searched for at that moment. Dead links are dropped and lists are saved in the `study` folder of your data folder. Searching uses more of your plan than a normal reply.
 
-Not in `quest chat`: IDE integration, image pasting, rewinding, and Claude Code's settings and sign-in screens. Use `claude` for those, or `quest play --classic`.
+Not in the chat: IDE integration, image pasting, rewinding, and Claude Code's settings and sign-in screens. Use `claude` for those, or play inside Claude Code with `quest play --classic`.
 
 Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers building products on Claude Code's SDK to use API keys rather than route requests through people's plan logins. A shared app using `claude -p` may fall under that, and its billing could change.
 
 ## Commands
 
+You only need `quest`. The rest are shortcuts, or are used by DevQuest and its skills.
+
 | Command | What it does |
 |---|---|
-| `quest` | Home screen with level, streak, today's quests and a menu. |
+| `quest` | **The game. The only one you need.** |
 | `quest init [--template NAME]` | Creates the data folder and database. |
-| `quest play` | Opens Claude Code in the arena, on the game menu. |
+| `quest play --classic` | Plays inside Claude Code instead. It asks you to trust DevQuest's folder the first time. |
+| `quest chat [--light]` | Opens the chat directly. |
 | `quest hud` | The dashboard Claude Code shows when a session starts. |
 | `quest today` / `quest due` / `quest stats` | Today's tasks, due reviews, your numbers. |
 | `quest log --type T --result pass\|partial\|miss ...` | Saves an attempt. The skills do this for you. |

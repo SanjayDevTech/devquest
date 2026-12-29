@@ -44,7 +44,7 @@ def dashboard(conn, day: date) -> bool:
     loaded = plans.load_active(conn, day)
     ui.say("DevQuest", style="bold cyan")
     if loaded is None:
-        ui.say("No plan yet. Run: quest play")
+        ui.say("No plan yet. Run: quest")
         return False
     plan, sha = loaded
     progress = attempts.progress(conn)

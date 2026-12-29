@@ -33,7 +33,7 @@ from . import (
 from . import plan as plans
 
 app = typer.Typer(add_completion=False, pretty_exceptions_enable=False,
-                  help="DevQuest: a terminal learning game.")
+                  help="DevQuest: a terminal learning game. Just run: quest")
 plan_app = typer.Typer(help="Show or change the plan.", no_args_is_help=True)
 topic_app = typer.Typer(help="Add or list topics.", no_args_is_help=True)
 app.add_typer(plan_app, name="plan")
@@ -53,7 +53,7 @@ def now() -> datetime:
 def need_plan(conn, day: date) -> tuple[plans.Plan, str]:
     loaded = plans.load_active(conn, day)
     if loaded is None:
-        raise DevQuestError("No plan yet. Run: quest play")
+        raise DevQuestError("No plan yet. Run: quest")
     return loaded
 
 
@@ -63,6 +63,9 @@ def main_screen(context: typer.Context) -> None:
     if context.invoked_subcommand:
         return
     if home.interactive():
+        if not paths.database().exists():
+            init(None)  # first run: set up, then go straight into the game
+            return
         from . import app as game
 
         game.play()
@@ -105,7 +108,7 @@ def init(template: Annotated[str | None, typer.Option(
 
         game.play()  # straight on to making the plan
     else:
-        ui.say("Next, run: quest play")
+        ui.say("Next, run: quest")
 
 
 def offer_leetcode() -> None:
@@ -175,7 +178,7 @@ def offer_leetcode_session() -> None:
            "Saved, but LeetCode couldn't be reached to check it.")
 
 
-@app.command()
+@app.command(hidden=True)
 def play(classic: Annotated[bool, typer.Option(
         "--classic", help="Play inside Claude Code instead.")] = False) -> None:
     """Play DevQuest on its own screen, taught through your Claude Code."""
@@ -191,7 +194,7 @@ def play(classic: Annotated[bool, typer.Option(
     if not claude:
         ui.say("Claude Code isn't installed, or 'claude' isn't on PATH.")
         ui.say("Install it from https://code.claude.com/docs/en/setup, sign in with your "
-               "Claude plan, then run: quest play")
+               "Claude plan, then run: quest")
         raise typer.Exit(1)
     if os.environ.get("ANTHROPIC_API_KEY"):
         ui.say("ANTHROPIC_API_KEY is set, so usage may be billed to the API instead of your "
@@ -331,7 +334,7 @@ def due(as_json: Json = False) -> None:
         ui.say(ui.review_line(review))
 
 
-@app.command("chat")
+@app.command("chat", hidden=True)
 def chat_cmd(light: Annotated[bool, typer.Option(
         "--light", help="Leave your MCP servers and connectors out, to use fewer tokens.")] = False,
 ) -> None:

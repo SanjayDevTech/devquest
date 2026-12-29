@@ -38,7 +38,7 @@ Keep tests few and useful.
 
 ## Sharing with friends
 
-- Friends clone the repo, run `uv run install.py`, then `quest init` and `quest play`. They need their own Claude plan.
+- Friends clone the repo, run `uv run install.py`, then `quest`. They need their own Claude plan.
 - The repo must never contain anyone's plan, progress, notes, name or local paths.
 - The README has a short "Use it yourself" section, including the chat skill.
 

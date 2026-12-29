@@ -78,7 +78,7 @@ def _now() -> datetime:
 def _load(conn):
     loaded = plans.load_active(conn, _now().date())
     if loaded is None:
-        raise DevQuestError("No plan yet. Run: quest play")
+        raise DevQuestError("No plan yet. Run: quest")
     return loaded
 
 
@@ -770,7 +770,7 @@ def _run(activity) -> None:
 def play() -> None:
     """The game: home screen and menu until the player leaves."""
     if not home.interactive():
-        raise DevQuestError("quest play needs a terminal.")
+        raise DevQuestError("The game needs a terminal.")
     if not home_screen():
         _run(setup)
         if not home_screen():

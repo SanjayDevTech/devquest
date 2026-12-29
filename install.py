@@ -50,7 +50,7 @@ def main() -> None:
     if not shutil.which("quest"):
         print("The quest command isn't on PATH yet. Run: uv tool update-shell, "
               "then open a new terminal.")
-    print("Done. Next: quest init, then quest play")
+    print("Done. Next, run: quest")
 
 
 if __name__ == "__main__":

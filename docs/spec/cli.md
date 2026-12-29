@@ -4,9 +4,9 @@ Read commands also support `--json`, for the skills to use.
 
 | Command | What it does |
 |---|---|
-| `quest` | Opens the home screen: level, XP bar, streak, today's quests and a menu. |
-| `quest init` | Creates the data folder and database, then tells the user to run `quest play`. Asks no plan questions; in a terminal it offers the optional LeetCode account check and MCP server once. `--template NAME` starts from a template without Claude. |
-| `quest play` | Opens interactive Claude Code in the DevQuest arena folder, with `/quest-setup` if there is no plan yet, otherwise with `/quest`. If `claude` is missing, explains how to install it. If `ANTHROPIC_API_KEY` is set, warns that usage may be billed to the API and asks before continuing. |
+| `quest` | The only command a user needs. Sets up on first run, then opens the game: level, XP bar, streak, today's quests and a menu, including chat. |
+| `quest init` | Creates the data folder and database, then opens the game if there is no plan yet, or else tells the user to run `quest`. Asks no plan questions; in a terminal it offers the optional LeetCode account check and MCP server once. `--template NAME` starts from a template without Claude. |
+| `quest play` | Same as `quest`. Hidden from help. |
 | `quest plan show` / `quest plan path` | Shows the current plan, or where its file is. |
 | `quest plan apply FILE` | Checks a changed plan, shows what will change, asks for confirmation, backs up the old plan, then applies it. `--yes` skips the question. |
 | `quest today` | Shows today's tasks from the plan. By default: 1 LeetCode problem, 1 concept and 1 build task. Stays the same all day. Prefers weak topics. |
@@ -16,8 +16,8 @@ Read commands also support `--json`, for the skills to use.
 | `quest progress` | Compares my progress checks over time. |
 | `quest report` | Shows the progress report, described under Progress check (phase 2). |
 | `quest topic add` / `quest topic list` | Manages topics. |
-| `quest chat` | Claude Code's full abilities on DevQuest's own screen. |
-| `quest play --classic` | Plays inside Claude Code. |
+| `quest chat` | Opens the chat directly. Hidden from help. |
+| `quest play --classic` | Opens interactive Claude Code in the DevQuest arena folder, on `/quest-menu` or `/quest-setup`. Warns if `ANTHROPIC_API_KEY` is set and asks before continuing. |
 | `quest leetcode connect NAME` / `disconnect` / `status` | Turns the optional LeetCode account check on or off. `quest leetcode session` saves the optional cookie. |
 | `quest export FILE` / `quest import FILE` | Moves my plan and progress between machines as JSON. Phase 3 adds `quest prove`, described below. |
 

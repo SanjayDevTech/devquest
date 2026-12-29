@@ -228,7 +228,7 @@ def options(resume: str = "", light: bool = False) -> list[str]:
 
 def run(light: bool = False) -> None:
     if not home.interactive():
-        raise DevQuestError("quest chat needs a terminal.")
+        raise DevQuestError("Chat needs a terminal.")
     folder = Path.cwd().resolve()
     if not trusted(folder):
         return
