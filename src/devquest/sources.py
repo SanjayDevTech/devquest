@@ -72,7 +72,7 @@ def mentioned(message: str) -> list[Path]:
     found: dict[Path, None] = {}
     for groups in MENTION.findall(message):
         name = next(g for g in groups if g)
-        for candidate in (name, name.rstrip(".,;:!?)")):
+        for candidate in (name.rstrip(".,;:!?)"), name):
             try:
                 file = Path(candidate).expanduser()
                 if file.is_file():
