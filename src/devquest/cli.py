@@ -323,6 +323,14 @@ def due(as_json: Json = False) -> None:
         ui.say(ui.review_line(review))
 
 
+@app.command("app")
+def app_cmd() -> None:
+    """Prototype: play a concept quest on DevQuest's own screen, using `claude -p`."""
+    from . import app as screen
+
+    screen.play()
+
+
 @app.command("hud")
 def hud_cmd(hook: Annotated[bool, typer.Option(
         "--hook", help="As a Claude Code session-start message.")] = False) -> None:

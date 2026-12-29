@@ -34,6 +34,6 @@ At the start of a phase, read every file in `docs/spec/`.
 - Windows (PowerShell and cmd) and Linux must work equally well.
 - LF line endings. Add `.gitattributes` (`* text=auto eol=lf`) before the first commit.
 - Commit after each working part. Never push.
-- Never call the Anthropic API or SDK, ask for an API key, or use `claude -p`.
+- Never call the Anthropic API or SDK, or ask for an API key. Use `claude -p` only in `tutor.py`, for the `quest app` prototype.
 - Don't cut or postpone a listed feature, and don't add unlisted ones (ideas go in `IDEAS.md`).
 - Stop after each phase, show how to try it, and wait for OK.

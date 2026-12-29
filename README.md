@@ -74,6 +74,12 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 
 `install.py` installs the command and copies the skills to `~/.claude/skills`. It is safe to run twice and never overwrites a skill it didn't create. It doesn't change your Claude Code settings: DevQuest's spinner texts and status line live in an `arena` folder that `quest play` uses.
 
+## `quest app` (experimental)
+
+One concept quest entirely on DevQuest's own screen, with live replies and animations. It drives your signed-in Claude Code with `claude -p`, so it uses your plan's limits, not API credits, and Claude gets no tools.
+
+Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers building products on Claude Code's SDK to use API keys rather than route requests through people's plan logins. A shared app using `claude -p` may fall under that, and its billing could change. Use it at your own judgement; `quest play` runs Claude Code the ordinary way.
+
 ## Commands
 
 | Command | What it does |
