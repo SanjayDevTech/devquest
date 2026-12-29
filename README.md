@@ -110,6 +110,8 @@ Quests and duels show where to learn the topic: links from your own plan materia
 
 For coding problems you choose Blind 75, NeetCode 150 or your own set, described in your words or shared with `/attach`. Change it later under **Resources**.
 
+A pattern that's new to you starts with a worked example. Once you've solved three of a pattern, DevQuest stops naming it, so you pick the approach yourself. Every second review of a problem is solving it again, and a pass counts as provisional until you repeat it days later.
+
 Before a concept quest or duel you can get a study list: what to cover, with blogs and videos searched for at that moment. Dead links are dropped and lists are saved in the `study` folder of your data folder. Searching uses more of your plan than a normal reply.
 
 Not in the chat: IDE integration, image pasting, rewinding, and Claude Code's settings and sign-in screens. Use `claude` for those, or play inside Claude Code with `quest play --classic`.

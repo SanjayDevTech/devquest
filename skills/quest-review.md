@@ -11,7 +11,8 @@ description: DevQuest spaced-repetition quiz on due items. Use only for DevQuest
 ## Each item
 
 - Ask a fresh question that tests recall, not recognition. Don't show earlier notes or answers first.
-- For a problem (`item` set): ask for the approach, the key idea and the complexity. They don't need to write the whole solution.
+- For a problem (`item` set): if `resolve` is true, ask them to solve it again from an empty file and read the code. Otherwise ask for the approach, the key idea and the complexity.
+- If `pattern_hidden` is true, don't name or hint at the topic before they answer.
 - Wait for the answer. Then say what was right and what was missing.
 - Result: pass is recalled correctly without hints, partial is recalled with gaps or hints, miss is not recalled.
 

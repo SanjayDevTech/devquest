@@ -73,9 +73,15 @@ def goal_line(plan: Plan, today: date) -> str | None:
     return f"{plural(days, 'day')} to your goal"
 
 
+def quest_subject(quest: dict) -> str:
+    """Topic and problem, or only the problem when naming the topic would give it away."""
+    topic = "" if quest.get("pattern_hidden") else quest["topic_title"]
+    return " - ".join(p for p in (topic, quest["item_title"]) if p)
+
+
 def quest_line(number: int, quest: dict) -> str:
     mark = symbol("✔", "[x]") if quest["done"] else symbol("○", "[ ]")
-    detail = " - ".join(p for p in (quest["topic_title"], quest["item_title"]) if p)
+    detail = quest_subject(quest)
     difficulty = f" ({quest['difficulty']})" if quest["difficulty"] else ""
     return (f"  {mark} {number}. {quest['title']}: {detail or 'your choice'}{difficulty}"
             f"  [{quest['xp']} XP]")
@@ -83,6 +89,8 @@ def quest_line(number: int, quest: dict) -> str:
 
 def review_line(review: dict) -> str:
     item = f" - {review['item_title'] or review['item']}" if review["item"] else ""
+    if review.get("pattern_hidden"):
+        return f"  {item.removeprefix(' - ')}, due {review['due']}"
     return f"  {review['title']}{item} ({review['area']}), due {review['due']}"
 
 

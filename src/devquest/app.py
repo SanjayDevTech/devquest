@@ -348,6 +348,12 @@ def save(plan, sha, entry: attempts.Entry) -> attempts.Recorded:
         saved = attempts.record(conn, plan, sha, entry, moment)
         line = messages.pick(conn, moment_category(saved, entry.result))
     announce(saved, line, plan.fun)
+    if entry.result == "pass" and entry.topic:
+        with db.session() as conn:
+            sure = attempts.confirmed(attempts.topic_results(conn).get(entry.topic, []))
+        if not sure:
+            ui.say("A provisional pass. Pass this topic again in a few days to confirm it.",
+                   style="dim")
     _standing()
     return saved
 
@@ -521,12 +527,44 @@ def _ask_proof(allowed: str, account: str) -> tuple[dict, str]:
 
 
 def _heading(quest: dict) -> None:
-    subject = " - ".join(p for p in (quest["topic_title"], quest["item_title"]) if p)
+    subject = ui.quest_subject(quest)
     detail = f" ({quest['difficulty']})" if quest["difficulty"] else ""
     title(f"{quest['title']}: {subject or 'your choice'}{detail}  [{quest['xp']} XP]",
           words="You write it. I read it.")
     if quest["url"]:
         ui.say(quest["url"], style="bold underline")
+
+
+def _before_solving(chat: Chat, plan, quest: dict) -> None:
+    """A worked example for a new pattern, or a study list, before the problem."""
+    walk, alone = "Walk me through one example first", "I'm solving it"
+    learn = "Show me the pattern first (fresh blogs and videos)"
+    choices = [walk, alone, learn] if quest.get("new_pattern") else [alone, learn, walk]
+    picked = home.choose("Open the link and solve it there.", choices)
+    if picked == walk:
+        _worked_example(chat, plan, quest)
+    elif picked == learn:
+        study_list(chat, f"The {quest['topic_title']} pattern for coding interviews",
+                   plan.goal, "solve it")
+    else:
+        where_to_learn(chat, plan, quest["topic"], quest["topic_title"])
+        return
+    ui.console().clear()  # solve it from your head, not from the screen
+    _heading(quest)
+
+
+def _worked_example(chat: Chat, plan, quest: dict) -> None:
+    """Solve a different problem of the same pattern, step by step."""
+    planned = plan.topic(quest["topic"])
+    others = sorted((p for p in (planned.problems if planned else ()) if p.id != quest["item"]),
+                    key=lambda p: p.difficulty != "easy")
+    example = f"'{others[0].title}'" if others else "a classic easy problem"
+    chat.say(f"I'm new to the {quest['topic_title']} pattern. Walk me through one worked example "
+             f"with {example}: the problem in two lines of your own words, how to recognise the "
+             "pattern, then the solution step by step with short code and why each step is there. "
+             f"Don't solve or discuss '{quest['item_title']}': that one is mine. Under 40 lines.")
+    while (reply := read("you (ask anything, or type ready)")).lower() != "ready":
+        chat.say(reply or "Explain the key step again, another way, briefly.")
 
 
 def code(plan, sha, quest: dict) -> None:
@@ -543,15 +581,14 @@ def code(plan, sha, quest: dict) -> None:
         reply = read("you (ok, or say what to change)")
         if reply.lower() not in ("ok", "yes", "y", ""):
             chat.say(reply + "\nAgree the thing to build, briefly.")
-    learn = "Show me the pattern first (fresh blogs and videos)"
-    if quest["type"] == "leetcode" and quest["topic_title"] and home.choose(
-            "Open the link and solve it there.", ["I'm solving it", learn]) == learn:
-        study_list(chat, f"The {quest['topic_title']} pattern for coding interviews",
-                   plan.goal, "solve it")
-        ui.console().clear()
-        _heading(quest)
-    elif quest["topic_title"]:
+    hidden = quest.get("pattern_hidden")
+    if quest["type"] == "leetcode" and quest["topic_title"] and not hidden:
+        _before_solving(chat, plan, quest)
+    elif quest["topic_title"] and not hidden:
         where_to_learn(chat, plan, quest["topic"], quest["topic_title"])
+    if hidden:
+        ui.say("No pattern given this time: working out the approach is part of it.",
+               style="dim")
     ui.say("\nGo and solve it. Come back here when you're done.", style="bold")
     with db.session() as conn:
         account = attempts.account_problem(conn, plan, quest["type"], quest["topic"],
@@ -565,6 +602,8 @@ def code(plan, sha, quest: dict) -> None:
                             "and the answer.", VERDICT)
         show_verdict(verdict)
         passed = verdict["result"] == "pass"
+        if hidden:
+            ui.say(f"The pattern was: {quest['topic_title']}", style="bold cyan")
         if not passed and quest["topic_title"]:
             where_to_learn(chat, plan, quest["topic"], quest["topic_title"],
                            "To learn what you missed")
@@ -825,6 +864,17 @@ def learning_resources() -> None:
             where_to_learn(chat, plan, topic.id, topic.title, fresh=True)
 
 
+def _work(reply: str) -> str:
+    """The code they pasted, or the file they pointed at."""
+    path = reply.strip().strip('"')
+    if "\n" not in path and len(path) < 500:
+        try:
+            return sources.read(path)
+        except (DevQuestError, OSError, ValueError):
+            pass
+    return reply
+
+
 def reviews() -> None:
     plan, sha = _plan()
     with db.session() as conn:
@@ -833,15 +883,26 @@ def reviews() -> None:
         header("Nothing due. Your memory is safe today.", "happy")
         return
     for number, item in enumerate(due, 1):
-        subject = " - ".join(p for p in (item["title"], item["item_title"] or item["item"]) if p)
+        named = "" if item["pattern_hidden"] else item["title"]
+        subject = " - ".join(p for p in (named, item["item_title"] or item["item"]) if p)
         title(f"Review {number}/{len(due)}: {subject}", words="What do you remember?")
         chat = Chat(f"Quiz one review: {subject} (area {item['area']}). Ask a fresh question that "
                     "tests recall. For a coding problem ask for the approach, key idea and "
                     "complexity. pass is recalled without hints, partial with gaps or hints.",
                     plan.fun, "review")
         started = time.monotonic()
-        given, hints = chat.rounds("Ask the review question.", answers=1)
-        verdict = chat.data(f"My answer: {given[0]}\n\nNow give the verdict.", VERDICT)
+        again, talk = "Solve it again from an empty file", "Just ask me about it"
+        if item["resolve"] and home.choose("How shall we check it?", [again, talk]) == again:
+            ui.say(item["url"], style="bold underline")
+            given, hints = chat.rounds(
+                "Ask me to solve it again from an empty file, without my old solution, and to "
+                "paste the code or give its path. One or two lines, no clues.", answers=1)
+            verdict = chat.data(
+                f"My new solution:\n\n<work>\n{_work(given[0])}\n</work>\n\nTrace a normal "
+                "case and the edge cases, then give the verdict.", VERDICT)
+        else:
+            given, hints = chat.rounds("Ask the review question.", answers=1)
+            verdict = chat.data(f"My answer: {given[0]}\n\nNow give the verdict.", VERDICT)
         show_verdict(verdict)
         save(plan, sha, attempts.Entry("review", verdict["result"], topic=item["topic"],
                                        item=item["item"], hints=hints,

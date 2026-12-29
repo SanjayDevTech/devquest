@@ -16,6 +16,8 @@ Each quest has `resources`: links from their own material (`yours`) and ones fou
 
 If `problem_list.chosen` is false and a quest is `leetcode`, first ask which list to work through: Blind 75, NeetCode 150 (`problem_list.name` is the one their goal suggests) or their own. Save it with `quest problems blind75` or `quest problems neetcode150`; for their own, use `/quest-plan`.
 
+When a quest has `pattern_hidden`, don't name or hint at its topic until they've been judged. When it has `new_pattern`, first offer one worked example: solve a different problem of that topic step by step, never the quest's own.
+
 ## Running each type
 
 - **leetcode:** Show the title, difficulty and link only; don't paste the problem. Offer to show the pattern first, as a study list. Let them solve it. Then ask for proof: a solution file, a commit (hash and repo folder) or a test command (and folder).

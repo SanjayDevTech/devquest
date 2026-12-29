@@ -4,6 +4,12 @@
 - After each pass, the next review comes at 1, 3, 7, then 14 days by default. After the last interval, it stays there.
 - A miss restarts at the first interval. A partial repeats the same interval.
 
+**Learning**
+- A problem in a pattern not yet tried offers a worked example first, on a different problem, which then leaves the screen.
+- Once three problems of a pattern are passed, its name isn't shown before the answer.
+- Every second review of a coding problem is solving it again from scratch; the player can choose to be asked instead.
+- A pass is provisional until the topic is passed again at least 2 days later with no miss between. Until then the topic can't count as strong. XP and levels are unaffected.
+
 **XP** (defaults, which a plan can change)
 
 | Task | XP |

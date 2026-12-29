@@ -467,6 +467,7 @@ def stats(as_json: Json = False) -> None:
         progress = attempts.progress(conn)
         streak = attempts.streak(conn, day)
         weakest = attempts.ranked_topics(conn)
+        sure, provisional = attempts.standing(conn)
         journey = attempts.journey(conn) if progress.level >= 50 else None
     if as_json:
         ui.emit_json({
@@ -474,6 +475,7 @@ def stats(as_json: Json = False) -> None:
             "medal": progress.medal, "xp": progress.xp, "next_level_xp": progress.next_level_xp,
             "xp_today": progress.xp_by_day.get(day, 0), "streak": streak,
             "waiting_for_boss_to_reach_level": progress.waiting_gate, "weakest_topics": weakest,
+            "confirmed_topics": sure, "provisional_topics": provisional,
             "goal_date": plan.goal_date, "date_status": plan.date_status,
             "goal_line": ui.goal_line(plan, day), "journey": journey,
         })
@@ -481,6 +483,8 @@ def stats(as_json: Json = False) -> None:
     for line in home.level_lines(progress, streak):
         ui.say(line)
     ui.say(f"XP today: {progress.xp_by_day.get(day, 0)}")
+    if sure or provisional:
+        ui.say(f"Topics confirmed: {sure}, provisional: {provisional}")
     if weakest:
         ui.say("Weakest topics:")
         for topic in weakest:

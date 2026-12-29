@@ -614,6 +614,37 @@ def test_learning_choices_move_to_another_machine(game, tmp_path, monkeypatch):
     assert not (tmp_path / "other" / "escape.md").exists()
 
 
+def test_patterns_hide_passes_confirm_and_reviews_resolve(tmp_path):
+    from devquest import attempts
+
+    problems = "".join(
+        f'[[topics.problems]]\ntitle = "P{n}"\ndifficulty = "easy"\n'
+        f'url = "https://example.com/p{n}"\n' for n in range(4))
+    head, rest = PLAN.split("[[topics.problems]]")
+    game = Game(head + problems + rest[rest.index('[[topics]]\nid = "caching"'):])
+    first = game.quests()[0]
+    assert first["new_pattern"] and not first["pattern_hidden"]
+    for n in range(3):
+        solution = tmp_path / f"p{n}.py"
+        solution.write_text(f"answer = {n}\n")
+        game.log("leetcode", topic="arrays", item=f"p{n}", file=str(solution))
+    with db.session() as conn:
+        assert attempts.standing(conn) == (0, 1)  # three passes on one day prove little
+        assert not attempts.ranked_topics(conn, strongest=True)
+    game.next_day(3)
+    fourth = game.quests()[0]
+    assert fourth["pattern_hidden"] and not fourth["new_pattern"]
+    due = [d for d in game.due() if d["item"] == "p0"][0]
+    assert due["pattern_hidden"] and not due["resolve"]
+    game.log("review", topic="arrays", item="p0", notes="Recalled it")
+    with db.session() as conn:
+        assert attempts.standing(conn) == (1, 0)
+    game.next_day(5)
+    assert [d["resolve"] for d in game.due() if d["item"] == "p0"] == [True]  # now solve it
+    assert not attempts.confirmed([("2031-03-03", "pass"), ("2031-03-04", "miss"),
+                                   ("2031-03-06", "pass")])
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 (2026-12-29)
+
+- A new pattern starts with a worked example.
+- After three problems of a pattern, its name is hidden until you've answered.
+- Every second review of a problem asks you to solve it again.
+- A pass is provisional until you repeat it days later; `quest stats` shows both counts.
+
 ## 0.7.1 (2026-12-29)
 
 - Setup asks which problem list you want: Blind 75, NeetCode 150 or your own.

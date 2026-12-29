@@ -103,6 +103,38 @@ def topic(conn: sqlite3.Connection, topic_id: str) -> sqlite3.Row:
     return row
 
 
+# Solve this many problems of a pattern and its name is no longer given away.
+HIDE_PATTERN_AFTER = 3
+CONFIRM_DAYS = 2  # a second pass this much later confirms the first
+
+
+def solved_in_topic(conn: sqlite3.Connection, topic_id: str) -> int:
+    """How many different problems of a topic have been passed."""
+    return conn.execute(
+        "SELECT COUNT(DISTINCT item_id) FROM attempts "
+        "WHERE topic_id = ? AND item_id != '' AND result = 'pass'", (topic_id,)).fetchone()[0]
+
+
+def confirmed(results: list[tuple[str, str]]) -> bool:
+    """Passed again days after a first pass, with no miss since that first one."""
+    passes: list[date] = []
+    for day, result in results:
+        if result == "miss":
+            passes = []
+        elif result == "pass":
+            passes.append(date.fromisoformat(day))
+    return bool(passes) and (passes[-1] - passes[0]).days >= CONFIRM_DAYS
+
+
+def standing(conn: sqlite3.Connection) -> tuple[int, int]:
+    """Topics passed for good, and topics whose pass is still provisional."""
+    results = topic_results(conn)
+    found = [results.get(row["id"], []) for row in topics(conn)]
+    passed = [r for r in found if any(result == "pass" for _, result in r)]
+    sure = sum(map(confirmed, passed))
+    return sure, len(passed) - sure
+
+
 def due(conn: sqlite3.Connection, plan: Plan, today: date) -> list[dict]:
     """Items whose review date has arrived, most overdue first."""
     active = {row["id"]: row for row in topics(conn)}
@@ -123,6 +155,12 @@ def due(conn: sqlite3.Connection, plan: Plan, today: date) -> list[dict]:
                 "topic": row["id"], "title": row["title"], "area": row["area"],
                 "item": key["item_id"], "item_title": problem.title if problem else "",
                 "url": problem.url if problem else "", "due": state.due.isoformat(),
+                "pattern_hidden": bool(key["item_id"])
+                and solved_in_topic(conn, row["id"]) >= HIDE_PATTERN_AFTER,
+                # Every second review of a problem is solving it again.
+                "resolve": bool(problem and problem.url) and conn.execute(
+                    "SELECT COUNT(*) FROM attempts WHERE topic_id = ? AND item_id = ? "
+                    "AND task_type = 'review'", (row["id"], key["item_id"])).fetchone()[0] % 2 == 1,
             })
     return sorted(found, key=lambda d: (d["due"], d["topic"], d["item"]))
 
@@ -140,9 +178,15 @@ def topic_results(conn: sqlite3.Connection) -> dict[str, list[tuple[str, str]]]:
 
 
 def strength(results: list[tuple[str, str]]) -> float:
-    """0 to 1 from the last five results. An untouched topic counts as middling."""
+    """0 to 1 from the last five results. An untouched topic counts as middling.
+
+    Until a pass is confirmed days later, a topic can't count as strong.
+    """
     recent = results[-5:]
-    return sum(RESULT_VALUE[r] for _, r in recent) / len(recent) if recent else 0.5
+    if not recent:
+        return 0.5
+    value = sum(RESULT_VALUE[r] for _, r in recent) / len(recent)
+    return value if confirmed(results) else min(value, 0.7)
 
 
 def ranked_topics(conn: sqlite3.Connection, strongest: bool = False, limit: int = 5) -> list[dict]:

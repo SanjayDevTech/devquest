@@ -175,7 +175,13 @@ def quests(conn: sqlite3.Connection, plan: Plan, today: date) -> list[dict]:
         planned = plan.topic(row["topic_id"])
         problem = next((p for p in planned.problems if p.id == row["item_id"]), None) \
             if planned else None
+        coding = row["task_type"] == "leetcode" and bool(row["item_id"])
+        done = row["attempt_id"] is not None
         found.append({
+            "pattern_hidden": coding and not done
+            and attempts.solved_in_topic(conn, row["topic_id"]) >= attempts.HIDE_PATTERN_AFTER,
+            "new_pattern": coding and not done and not conn.execute(
+                "SELECT 1 FROM attempts WHERE topic_id = ?", (row["topic_id"],)).fetchone(),
             "type": row["task_type"],
             "title": task.title if task else row["task_type"],
             "topic": row["topic_id"],
