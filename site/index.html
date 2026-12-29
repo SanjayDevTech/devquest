@@ -50,6 +50,9 @@ em{font-style:normal;color:var(--gold)}
 .cmd{display:flex;align-items:center;gap:10px;background:var(--deep);border:2px solid var(--panel);border-radius:12px;padding:8px 8px 8px 16px;margin:14px 0;max-width:100%}
 .cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;color:var(--cream);font:14px var(--mono)}
 .cmd code::before{content:"$ ";color:var(--coral)}
+.cmd.long{align-items:flex-start}
+.cmd.long code{white-space:normal;overflow-wrap:anywhere;padding:6px 0}
+.cmd.long code::before{content:none}
 .row{display:flex;flex-wrap:wrap;gap:14px;margin:22px 0 18px}
 .fine{font:12px var(--mono);opacity:.75}
 
@@ -365,7 +368,7 @@ All done! Want a share card?
       </div>
       <div class="tab" id="tab-ask" role="tabpanel" hidden>
         <p>Paste this into Claude Code:</p>
-        <div class="cmd"><code>Install DevQuest from https://github.com/SanjayDevTech/devquest by following its INSTALL.md</code><button class="btn small" data-copy>Copy</button></div>
+        <div class="cmd long"><code>Install DevQuest from https://github.com/SanjayDevTech/devquest by following its INSTALL.md</code><button class="btn small" data-copy>Copy</button></div>
         <p>Then run <b>quest</b> in your terminal.</p>
       </div>
       <div class="tab" id="tab-uv" role="tabpanel" hidden>
