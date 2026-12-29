@@ -5,7 +5,7 @@ Read commands also support `--json`, for the skills to use.
 | Command | What it does |
 |---|---|
 | `quest` | The only command a user needs. Sets up on first run, then opens the game: level, XP bar, streak, today's quests and a menu, including chat. |
-| `quest init` | Hidden from help; `quest` runs it on first use. Creates the data folder and database, then opens the game if there is no plan yet, or else tells the user to run `quest`. Asks no plan questions; in a terminal it offers the optional LeetCode account check and MCP server once. `--template NAME` starts from a template without Claude. |
+| `quest init` | Hidden from help; `quest` runs it on first use. Creates the data folder and database, then opens the game if there is no plan yet, or else tells the user to run `quest`. Asks no plan questions; in a terminal it offers the optional LeetCode account check and MCP server once. Leaderboards are offered when the plan is made. `--template NAME` starts from a template without Claude. |
 | `quest play` | Same as `quest`. Hidden from help. |
 | `quest plan` | Changes the plan in a conversation, or makes the first one. Chat's `/quest-plan` does the same. |
 | `quest --version` (`-V`) | Prints the version. The home screen shows it under the title. |

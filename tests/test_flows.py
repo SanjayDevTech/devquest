@@ -570,9 +570,10 @@ def test_setup_asks_which_problem_list(monkeypatch):
     monkeypatch.setattr(app.home, "choose", choose)
     monkeypatch.setattr(app, "read", lambda *a, **k: "")  # skip the questions
     app.setup()
-    assert "problem list" in asked[-1]
+    assert "problem list" in asked[-2] and "leaderboard" in asked[-1]
     with db.session() as conn:
         assert db.get_meta(conn, "problem_list") == "neetcode150"
+        assert db.get_meta(conn, "board_offered").startswith("1 ")  # leaderboards, once
 
 
 def test_the_list_picks_the_topic_and_waiting_changes_stay_waiting():

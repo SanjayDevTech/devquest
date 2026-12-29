@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 (2026-12-29)
+
+- Setup offers the leaderboards once your plan is made. You can skip.
+
 ## 0.8.0 (2026-12-29)
 
 - The interview template asks your roles, stack, experience and time, and fits the plan to them.

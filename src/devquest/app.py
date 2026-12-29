@@ -1121,10 +1121,12 @@ OFFER_AGAIN = 7  # days between those
 NEVER = "Don't ask again"
 
 
-def _offer_due(today: date) -> int:
+def _offer_due(today: date, new_player: bool = False) -> int:
     """Which offer this would be, or 0 when it isn't time."""
     with db.session() as conn:
         seen = db.get_meta(conn, "board_offered")
+        if new_player:  # during setup, before there is any XP
+            return 0 if seen or plans.latest(conn) is None else 1
         if seen == "never" or not attempts.progress(conn).xp:
             return 0
         if not seen:
@@ -1143,10 +1145,10 @@ def _offered(value: str) -> None:
         db.set_meta(conn, "board_offered", value)
 
 
-def offer_leaderboards() -> None:
-    """Mention them when there is something to show, a few times at most. Every step still asks."""
+def offer_leaderboards(new_player: bool = False) -> None:
+    """Mention them at setup, then a few times at most. Every step still asks."""
     today = _now().date()
-    number = _offer_due(today)
+    number = _offer_due(today, new_player)
     if not number:
         return
     signed_in = bool(board.token())
@@ -1456,6 +1458,7 @@ def setup() -> None:
                    "time, at most five.",
                    f"Today is {_now().date()}. Ask what I want to achieve.", True)
     ask_list_for_new_plan()
+    offer_leaderboards(new_player=True)
 
 
 def change_plan(wanted: str = "") -> None:

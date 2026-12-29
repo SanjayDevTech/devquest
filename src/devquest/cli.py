@@ -120,6 +120,7 @@ def init(template: Annotated[str | None, typer.Option(
         from . import app as game
 
         game.ask_list_for_new_plan()
+        game.offer_leaderboards(new_player=True)
     ui.say(f"DevQuest is ready. Your data is in {paths.home()}")
     with db.session() as conn:
         has_plan = plans.latest(conn) is not None
