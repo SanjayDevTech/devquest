@@ -107,8 +107,8 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int) -> list[str]:
 
 # --- The artwork: drawn here, so it is original and works offline ---------------
 
-INK, NIGHT = (16, 9, 38), (28, 14, 62)
-CYAN, PINK, SUN = (78, 232, 244), (255, 92, 160), (255, 205, 84)
+INK, DEEP = (38, 52, 74), (44, 66, 82)
+CREAM, SOFT, MIST = (246, 239, 224), (190, 204, 208), (150, 182, 184)
 # Pip in pixels: C body, W screen, K face, Y antenna light, "." empty.
 PIP = (
     "......YY......",
@@ -133,141 +133,92 @@ def _blend(top: tuple, bottom: tuple, mix: float) -> tuple:
 
 
 def _headline(card: Card) -> tuple[str, str]:
-    """The big words and the line under the picture."""
+    """The words above the picture and the line below it."""
     if card.period == "day" and card.total:
         if card.done >= card.total:
-            return "QUEST COMPLETE!", "Every quest beaten. See you tomorrow."
-        return "ALMOST THERE!", "The last quest is waiting."
-    return {"day": "TODAY'S QUEST", "week": "MY WEEK", "month": "MY MONTH"}[card.period], \
-        "One quest at a time."
+            return "Quest complete", "A good day's work. Rest well."
+        return "Almost there", "One small step left, when you're ready."
+    return {"day": "Today", "week": "My week", "month": "My month"}[card.period], \
+        "Slow and steady."
 
 
 def _scene(draw: ImageDraw.ImageDraw, seed: int) -> None:
-    """A dusk sky, a striped sun, two mountain ranges and a glowing grid floor."""
-    horizon = 690
-    for y in range(horizon):
-        mix = y / horizon
-        colour = _blend(NIGHT, (112, 40, 130), mix * 1.6) if mix < 0.6 else \
-            _blend((110, 40, 130), (255, 122, 110), (mix - 0.6) / 0.4)
-        draw.line([(0, y), (SIZE, y)], fill=colour)
+    """A quiet evening: a low moon over soft hills."""
+    for y in range(SIZE):
+        mix = min(1.0, y / 700)
+        draw.line([(0, y), (SIZE, y)], fill=_blend((52, 70, 106), (206, 180, 176), mix ** 1.6))
     stars = random.Random(seed)  # the same day draws the same sky
-    for _ in range(130):
-        x, y = stars.randrange(50, SIZE - 50), stars.randrange(50, 380)
-        r = stars.choice((1, 2, 2, 3))
-        draw.ellipse((x - r, y - r, x + r, y + r), fill=(255, 246, 214))
-    for y in range(300, 700):
-        half = math.sqrt(max(0, 250 ** 2 - (y - 550) ** 2))
-        stripe = y > 520 and (y - 520) % 34 < (y - 520) // 18 + 4
-        if half and not stripe:
-            draw.line([(540 - half, y), (540 + half, y)],
-                      fill=_blend(SUN, PINK, (y - 300) / 390))
-    for colour, peaks in (((74, 30, 112), [(0, 600), (150, 500), (300, 640), (380, 690)]),
-                          ((74, 30, 112), [(700, 690), (830, 540), (960, 620), (1080, 520)]),
-                          ((44, 18, 80), [(0, 650), (90, 590), (240, 690)]),
-                          ((44, 18, 80), [(830, 690), (980, 580), (1080, 650)])):
-        draw.polygon([(peaks[0][0], horizon), *peaks, (peaks[-1][0], horizon)], fill=colour)
-    draw.rectangle((0, horizon, SIZE, SIZE), fill=INK)
-    for step in range(9):
-        y = horizon + round((step / 8) ** 1.8 * 390)
-        draw.line([(0, y), (SIZE, y)], fill=(98, 42, 140), width=2)
-    for x in range(-1400, 2500, 180):
-        draw.line([(540 + (x - 540) * 0.18, horizon), (x, SIZE)], fill=(98, 42, 140), width=2)
-    draw.line([(0, horizon), (SIZE, horizon)], fill=CYAN, width=4)
+    for _ in range(28):
+        side = stars.randrange(50, 190), stars.randrange(890, SIZE - 50)
+        x = stars.choice(side)  # clear of the words
+        y = stars.randrange(50, 330)
+        draw.ellipse((x - 1, y - 1, x + 2, y + 2), fill=(226, 224, 220))
+    for radius, mix in ((200, 0.12), (170, 0.22), (140, 1.0)):  # a soft halo, then the moon
+        under = _blend((52, 70, 106), (206, 180, 176), (470 / 700) ** 1.6)
+        draw.ellipse((540 - radius, 470 - radius, 540 + radius, 470 + radius),
+                     fill=_blend(under, CREAM, mix))
+    for base, height, length, shift, colour in (
+            (640, 46, 640, 0.6, (132, 152, 164)), (700, 38, 520, 3.4, (92, 124, 134)),
+            (752, 24, 760, 1.9, DEEP)):
+        ridge = [(x, base + height * math.sin(x / length * math.tau + shift))
+                 for x in range(0, SIZE + 12, 12)]
+        draw.polygon([(0, SIZE), *ridge, (SIZE, SIZE)], fill=colour)
 
 
 def _pip(draw: ImageDraw.ImageDraw, x: int, y: int, cell: int, flag: tuple) -> None:
-    """Pip standing with a flag in the medal's colour; (x, y) is the top left."""
-    colours = {"C": CYAN, "W": (244, 250, 255), "K": INK, "Y": SUN}
-    pole = x + 14 * cell + 6
-    draw.rectangle((pole - 6, y + cell, pole + 6, y + 14 * cell), fill=(236, 226, 200))
-    draw.polygon([(pole + 6, y + cell), (pole + 130, y + 2.6 * cell), (pole + 6, y + 5 * cell)],
-                 fill=flag, outline=INK, width=5)
-    for shadow in (True, False):
-        for row, line in enumerate(PIP):
-            for column, key in enumerate(line):
-                if key == ".":
-                    continue
+    """Pip resting on the hill with a small flag; (x, y) is the top left."""
+    colours = {"C": (124, 178, 180), "W": CREAM, "K": INK, "Y": (232, 204, 140)}
+    pole = x + 14 * cell + 8
+    draw.line([(pole, y + 3 * cell), (pole, y + 14 * cell)], fill=INK, width=5)
+    draw.polygon([(pole, y + 3 * cell), (pole + 70, y + 4.4 * cell), (pole, y + 6 * cell)],
+                 fill=flag)
+    for row, line in enumerate(PIP):
+        for column, key in enumerate(line):
+            if key != ".":
                 left, top = x + column * cell, y + row * cell
-                if shadow:
-                    draw.rectangle((left + 10, top + 10, left + cell + 9, top + cell + 9), fill=INK)
-                else:
-                    draw.rectangle((left, top, left + cell - 1, top + cell - 1), fill=colours[key])
-
-
-def _badge(draw: ImageDraw.ImageDraw, x: int, y: int, label: str, value: str,
-           light: tuple) -> None:
-    """A twelve-pointed seal with a number in it."""
-    points = []
-    for i in range(24):
-        radius = 112 if i % 2 == 0 else 94
-        angle = math.pi * i / 12 - math.pi / 2
-        points.append((x + radius * math.cos(angle), y + radius * math.sin(angle)))
-    draw.polygon([(a + 8, b + 8) for a, b in points], fill=INK)
-    draw.polygon(points, fill=light)
-    draw.ellipse((x - 76, y - 76, x + 76, y + 76), fill=NIGHT)
-    draw.text((x, y - 34), label, font=_font(24, True), fill=light, anchor="mm")
-    draw.text((x, y + 16), value, font=_fit(draw, value, 62, 130, True), fill=WHITE, anchor="mm")
-
-
-def _shout(draw: ImageDraw.ImageDraw, y: int, text: str, size: int, fill: tuple) -> None:
-    """Big lettering with an outline and a hard drop shadow."""
-    font = _fit(draw, text, size, 930, True)
-    draw.text((546, y + 8), text, font=font, fill=PINK, anchor="mm", stroke_width=7,
-              stroke_fill=INK)
-    draw.text((540, y), text, font=font, fill=fill, anchor="mm", stroke_width=7, stroke_fill=INK)
+                draw.rectangle((left, top, left + cell - 1, top + cell - 1), fill=colours[key])
 
 
 def render(card: Card, path: Path) -> None:
     image = Image.new("RGB", (SIZE, SIZE))
     draw = ImageDraw.Draw(image)
-    light, _ = MEDAL_COLOURS[card.medal]
+    medal, _ = MEDAL_COLOURS[card.medal]
+    soft_medal = _blend(medal, CREAM, 0.35)
     _scene(draw, card.end.toordinal())
     headline, motto = _headline(card)
 
-    draw.text((540, 82), "D E V Q U E S T", font=_font(34, True), fill=CYAN, anchor="mm")
-    _shout(draw, 168, headline, 100, SUN)
-    span = f"{card.end:%d %b %Y}" if card.period == "day" else (
-        f"{card.start:%d %b} - {card.end:%d %b %Y}")
-    who = f"{card.name}  |  {span}" if card.name else span
-    draw.text((540, 260), who, font=_fit(draw, who, 34, 900, True), fill=WHITE, anchor="mm",
-              stroke_width=3, stroke_fill=INK)
+    draw.text((540, 92), "d e v q u e s t", font=_font(28), fill=SOFT, anchor="mm")
+    draw.text((540, 172), headline, font=_fit(draw, headline, 78, 920, True), fill=CREAM,
+              anchor="mm")
+    span = f"{card.end:%d %B %Y}" if card.period == "day" else (
+        f"{card.start:%d %b} to {card.end:%d %b %Y}")
+    who = f"{card.name}   ·   {span}" if card.name else span
+    draw.text((540, 246), who, font=_fit(draw, who, 30, 900), fill=SOFT, anchor="mm")
 
-    _pip(draw, 540 - 7 * 24, 350, 24, light)
-    _badge(draw, 180, 470, "LEVEL", str(card.level), light)
-    _badge(draw, 900, 610, "STREAK", str(card.streak), PINK)
-    draw.text((180, 608), card.medal.upper(), font=_font(32, True), fill=light, anchor="mm",
-              stroke_width=4, stroke_fill=INK)
+    _pip(draw, 540 - 7 * 16, 516, 16, soft_medal)
 
-    if card.total:  # one block for each of today's quests
+    if card.total:  # a dot for each of today's quests
         shown = min(card.total, 10)
-        width = (600 - 14 * (shown - 1)) / shown
         for n in range(shown):
-            left = 240 + n * (width + 14)
-            draw.rounded_rectangle((left, 722, left + width, 766), radius=8,
-                                   fill=CYAN if n < card.done else (62, 40, 100),
-                                   outline=INK, width=4)
-        count = f"{card.done} of {card.total} quests"
-        draw.text((540, 800), count, font=_font(30, True), fill=WHITE, anchor="mm")
-
-    stats = ((f"+{card.xp}", "XP EARNED"), (str(card.tasks), "TASKS DONE"),
-             (str(card.streak), "DAY STREAK"))
-    top = 832 if card.total else 750
-    for index, (value, label) in enumerate(stats):
-        x = 220 + index * 320
-        draw.rounded_rectangle((x - 137, top + 8, x + 153, top + 138), radius=20, fill=INK)
-        draw.rounded_rectangle((x - 145, top, x + 145, top + 130), radius=20, fill=NIGHT,
-                               outline=CYAN, width=4)
-        draw.text((x, top + 50), value, font=_fit(draw, value, 62, 250, True), fill=WHITE,
+            x = 540 + (n - (shown - 1) / 2) * 46
+            draw.ellipse((x - 11, 806, x + 11, 828), outline=CREAM, width=3,
+                         fill=CREAM if n < card.done else None)
+        draw.text((540, 862), f"{card.done} of {card.total} quests", font=_font(26), fill=SOFT,
                   anchor="mm")
-        draw.text((x, top + 102), label, font=_font(23, True), fill=CYAN, anchor="mm")
+
+    stats = ((f"+{card.xp}", "XP"), (str(card.tasks), "tasks done"),
+             (str(card.streak), "day streak"), (str(card.level), f"level · {card.medal}"))
+    for index, (value, label) in enumerate(stats):
+        x = 165 + index * 250
+        draw.text((x, 924), value, font=_fit(draw, value, 52, 200, True),
+                  fill=soft_medal if index == 3 else CREAM, anchor="mm")
+        draw.text((x, 966), label, font=_fit(draw, label, 23, 220), fill=MIST, anchor="mm")
 
     words = f"Learned: {card.learned}" if card.learned else motto
-    lines = _wrap(draw, words, _font(30, True), 940)[:2]
+    lines = _wrap(draw, words, _font(27), 940)[:2]
     for n, text in enumerate(lines):
-        draw.text((540, 1014 - (len(lines) - 1 - n) * 36), text,
-                  font=_fit(draw, text, 30, 960, True), fill=SUN, anchor="mm",
-                  stroke_width=3, stroke_fill=INK)
-    draw.rounded_rectangle((18, 18, SIZE - 18, SIZE - 18), radius=34, outline=light, width=8)
+        draw.text((540, 1028 - (len(lines) - 1 - n) * 34), text,
+                  font=_fit(draw, text, 27, 960), fill=SOFT, anchor="mm")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, "PNG")
