@@ -1,0 +1,7 @@
+# Pictures and the font are kept by the browser for a day.
+/*.webp
+  Cache-Control: public, max-age=86400
+/*.png
+  Cache-Control: public, max-age=86400
+/fonts/*
+  Cache-Control: public, max-age=86400

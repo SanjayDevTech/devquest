@@ -4,6 +4,11 @@
 
 All four phases are built, plus the optional LeetCode check, the MCP server question and the `npx` install. Automated tests and ruff pass on Windows.
 
+## Leaderboards (in progress)
+
+- Part A, moving the website from Vercel to Cloudflare: `server/` serves `site/` and works under `wrangler dev`. Not deployed yet. The address in `README.md`, `site/index.html` and `share.py` changes once it is.
+- Part B, the leaderboards themselves: not started.
+
 ## Not checked yet
 
 - macOS at all, and Linux, including skipping an animation with a key.

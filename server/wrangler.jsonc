@@ -1,0 +1,7 @@
+// The website (../site) on Cloudflare. Its headers are in site/_headers.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "devquest",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../site" }
+}
