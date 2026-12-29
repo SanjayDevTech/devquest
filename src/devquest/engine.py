@@ -16,7 +16,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from . import DevQuestError, db
+from . import DevQuestError, db, stage
 from .tutor import environment
 
 MODELS = ("haiku", "sonnet", "opus")
@@ -174,6 +174,8 @@ class Session:
     def _next(self, timeout: float | None = None) -> dict:
         deadline = time.monotonic() + timeout if timeout else None
         while True:
+            if stage.active:
+                stage.active.check()  # Ctrl+C is a key press there, not a signal
             try:  # short waits, so Ctrl+C is noticed on Windows too
                 line = self.lines.get(timeout=0.1)
             except queue.Empty:

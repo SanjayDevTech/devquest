@@ -7,7 +7,7 @@ from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 
-from . import animate, ui
+from . import animate, stage, ui
 
 WIDTH = 40
 BLOCK = 10  # length of the moving part of the loading bar
@@ -110,6 +110,7 @@ class Loading:
         self.words = words
         self.moving = animate.enabled(fun)
         self.live: Live | None = None
+        self.staged = False
 
     def __rich__(self) -> Group:
         passed = time.monotonic() - self.started
@@ -124,7 +125,10 @@ class Loading:
 
     def __enter__(self) -> "Loading":
         self.started = time.monotonic()
-        if self.moving:
+        if self.moving and stage.active:
+            self.staged = True
+            stage.active.live(self)
+        elif self.moving:
             self.live = Live(self, console=ui.console(), refresh_per_second=20, transient=True)
             self.live.start()
         else:
@@ -132,6 +136,9 @@ class Loading:
         return self
 
     def stop(self) -> None:
+        if self.staged and stage.active:
+            self.staged = False
+            stage.active.live(None)
         if self.live:
             self.live.stop()
             self.live = None

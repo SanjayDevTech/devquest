@@ -621,3 +621,105 @@ def test_chat_commands_run_without_claude_or_clearing(game, monkeypatch, capsys)
     assert notes.read("caching").endswith("From the chat")
     assert "TODAY'S QUESTS" in capsys.readouterr().out
     assert len(cleared) == 1  # only when the chat opened
+
+
+def _play_on_the_screen(monkeypatch, game, tutor, keys):
+    """Run the game on the fullscreen display, typing `keys` as each question opens."""
+    import threading
+    import time
+
+    from prompt_toolkit.application import create_app_session
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    from devquest import app, cli, home, stage
+
+    monkeypatch.setattr(app, "Tutor", tutor)
+    monkeypatch.setattr(cli, "now", lambda: game.now)
+    monkeypatch.setattr(home, "interactive", lambda: True)
+    monkeypatch.setattr(stage, "wanted", lambda: True)
+    monkeypatch.setenv("NO_COLOR", "1")  # no animations to wait for
+    waiting = list(keys)
+
+    with create_pipe_input() as typed, create_app_session(input=typed, output=DummyOutput()):
+        def player():
+            answered = None
+            deadline = time.monotonic() + 15
+            while waiting and time.monotonic() < deadline:
+                screen = stage.active
+                question = screen._current if screen else None
+                busy = waiting[0] == "\x03"  # pressed while Pip is thinking, not as an answer
+                if busy and tutor.thinking.is_set():
+                    typed.send_text(waiting.pop(0))
+                elif not busy and question and question.reply and question.reply is not answered:
+                    answered = question.reply
+                    typed.send_text(waiting.pop(0))
+                time.sleep(0.01)
+
+        threading.Thread(target=player, daemon=True).start()
+        app.play()
+    assert not waiting and stage.active is None
+
+
+def _fake_tutor(think: bool = False):
+    import threading
+
+    from devquest import stage
+
+    class Fake:
+        thinking = threading.Event()
+        sent = []
+
+        def __init__(self, instructions, model, meter):
+            self.model = model
+
+        def ask(self, message, schema=None):
+            Fake.sent.append(message)
+            if think:
+                Fake.thinking.set()
+                stage.active.sleep(10)
+            found = {"result": "pass", "feedback": "Clear.", "summary": "Explained it."}
+            return {"result": "ASK: What is a cache?", "structured_output": found}
+
+    return Fake
+
+
+# "What next?" today's quests, "Which quest?" the second, "How to start?" interview now
+_TO_A_CONCEPT = ["\r", "2\r", "3\r"]
+
+
+def test_a_quest_on_the_fullscreen_display(game, monkeypatch):
+    tutor = _fake_tutor()
+    game.quests()
+    _play_on_the_screen(monkeypatch, game, tutor, [
+        *_TO_A_CONCEPT, "a copy\x0akept close\r", "to save time\r",
+        "\x1b",  # "Which quest?" back
+        "\r",  # Press Enter to continue
+        "\x1b",  # "What next?" leave
+    ])
+    assert any("a copy\nkept close" in message for message in tutor.sent)
+    assert [q["done"] for q in game.quests()] == [False, True]
+    assert game.progress().xp == 20
+
+
+def test_ctrl_c_while_pip_thinks_leaves_and_saves_nothing(game, monkeypatch):
+    game.quests()
+    _play_on_the_screen(monkeypatch, game, _fake_tutor(think=True),
+                        [*_TO_A_CONCEPT, "\x03", "\r", "\x1b"])
+    assert game.progress().xp == 0
+
+
+def test_an_error_closes_the_screen_and_is_reported():
+    from prompt_toolkit.application import create_app_session
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    from devquest import stage
+
+    def broken():
+        raise DevQuestError("boom")
+
+    with create_pipe_input() as typed, create_app_session(input=typed, output=DummyOutput()):
+        with pytest.raises(DevQuestError, match="boom"):
+            stage.run(broken)
+    assert stage.active is None

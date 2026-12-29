@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from . import DevQuestError
+from . import DevQuestError, stage
 
 TEST_TIMEOUT = 600
 
@@ -115,8 +115,7 @@ def test_command(command: str, folder: str) -> Proof:
     # Taken before the run, so files the tests create don't make the state look new.
     state = _git_state(where)
     try:
-        done = subprocess.run([program, *args[1:]], cwd=where, capture_output=True,
-                              check=False, timeout=TEST_TIMEOUT)
+        done = stage.captured([program, *args[1:]], where, TEST_TIMEOUT)
     except subprocess.TimeoutExpired:
         raise DevQuestError(f"The test command ran over {TEST_TIMEOUT // 60} minutes.") from None
     except OSError as error:

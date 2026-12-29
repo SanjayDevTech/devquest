@@ -10,6 +10,7 @@ from rich.padding import Padding
 from rich.panel import Panel
 from rich.text import Text
 
+from . import stage
 from .plan import Plan
 
 
@@ -25,12 +26,17 @@ def setup_streams() -> None:
 
 
 def console() -> Console:
-    return Console(highlight=False)
+    return stage.console() if stage.active else Console(highlight=False)
 
 
 def say(text: str = "", style: str | None = None) -> None:
     """Print text as it is: brackets in topics or notes aren't treated as markup."""
     console().print(text, style=style, markup=False, soft_wrap=True)
+
+
+def ask(question: str) -> str:
+    """A line typed after `question`, as `input()` gives it."""
+    return stage.active.text(question) if stage.active else input(question)
 
 
 def emit_json(data: object) -> None:

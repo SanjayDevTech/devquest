@@ -6,8 +6,12 @@ in one worker thread: it adds Rich renderables to the page and waits when it nee
 
 import asyncio
 import io
+import os
 import queue
 import re
+import signal
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -43,6 +47,7 @@ from prompt_toolkit.styles import Style
 from rich.console import Console
 from rich.markdown import Markdown
 
+from . import update
 from .keys import newline_keys
 
 SHORTCUTS = "1234567890abcdefghijklmnopqrstuvwxyz"  # the menu keys questionary used
@@ -59,6 +64,39 @@ STYLE = Style.from_dict({
 })
 
 active: "Stage | None" = None
+
+
+def wanted() -> bool:
+    """Whether the game should take the whole screen."""
+    if os.environ.get("TERM") == "dumb":
+        return False
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def show(work: Callable):
+    """Run `work` on the fullscreen display where that is possible, else as it is."""
+    return run(work) if active or wanted() else work()
+
+
+def console() -> Console:
+    """A Rich console whose output goes to the page."""
+    return _PageConsole(active)
+
+
+@contextmanager
+def kept():
+    """Bring the page back after something that draws its own screens."""
+    if not active:
+        yield
+        return
+    with active.kept():
+        yield
+
+
+def goodbye(words: str) -> None:
+    """The line left in the terminal once the screen closes."""
+    if active:
+        active.farewell = words
 
 
 def heading(title: str) -> None:
@@ -82,7 +120,7 @@ def footer(words: str) -> None:
         active.redraw()
 
 
-def run(work: Callable, name: str = "DevQuest"):
+def run(work: Callable):
     """Show the screen while `work` runs, then give the terminal back.
 
     Errors from `work` are raised again here, after the screen has closed. A call from inside
@@ -91,7 +129,11 @@ def run(work: Callable, name: str = "DevQuest"):
     global active
     if active:
         return work()
-    screen = Stage(name)
+    try:
+        screen = Stage(f"DevQuest {update.current()}")
+    except Exception as error:  # a terminal that can't do it still gets the game
+        print(f"Fullscreen isn't available here ({error}), so this is the plain display.")
+        return work()
     active = screen
     try:
         result = screen.run(work)
@@ -102,6 +144,94 @@ def run(work: Callable, name: str = "DevQuest"):
     if screen.after:  # work that needs the real terminal, such as an update
         screen.after()
     return result
+
+
+# --- Programs run while the screen is up ----------------------------------------
+
+
+def own_group() -> dict:
+    """Start options that let `stop` end a program and everything it started."""
+    if os.name == "nt":
+        return {"creationflags": subprocess.CREATE_NO_WINDOW}
+    return {"start_new_session": True}
+
+
+def stop(process: subprocess.Popen) -> None:
+    if os.name == "nt":  # `claude` can be a .cmd file, so its children must go too
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True,
+                       check=False)
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (OSError, AttributeError):
+            pass
+    process.kill()
+
+
+def follow(process: subprocess.Popen):
+    """The program's output lines. On the screen, Ctrl+C stops it: KeyboardInterrupt."""
+    if not active:
+        yield from process.stdout
+        return
+    lines: queue.Queue = queue.Queue()
+
+    def pump() -> None:
+        for line in process.stdout:
+            lines.put(line)
+        lines.put(None)
+
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    while True:
+        if active.interrupted():
+            stop(process)
+            reader.join(5)
+            raise KeyboardInterrupt
+        try:
+            line = lines.get(timeout=0.1)
+        except queue.Empty:
+            continue
+        if line is None:
+            return
+        yield line
+
+
+def captured(args: list[str], cwd, timeout: float) -> subprocess.CompletedProcess:
+    """Run a program and keep its output. It gets no keyboard, and Ctrl+C stops it."""
+    deadline = time.monotonic() + timeout
+    process = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, **(own_group() if active else {}))
+    while True:
+        try:
+            output, errors = process.communicate(timeout=0.1)
+            return subprocess.CompletedProcess(args, process.returncode, output, errors)
+        except subprocess.TimeoutExpired:
+            cancelled = bool(active) and active.interrupted()
+            if not cancelled and time.monotonic() < deadline:
+                continue
+            stop(process)
+            process.communicate()
+            if cancelled:
+                raise KeyboardInterrupt from None
+            raise subprocess.TimeoutExpired(args, timeout) from None
+        except BaseException:
+            stop(process)
+            raise
+
+
+class _PageConsole(Console):
+    """What `ui.console()` returns while the screen is up."""
+
+    def __init__(self, stage: "Stage"):
+        super().__init__(file=io.StringIO(), width=stage.width, highlight=False,
+                         force_terminal=True, color_system="standard", legacy_windows=False)
+        self.stage = stage
+
+    def print(self, *objects, **how) -> None:
+        self.stage.add(objects or ("",), how)
+
+    def clear(self, home: bool = True) -> None:
+        self.stage.clear()
 
 
 class Question:
@@ -184,6 +314,10 @@ class Stage:
 
     def redraw(self) -> None:
         self.app.invalidate()
+
+    def tall(self) -> bool:
+        """Room for the big title above the home screen."""
+        return self.app.output.get_size().rows >= 40
 
     # -- the page -------------------------------------------------------------
 
@@ -520,7 +654,9 @@ class Stage:
 
         @keys.add("c-c", eager=True)
         def _stop(event) -> None:
-            if self._current.reply:
+            if self._animating:
+                self.presses += 1
+            elif self._current.reply:
                 self._answer(KeyboardInterrupt)
             else:
                 self._interrupt.set()

@@ -1,6 +1,8 @@
 """`quest board`, `quest group` and the game's Leaderboards menu."""
 
 import json
+import os
+import sys
 import time
 import webbrowser
 from datetime import date
@@ -9,7 +11,7 @@ from urllib.parse import quote
 
 import typer
 
-from . import DevQuestError, board, db, home, ui
+from . import DevQuestError, board, db, home, stage, ui
 
 ACTIONS = ("on", "off", "preview", "web", "delete", "private", "global")
 PERIODS = {"week": "this week", "last": "last week", "all": "all time"}
@@ -56,6 +58,14 @@ def _sync_now() -> None:
         ui.say(f"Not uploaded: {error}", style="yellow")
 
 
+def _open(address: str) -> None:
+    """Open the browser. Every caller has already shown the address."""
+    desktop = os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    if stage.active and sys.platform.startswith("linux") and not desktop:
+        return  # a text browser would draw over the screen
+    webbrowser.open(address)
+
+
 # --- Signing in ---------------------------------------------------------------
 
 
@@ -84,11 +94,11 @@ def sign_in() -> None:
         ui.say(f"\nOpen {address} and enter this code: {board.clean(start['user_code'])}",
                style="bold")
         ui.say("Only enter a code you asked for yourself. Ctrl+C cancels.", style="dim")
-        webbrowser.open(address)
+        _open(address)
         wait = max(5, int(start.get("interval") or 5))
         deadline = time.monotonic() + int(start.get("expires_in") or 900)
         while time.monotonic() < deadline:
-            time.sleep(wait)
+            stage.active.sleep(wait) if stage.active else time.sleep(wait)
             found = board.call("POST", "/api/login/finish",
                                {"device_code": start["device_code"], "device_id": computer},
                                auth=False)
@@ -218,7 +228,7 @@ def web() -> None:
     link = f"{board.site()}/me.html#{quote(str(code), safe='-_')}"
     ui.say("Your page. The link works once, for 5 minutes. Don't share it:")
     ui.say(link)
-    webbrowser.open(link)
+    _open(link)
 
 
 def turn_off() -> None:
@@ -412,7 +422,7 @@ def register(app: typer.Typer) -> None:
 
 def _text(question: str) -> str:
     try:
-        return input(f"{question} (blank to cancel): ").strip()
+        return ui.ask(f"{question} (blank to cancel): ").strip()
     except (KeyboardInterrupt, EOFError):
         return ""
 

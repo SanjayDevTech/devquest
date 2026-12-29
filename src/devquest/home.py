@@ -7,7 +7,7 @@ from datetime import date
 import questionary
 from prompt_toolkit.keys import Keys
 
-from . import attempts, checks, messages, rules, today, ui, update
+from . import attempts, checks, messages, rules, stage, today, ui, update
 from . import plan as plans
 
 
@@ -86,6 +86,8 @@ def interactive() -> bool:
 
 def choose(message: str, choices: list[str]) -> str | None:
     """Arrow keys or number keys. Esc and Ctrl+C return None."""
+    if stage.active:
+        return stage.active.choose(message, choices)
     question = questionary.select(message, choices=choices, use_shortcuts=True)
 
     @question.application.key_bindings.add(Keys.Escape, eager=True)

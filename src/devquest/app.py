@@ -37,6 +37,7 @@ from . import (
     rules,
     share,
     sources,
+    stage,
     study,
     today,
     ui,
@@ -151,9 +152,13 @@ def read(label: str = "you") -> str:
     keys = merge_key_bindings([keys, newline_keys()])
     while True:
         try:
-            answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
-                            completer=GAME_COMMANDS, complete_while_typing=True,
-                            placeholder=placeholder, key_bindings=keys).strip()
+            if stage.active:
+                answer = stage.active.text(f"{label} > ", completer=GAME_COMMANDS,
+                                           placeholder=placeholder, keys=keys).strip()
+            else:
+                answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
+                                completer=GAME_COMMANDS, complete_while_typing=True,
+                                placeholder=placeholder, key_bindings=keys).strip()
         except (EOFError, KeyboardInterrupt):
             raise Leave from None
         if answer in ("/quit", "/exit"):
@@ -179,6 +184,9 @@ def write_note(text: str = "") -> str | None:
 
     ui.say("\nEnter for a new line. Ctrl+S (or Esc, then Enter) saves. Ctrl+C leaves.",
            style="dim")
+    if stage.active:
+        written = stage.active.edit("note:", text)
+        return None if written is None else written.strip()
     try:
         return prompt(FormattedText([("bold ansibrightgreen", "note:\n")]), multiline=True,
                       default=text, key_bindings=keys).strip()
@@ -196,6 +204,7 @@ class Chat:
     def __init__(self, job: str, fun: bool, task: str):
         self.meter = engine.Meter.load()
         self.model = engine.for_task(task)
+        stage.footer(self.meter.line() or self.model)
         self.tutor = Tutor(f"{RULES}\n{job}", self.model, self.meter)
         self.fun = fun
 
@@ -206,7 +215,10 @@ class Chat:
     def usage(self) -> None:
         """Which model answered, and how much room is left."""
         line = self.meter.line() if self.meter.model else self.model
-        ui.say(f"[{line}]", style="bright_black")
+        if stage.active:
+            stage.footer(line)  # always in view, so not repeated in the conversation
+        else:
+            ui.say(f"[{line}]", style="bright_black")
 
     def say(self, message: str, waiting: str = "Pip is thinking") -> None:
         """Send a message and show the reply, laid out for reading."""
@@ -274,15 +286,28 @@ def header(words: str, mood: str = "idle") -> None:
     """A fresh screen with Pip at the top, the same place every time."""
     if not _in_chat:
         ui.console().clear()
+        stage.heading("")
+        _standing()
     mascot.perform(mood, words)
 
 
 def title(text: str, mood: str = "idle", words: str = "", style: str = "cyan") -> None:
     header(words or text, mood)
+    stage.heading(text)
     console = ui.console()
     console.print()
     console.rule(f"[bold]{escape(text)}[/]", style=style)
     ui.say(f"/hint  a hint    /quit  leave without saving    {NEWLINE_HELP}", style="dim")
+
+
+def _standing() -> None:
+    """Level and streak for the header of the fullscreen display."""
+    if not stage.active:
+        return
+    with db.session() as conn:
+        level = attempts.progress(conn).level
+        streak = attempts.streak(conn, _now().date())
+    stage.standing(f"LEVEL {level}   STREAK {ui.plural(streak, 'day')}")
 
 
 def show_verdict(verdict: dict) -> None:
@@ -309,10 +334,14 @@ def save(plan, sha, entry: attempts.Entry) -> attempts.Recorded:
         saved = attempts.record(conn, plan, sha, entry, moment)
         line = messages.pick(conn, moment_category(saved, entry.result))
     announce(saved, line, plan.fun)
+    _standing()
     return saved
 
 
 def pause() -> None:
+    if stage.active:
+        stage.active.pause()
+        return
     try:
         prompt("\nPress Enter to continue ")
     except (EOFError, KeyboardInterrupt):
@@ -908,6 +937,7 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                 with db.session() as conn:
                     start = plans.apply(conn, change, moment.date(), moment, use_today)
                 mascot.perform("happy", f"Plan saved. It starts {start}.")
+                stage.goodbye(f"Plan saved. It starts {start}.")
                 return
         message = _with_material(read())
 
@@ -969,7 +999,16 @@ def plan_command(wanted: str = "") -> None:
     """Change the plan, or make the first one. For `quest plan` and chat's /quest-plan."""
     with db.session() as conn:
         planned = plans.latest(conn) is not None
-    _run((lambda: change_plan(wanted)) if planned else setup)
+    activity = (lambda: change_plan(wanted)) if planned else setup
+    if stage.active or not stage.wanted():
+        _run(activity)
+        return
+
+    def alone() -> None:
+        _run(activity)
+        pause()  # or the last lines go with the screen
+
+    stage.run(alone)
 
 
 # --- Home --------------------------------------------------------------------
@@ -981,6 +1020,8 @@ def home_screen() -> bool:
     console = ui.console()
 
     def logo() -> None:
+        if stage.active and not stage.active.tall():
+            return  # the header already names DevQuest and its version
         console.print("\n".join(hud.TITLE), style="bold bright_cyan", markup=False,
                       highlight=False)
         ui.say(f"v{update.current()}", style="bright_black")
@@ -1003,6 +1044,8 @@ def home_screen() -> bool:
     start = rules.total_xp_for_level(progress.level)
     end = progress.next_level_xp
     mascot.allowed = plan.fun
+    stage.heading("")
+    stage.standing(f"LEVEL {progress.level}   STREAK {ui.plural(streak, 'day')}")
     mascot.perform("idle", words)
     logo()
     ui.say(f"\nLEVEL {progress.level}  {progress.medal.upper()}    STREAK "
@@ -1078,6 +1121,10 @@ def _run(activity) -> None:
         activity()
     except Leave:
         ui.say("Left. Nothing more was saved.", style="yellow")
+    except KeyboardInterrupt:  # on the fullscreen display, Ctrl+C while Pip was busy
+        if not stage.active:
+            raise
+        ui.say("Left. Nothing more was saved.", style="yellow")
     except DevQuestError as error:
         ui.say(str(error), style="red")
 
@@ -1086,10 +1133,18 @@ def play() -> None:
     """The game: home screen and menu until the player leaves."""
     if not home.interactive():
         raise DevQuestError("The game needs a terminal.")
+    stage.show(_game)
+
+
+def _game() -> None:
+    stage.goodbye("DevQuest closed. See you tomorrow!")
     if not home_screen():
         _run(setup)
+        if stage.active:
+            pause()  # the home screen clears the page
         if not home_screen():
             ui.say("No plan yet. Run quest again when you're ready.")
+            stage.goodbye("No plan yet. Run quest again when you're ready.")
             return
         if confirm("Take a starting progress check now? (15-30 min, can wait)"):
             _run(check)
@@ -1099,6 +1154,10 @@ def play() -> None:
         picked = home.choose("What next?", list(actions))
         if not picked or actions[picked] is None:
             mascot.perform("happy", "See you tomorrow!")
+            return
+        if actions[picked] is update.install and stage.active:
+            stage.active.after = lambda: _run(update.install)  # npx needs the real terminal
+            stage.goodbye("")
             return
         _run(actions[picked])
         if actions[picked] is update.install:

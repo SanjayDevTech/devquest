@@ -8,7 +8,7 @@ from collections.abc import Callable
 from rich.live import Live
 from rich.text import Text
 
-from . import ui
+from . import stage, ui
 
 FRAME = 0.04
 # A whole level-up, medal and streak together stays under 2 seconds; without one, under 1.
@@ -30,7 +30,8 @@ class Keys:
     def __enter__(self) -> "Keys":
         self.skipped = False
         self.restore = None
-        if os.name != "nt" and sys.stdin.isatty():
+        self.presses = stage.active.presses if stage.active else None
+        if self.presses is None and os.name != "nt" and sys.stdin.isatty():
             import termios
             import tty
 
@@ -45,6 +46,9 @@ class Keys:
             self.restore()
 
     def pressed(self) -> bool:
+        if stage.active:
+            self.skipped = self.skipped or stage.active.presses != self.presses
+            return self.skipped
         if self.skipped or not sys.stdin.isatty():
             return self.skipped
         if os.name == "nt":
@@ -64,6 +68,14 @@ class Keys:
 
 def _play(keys: Keys, seconds: float, frame: Callable[[float], Text]) -> None:
     """Draw `frame(0..1)` for up to `seconds`, always ending on the last one."""
+    if stage.active:
+        with stage.active.animation():
+            start = time.monotonic()
+            while not keys.pressed() and (done := (time.monotonic() - start) / seconds) < 1:
+                stage.active.live(frame(done))
+                time.sleep(FRAME)
+        ui.console().print(frame(1))
+        return
     with Live(frame(0), console=ui.console(), refresh_per_second=30, transient=False) as live:
         start = time.monotonic()
         while not keys.pressed():

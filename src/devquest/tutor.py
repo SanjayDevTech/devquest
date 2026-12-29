@@ -11,7 +11,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
-from . import DevQuestError, paths
+from . import DevQuestError, paths, stage
 
 # Variables that would switch billing to an API, or tie the call to a parent session.
 STRIPPED = ("ANTHROPIC_", "CLAUDECODE", "CLAUDE_CODE_USE_", "CLAUDE_CODE_SESSION",
@@ -68,11 +68,12 @@ class Tutor:
         result: dict = {}
         with subprocess.Popen(command, cwd=self.folder, env=environment(), text=True,
                               encoding="utf-8", errors="replace", stdin=subprocess.PIPE,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              **(stage.own_group() if stage.active else {})) as process:
             process.stdin.write(message)
             process.stdin.close()
             other: list[str] = []
-            for line in process.stdout:
+            for line in stage.follow(process):
                 try:
                     event = json.loads(line)
                 except json.JSONDecodeError:
