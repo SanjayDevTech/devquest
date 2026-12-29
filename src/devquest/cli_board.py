@@ -156,7 +156,6 @@ def show_boards(wanted: str = "", period: str = "week", as_json: bool = False) -
         return
     for data in found:
         _rows(f"{board.clean(data['group']['name'])} - {PERIODS[period]}", data["rows"])
-    ui.say(f"\n{board.MOTTO}", style="dim")
 
 
 def show_global(period: str = "week", as_json: bool = False) -> None:
@@ -169,7 +168,6 @@ def show_global(period: str = "week", as_json: bool = False) -> None:
         ui.emit_json(data)
         return
     _rows(f"Global - {PERIODS[period]}", data["rows"])
-    ui.say(f"\n{board.MOTTO}", style="dim")
 
 
 def preview(as_json: bool = False) -> None:
@@ -180,7 +178,7 @@ def preview(as_json: bool = False) -> None:
     if as_json:
         ui.emit_json(body)
         return
-    ui.say(f"An upload to {board.server()} holds exactly this:")
+    ui.say("An upload holds exactly this:")
     ui.say(json.dumps(body, indent=2))
     if not user:
         ui.say("The ids are scrambled with your account number once you sign in.", style="dim")

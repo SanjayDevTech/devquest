@@ -1,6 +1,6 @@
 ## Leaderboards
 
-Optional boards for groups of friends, and one public board. Approved 2026-12-29. Cheating can't be prevented, because everything runs on the player's computer, so the server does the scoring, days are capped, boards are weekly, and every board says: **Please don't cheat. DevQuest is just for fun and learning.** No prizes; scores are self-reported.
+Optional boards for groups of friends, and one public board. Approved 2026-12-29. Cheating can't be prevented, because everything runs on the player's computer, so the server does the scoring, days are capped, boards are weekly, and players are told once when they turn it on, and on the public board page: **Please don't cheat. DevQuest is just for fun and learning.** It isn't repeated on every board. The CLI never shows the backend's address. No prizes; scores are self-reported.
 
 | Board | Who can see it | Who is on it | Periods |
 |---|---|---|---|

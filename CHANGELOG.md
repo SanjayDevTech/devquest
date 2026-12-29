@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 (2026-12-29)
+
+- Leaderboards no longer repeat the fair-play line under every board, and `quest board preview` no longer shows the server's address.
+
 ## 0.5.0 (2026-12-29)
 
 - Optional leaderboards: boards for groups of friends (`quest group`, `quest board`) and a public one for people who turn private off. Off until you sign in with GitHub.

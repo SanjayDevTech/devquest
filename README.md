@@ -231,7 +231,7 @@ quest board
 | `quest board delete` | Removes your account and its data. |
 | `quest group` | Lists groups. Also `leave`, and for owners `code [--reset]`, `remove NAME` and `delete`. |
 
-Also "Leaderboards" in the game menu and `/board` in the chat. Only dates, kinds and scrambled ids of attempts that earned XP are sent, never topics, notes, goals or your plan. See [privacy](https://devquest-claude.pages.dev/privacy.html). Scores are self-reported: please don't cheat, this is just for fun and learning.
+Also "Leaderboards" in the game menu and `/board` in the chat. Only dates, kinds and scrambled ids of attempts that earned XP are sent, never topics, notes, goals or your plan. See [privacy](https://devquest-claude.pages.dev/privacy.html). Scores are self-reported.
 
 ## Moving to another machine
 
