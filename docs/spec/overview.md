@@ -1,6 +1,6 @@
 # Build DevQuest
 
-DevQuest is a terminal learning game. It gives daily tasks, interviews the learner, repeats what they got wrong, and rewards real work. I'm the first user, but friends must be able to install it and use it with their own plan. Each person has their own local data.
+DevQuest is a terminal learning game. It gives daily tasks, interviews the learner, repeats what they got wrong, and rewards real work. Anyone must be able to install it and use it with their own plan. Each person has their own local data.
 
 ## How it works
 

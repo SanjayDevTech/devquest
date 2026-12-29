@@ -1,23 +1,22 @@
-# Status (2026-12-29)
+# Status
 
 ## Done
 
-All four phases are built and committed. Nothing is pushed.
-
-- The user asked for all phases to be built unattended, so there was no stop between phases.
-- Automated tests and ruff pass on Windows.
+All four phases are built, plus the optional LeetCode check, the MCP server question and the `npx` install. Automated tests and ruff pass on Windows.
 
 ## Not checked yet
 
 - Linux, including skipping an animation with a key.
 - A real `quest play` session with the skills, signed in.
+- `npx github:...` from the published repository, and asking Claude to follow `INSTALL.md`.
+- The LeetCode account check against a real account, and the MCP server inside Claude Code.
 - Uploading `dist/devquest.zip` to the Claude app.
 - Skipping an animation with a key in a real Windows terminal.
 - The LeetCode links in `interview-prep.toml` were written from memory, not opened.
 
-## Try it
+## Try it without touching real data
 
-In a throwaway data folder (PowerShell):
+In PowerShell, from the repository:
 
 ```powershell
 uv sync
@@ -31,8 +30,4 @@ uv run quest share --period week
 
 In cmd use `set DEVQUEST_HOME=%TEMP%\dq-try`, in Linux `export DEVQUEST_HOME=/tmp/dq-try`.
 
-For real use: `uv run install.py`, `quest init`, `quest play`.
-
-## Environment seen on Windows
-
-Python 3.12.10, uv 0.11.2, Claude Code 2.1.358. Global `core.autocrlf` is true, so `.gitattributes` is needed. Don't change global git settings.
+`.gitattributes` keeps line endings LF even where Git converts them by default. Don't change global git settings.

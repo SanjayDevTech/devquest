@@ -26,12 +26,12 @@ At the start of a phase, read every file in `docs/spec/`.
 ## Which file wins
 
 - `docs/spec/` is the spec. Edit it there when the spec changes.
-- `devquest-prompt.md` is the original, kept locally. Don't read it for work and don't commit it.
+- `devquest-prompt.md`, if present, is a private local file. Don't read it for work and don't commit it.
 - The approved decisions in `docs/design.md` and `docs/report-plan.md` add to the spec.
 
 ## Always
 
-- The user is the first user. Never put their background, plan, name or local paths in code, skills, templates or the repo. Don't create their plan.
+- Never put anyone's background, plan, name or local paths in code, skills, templates or the repo. Don't create a user's plan for them outside `/quest-setup`.
 - Windows (PowerShell and cmd) and Linux must work equally well.
 - LF line endings. Add `.gitattributes` (`* text=auto eol=lf`) before the first commit.
 - Commit after each working part. Never push.

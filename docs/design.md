@@ -58,7 +58,7 @@ devquest/
 3. Topics added by `/quest-learn` or `quest topic add` are stored in the database, not the plan file, so applying a new plan never archives them.
 4. The arena settings pre-allow only read commands, because `quest log` can run any test command.
 5. Spinner tips from the arena settings mix with Claude's built-in tips.
-6. `devquest-prompt.md` stays untracked and listed in `.gitignore`.
+6. Private local files stay untracked and listed in `.gitignore`.
 
 ## Claude Code settings format
 

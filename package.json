@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Installs DevQuest, a terminal learning game.",
   "private": true,
+  "license": "MIT",
   "bin": { "devquest-installer": "bin/install.js" },
   "files": [
     "bin",
