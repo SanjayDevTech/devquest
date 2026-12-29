@@ -340,3 +340,14 @@ def test_update_notice_looks_online_once_a_day(game, monkeypatch):
         assert update.available(conn, date(2026, 1, 2)) == ""
         db.set_meta(conn, "update_check", "off")
         assert update.available(conn, date(2026, 1, 3)) == "" and len(asked) == 2
+
+
+def test_connected_apps_are_read_only():
+    from devquest.connected import reads_only
+
+    assert reads_only("mcp__claude_ai_Notion__notion-search")
+    assert reads_only("mcp__claude_ai_Notion__notion-fetch")
+    assert reads_only("mcp__drive__get_file")
+    for tool in ("mcp__claude_ai_Notion__notion-update-page", "mcp__x__send_message",
+                 "mcp__x__delete_draft", "Bash", "Write"):
+        assert not reads_only(tool)

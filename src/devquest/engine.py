@@ -197,6 +197,20 @@ class Session:
                 self.commands = [c["name"] for c in found.get("commands", []) if c.get("name")]
                 return
 
+    def wait_for_connectors(self, seconds: float = 30) -> None:
+        """MCP servers and claude.ai connectors finish connecting after the session starts."""
+        deadline = time.monotonic() + seconds
+        time.sleep(2)
+        while time.monotonic() < deadline:
+            self._control(subtype="mcp_status")
+            event = self._next(timeout=30)
+            while event.get("type") != "control_response":
+                event = self._next(timeout=30)
+            servers = event.get("response", {}).get("response", {}).get("mcpServers", [])
+            if servers and all(s.get("status") != "pending" for s in servers):
+                return
+            time.sleep(1)
+
     def close(self) -> None:
         if self.process and self.process.poll() is None:
             try:

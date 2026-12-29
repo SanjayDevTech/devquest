@@ -1,5 +1,6 @@
 """Read what the player points at, so it can be handed to Claude, which has no tools."""
 
+import io
 import shutil
 import subprocess
 import urllib.error
@@ -42,6 +43,16 @@ def _clip(text: str) -> str:
     return text if len(text) <= LIMIT else text[:LIMIT] + "\n[cut: too long]"
 
 
+def _pdf(data, name: str) -> str:
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    try:
+        return _clip("\n".join(p.extract_text() or "" for p in PdfReader(data).pages))
+    except (PyPdfError, OSError, ValueError) as error:
+        raise DevQuestError(f"Couldn't read that PDF ({name}): {error}") from None
+
+
 def read(source: str) -> str:
     """The text of a web link, PDF or text file."""
     source = source.strip().strip('"')
@@ -49,23 +60,19 @@ def read(source: str) -> str:
         request = urllib.request.Request(source, headers={"User-Agent": "devquest"})
         try:
             with urllib.request.urlopen(request, timeout=20) as response:
-                page = response.read(2_000_000).decode("utf-8", "replace")
+                raw = response.read(10_000_000)
         except (urllib.error.URLError, OSError, ValueError) as error:
             raise DevQuestError(f"Couldn't open that link: {error}") from None
+        if raw.startswith(b"%PDF"):
+            return _pdf(io.BytesIO(raw), source)
         parser = _Text()
-        parser.feed(page)
+        parser.feed(raw.decode("utf-8", "replace"))
         return _clip("\n".join(parser.parts))
     file = Path(source).expanduser()
     if not file.is_file():
         raise DevQuestError(f"File not found: {file}")
     if file.suffix.lower() == ".pdf":
-        from pypdf import PdfReader
-        from pypdf.errors import PyPdfError
-
-        try:
-            return _clip("\n".join(p.extract_text() or "" for p in PdfReader(file).pages))
-        except (PyPdfError, OSError, ValueError) as error:
-            raise DevQuestError(f"Couldn't read that PDF: {error}") from None
+        return _pdf(file, file.name)
     try:
         return _clip(paths.read_text(file))
     except (OSError, UnicodeDecodeError):

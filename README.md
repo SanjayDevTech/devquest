@@ -94,6 +94,8 @@ Not in the chat: IDE integration, image pasting, rewinding, and Claude Code's se
 
 Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers building products on Claude Code's SDK to use API keys rather than route requests through people's plan logins. A shared app using `claude -p` may fall under that, and its billing could change.
 
+While making or changing a plan, `/attach` shares a file, PDF or link, and `/apps` reads from a connected app such as Notion. Pip asks before reading and can't change anything there.
+
 ## Updates
 
 The home screen tells you when a newer version is on GitHub. Run `quest update` to install it; your plan and progress stay. `quest update --check` only checks. DevQuest reads one public file from GitHub at most once a day and sends nothing about you; `quest update --auto off` or `DEVQUEST_NO_UPDATE_CHECK=1` stops it. Changes are listed in [CHANGELOG.md](CHANGELOG.md).

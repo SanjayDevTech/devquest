@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-29)
+
+- While planning, `/apps` (or mentioning Notion) reads from your connected apps, read only, after you agree.
+- Restored on DevQuest's screen: the home screen's comeback, level-gate, phase, weakest-topic and level 50 lines; check scores; a starting check after setup; PDF links; duels on any topic for up to 30 minutes; the rules for problem lists.
+
 ## 0.2.0 (2026-12-29)
 
 - `quest` is the only command you need: it sets up on first run.

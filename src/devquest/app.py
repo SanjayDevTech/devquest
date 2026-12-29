@@ -17,6 +17,7 @@ from . import (
     DevQuestError,
     attempts,
     checks,
+    connected,
     db,
     engine,
     home,
@@ -55,6 +56,7 @@ GAME_COMMANDS = Slash({
     "/hint": "a small hint",
     "/done": "end the interview",
     "/attach": "share a file or link while planning",
+    "/apps": "read from Notion or another connected app while planning",
     "/quit": "leave without saving",
 })
 
@@ -436,13 +438,24 @@ def duel() -> None:
         level = attempts.progress(conn).level
     design = [r for r in rows if not ((planned := plan.topic(r["id"])) and planned.problems)]
     design.sort(key=lambda r: attempts.strength(results.get(r["id"], [])))
-    if not design:
-        raise DevQuestError("There's no design topic yet. Add one: quest topic add")
     names = {f"{r['title']}  ({r['area']})": r for r in design[:8]}
-    picked = home.choose("Duel on which topic? (weakest first)", [*names, "Back"])
-    if picked not in names:
+    other = "Another topic"
+    picked = home.choose("Duel on which topic? (weakest first)", [*names, other, "Back"])
+    if picked == other:
+        wanted = read("topic")
+        topic_id = plans.slugify(wanted)
+        if not topic_id:
+            return
+        with db.session() as conn:
+            conn.execute(
+                "INSERT INTO topics (id, title, area, source, created_on) VALUES "
+                "(?, ?, 'HLD', 'user', ?) ON CONFLICT (id) DO UPDATE SET archived_on = NULL",
+                (topic_id, wanted, _now().date().isoformat()))
+            row = attempts.topic(conn, topic_id)
+    elif picked in names:
+        row = names[picked]
+    else:
         return
-    row = names[picked]
     title(f"DUEL: {row['title']}", "boss", "I'm the interviewer. No mercy, only fairness.",
           "magenta")
     ui.say("/done  end the interview", style="dim")
@@ -452,7 +465,8 @@ def duel() -> None:
                 "during the interview; a lesson beforehand is fine if asked.", plan.fun, "duel")
     opening = lesson(chat, row["title"], row["id"] in results, plan.goal)
     started = time.monotonic()
-    given, hints = chat.rounds(opening + "Open the interview.", answers=8)
+    given, hints = chat.rounds(opening + "Open the interview.", answers=20,
+                               limit_minutes=30)
     verdict = chat.data(
         f"My last answer: {given[-1]}\n\nThe interview is over. Score 0 to 5 (5 excellent), "
         "list what was missed in feedback, and give a 5-line summary.",
@@ -581,6 +595,8 @@ def check() -> None:
     with db.session() as conn:
         checks.save(conn, {"minutes": _minutes(started), "scores": scores, "answers": answers}, day)
         result = report.compare_checks(checks.done_checks(conn), checks.history(conn))
+    shown = "   ".join(f"{name} {score:g}/5" for name, score in scores.items())
+    ui.say(f"\nYour scores: {shown}", style="bold")
     ui.console().print(Panel(escape(scored["feedback"]), title="What to work on"))
     for line in report.check_lines(result):
         ui.say(line)
@@ -620,10 +636,15 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
     chat = Chat(f"{job}\nEach reply has two fields. say: what you tell or ask the player. plan: "
                 "empty while you still need something; otherwise the complete plan TOML, with say "
                 "giving a short readable summary and the reason for each main choice. Never invent "
-                "a problem list or a date. Keep existing topic and task ids.\n\n" + fmt,
+                "a problem list or a date. Keep existing topic and task ids. Fit daily tasks to their "
+                "time. Save only what the plan needs: no contact details, no copy of their "
+                "documents. For a problem list, use only what was shared, keep title, difficulty "
+                "and link, group into topics with area LeetCode, ask whether to replace or add, "
+                "and say how many you read, how many the list claims and what is missing. You "
+                "can't open apps yourself: text from them arrives attached.\n\n" + fmt,
                 fun, "plan")
-    ui.say("Type /attach followed by a file path or link to share a resume, notes or a problem "
-           "list.  /quit leaves.", style="dim")
+    ui.say("/attach FILE OR LINK shares a resume, notes or a problem list.  /apps reads from "
+           "Notion or another connected app.  /quit leaves.", style="dim")
     message, problems = opening, 0
     while True:
         reply = chat.data(message, PLAN_REPLY, "Pip is planning")
@@ -650,16 +671,30 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                     start = plans.apply(conn, change, moment.date(), moment, use_today)
                 mascot.perform("happy", f"Plan saved. It starts {start}.")
                 return
-        message = read()
-        while message.startswith("/attach"):
-            try:
+        message = _with_material(read())
+
+
+def _with_material(message: str) -> str:
+    """Add what the player shares from a file, a link or a connected app."""
+    while True:
+        try:
+            if message.startswith("/attach"):
                 found = sources.read(message.removeprefix("/attach"))
-                ui.say(f"Read {len(found)} characters.", style="green")
-                note = read("anything to add? (Enter to send)")
-                message = f"{note}\n<attached>\n{found}\n</attached>"
-            except DevQuestError as error:
-                ui.say(str(error), style="red")
-                message = read()
+            elif message.startswith("/apps") or "notion" in message.lower():
+                if not confirm("Read it from your connected apps? (read only)"):
+                    return message
+                found = connected.gather(message.removeprefix("/apps").strip()
+                                         or "My learning plan and resume pages.")
+                ui.say(found or "Nothing came back.", style="bright_black")
+            else:
+                return message
+        except DevQuestError as error:
+            ui.say(str(error), style="red")
+            message = read()
+            continue
+        note = read("anything to add? (Enter to send)")
+        request = "" if message.startswith("/") else message
+        return f"{request}\n{note}\n<attached>\n{found}\n</attached>"
 
 
 def setup() -> None:
@@ -687,7 +722,7 @@ def change_plan(wanted: str = "") -> None:
     with db.session() as conn:
         current = plans.latest(conn)["toml"]
     title("Change the plan", words="What should be different?")
-    wanted = wanted or read()
+    wanted = _with_material(wanted or read())
     _plan_chat(f"Change an existing plan. Today is {_now().date()}.\n\nCurrent plan:\n{current}",
                wanted, plan.fun)
 
@@ -716,7 +751,11 @@ def home_screen() -> bool:
         progress = attempts.progress(conn)
         streak = attempts.streak(conn, day)
         found = today.ensure(conn, plan, sha, day)
-        words = messages.pick(conn, "greeting")
+        active = [d for d, xp in progress.xp_by_day.items() if xp > 0]
+        away = bool(active) and (day - max(active)).days >= 2
+        words = messages.pick(conn, "comeback" if away else "greeting")
+        weakest = attempts.ranked_topics(conn, limit=3)
+        journey = attempts.journey(conn) if progress.level >= rules.MAX_LEVEL else None
     start = rules.total_xp_for_level(progress.level)
     end = progress.next_level_xp
     mascot.perform("idle", words, plan.fun)
@@ -726,9 +765,17 @@ def home_screen() -> bool:
     console.print(mascot.xp_bar(1 if end is None else (progress.xp - start) / (end - start)))
     ui.say(f"{progress.xp}" + (f" / {end} XP" if end else " XP")
            + f"    This week: {hud.week(progress.xp_by_day, day)}", style="dim")
+    if progress.waiting_gate:
+        ui.say(f"Pass a boss to reach level {progress.waiting_gate}. Your XP is saved.",
+               style="yellow")
     goal = ui.goal_line(plan, day)
     if goal:
         ui.say(goal)
+    if weakest:
+        ui.say("Weakest: " + ", ".join(f"{t['title']} {t['strength']:.0%}" for t in weakest))
+    if journey:
+        for line in home.ending_lines(journey):
+            ui.say(line)
     with db.session() as conn:
         newer = update.available(conn, day)
     if newer:
@@ -737,7 +784,8 @@ def home_screen() -> bool:
     limits = engine.Meter.load().limit_parts()
     if limits:
         ui.say("Claude usage: " + " | ".join(limits), style="bright_black")
-    ui.say("\nTODAY'S QUESTS", style="bold")
+    phase = plan.phase_on(day)
+    ui.say("\nTODAY'S QUESTS" + (f" - {phase.name}" if phase else ""), style="bold")
     for number, quest in enumerate(found, 1):
         ui.say(ui.quest_line(number, quest), style="green" if quest["done"] else None)
     return True
@@ -791,6 +839,8 @@ def play() -> None:
         _run(setup)
         if not home_screen():
             return
+        if confirm("Take a starting progress check now? (15-30 min, can wait)"):
+            _run(check)
     while True:
         actions = _menu()
         ui.say()
