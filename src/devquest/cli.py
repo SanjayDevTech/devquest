@@ -20,6 +20,7 @@ from . import (
     checks,
     cli_progress,
     db,
+    doctor,
     home,
     hud,
     leetcode,
@@ -210,7 +211,7 @@ def play(classic: Annotated[bool, typer.Option(
                "Claude plan.", style="yellow")
         if not typer.confirm("Continue anyway?", default=False):
             raise typer.Exit(1)
-    skills = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skills"
+    skills = doctor.skills_folder()
     skill = "quest-menu" if has_plan else "quest-setup"
     if not (skills / skill / "SKILL.md").exists():
         ui.say(f"The /{skill} skill isn't installed. In the DevQuest folder, run: "
@@ -383,6 +384,19 @@ def update_cmd(check: Annotated[bool, typer.Option(
             ui.say(f"You're up to date ({update.current()}).")
         return
     update.install()
+
+
+@app.command("doctor")
+def doctor_cmd(as_json: Json = False) -> None:
+    """Check that everything DevQuest needs is in place."""
+    found = doctor.run()
+    if as_json:
+        ui.emit_json({"ok": doctor.passed(found), "checks": [asdict(c) for c in found]})
+    else:
+        for line in doctor.lines(found):
+            ui.say(line)
+    if not doctor.passed(found):
+        raise typer.Exit(1)
 
 
 @app.command("chat", hidden=True)

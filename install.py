@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import build_skills
@@ -30,7 +31,13 @@ def install_cli() -> None:
         sys.exit("Couldn't install the quest command. If quest is running, close it and retry.")
 
 
+def version() -> str:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    return project["version"]
+
+
 def install_skills() -> None:
+    made = f"Created by DevQuest's install.py.\nversion {version()}\n"
     for name in build_skills.names():
         folder = skills_folder() / name
         if folder.exists() and not (folder / MARKER).is_file():
@@ -38,7 +45,7 @@ def install_skills() -> None:
                   "and DevQuest didn't create it. Rename or remove it, then run this again.")
             continue
         folder.mkdir(parents=True, exist_ok=True)
-        files = build_skills.build(name) | {MARKER: "Created by DevQuest's install.py.\n"}
+        files = build_skills.build(name) | {MARKER: made}
         for filename, text in files.items():
             (folder / filename).write_text(text, encoding="utf-8", newline="\n")
         print(f"Installed skill /{name}")

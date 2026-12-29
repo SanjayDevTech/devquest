@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -489,3 +490,24 @@ def test_undo_takes_back_xp_level_quest_and_proof(game, tmp_path):
     with db.session() as conn:
         attempts.undo(conn, first.id)
     assert game.quests()[1]["done"]  # the other concept ticks the quest instead
+
+
+def test_doctor_knows_the_installed_skills(game, tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root))
+    import build_skills
+    import install
+    from devquest import doctor, tutor, update
+
+    assert list(doctor.SKILLS) == build_skills.names()
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    monkeypatch.setattr(update, "current", lambda: project["version"])
+    monkeypatch.setattr(update, "fetch", lambda: "")
+    monkeypatch.setattr(tutor, "signed_in", lambda: True)
+    monkeypatch.setattr(shutil, "which", lambda name: name)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    found = {c.name: c for c in doctor.run()}
+    assert doctor.passed(list(found.values()))
+    assert "missing" in found["Skills for Claude Code"].detail
+    install.install_skills()
+    assert {c.name: c for c in doctor.run()}["Skills for Claude Code"].ok

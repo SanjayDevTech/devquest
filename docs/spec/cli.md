@@ -15,6 +15,7 @@ Read commands also support `--json`, for the skills to use.
 | `quest today` | Shows today's tasks from the plan. By default: 1 LeetCode problem, 1 concept and 1 build task. Stays the same all day. Prefers weak topics. |
 | `quest log` | Saves an attempt: topic, type, result (pass, partial, miss), hints used, minutes, notes and proof. |
 | `quest due` | Lists the reviews due today. |
+| `quest doctor` | Checks Python, Claude Code and its sign-in, git, uv, npx, the skills, the arena settings, the database, the plan and the version, and says how to fix each. Changes nothing and sends nothing to Claude. Exits 1 when something the game needs is missing. |
 | `quest stats` | Shows streak, XP, level, weakest topics and days until the goal date, if there is one. |
 | `quest progress` | Compares my progress checks over time. |
 | `quest report` | Shows the progress report, described under Progress check (phase 2). |

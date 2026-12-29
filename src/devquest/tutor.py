@@ -22,6 +22,20 @@ def environment() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if not k.upper().startswith(STRIPPED)}
 
 
+def signed_in() -> bool | None:
+    """Whether Claude Code has a signed-in account; None when it can't say. Sends no message."""
+    claude = shutil.which("claude")
+    if not claude:
+        return False
+    try:
+        done = subprocess.run([claude, "auth", "status", "--json"], env=environment(),
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              stdin=subprocess.DEVNULL, timeout=30, check=False)
+        return bool(json.loads(done.stdout)["loggedIn"])  # the account details are not kept
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        return None
+
+
 class Tutor:
     """One conversation. Each turn resumes the same Claude Code session."""
 
