@@ -691,6 +691,13 @@ def change_plan(wanted: str = "") -> None:
                wanted, plan.fun)
 
 
+def plan_command(wanted: str = "") -> None:
+    """Change the plan, or make the first one. For `quest plan` and chat's /quest-plan."""
+    with db.session() as conn:
+        planned = plans.latest(conn) is not None
+    _run((lambda: change_plan(wanted)) if planned else setup)
+
+
 # --- Home --------------------------------------------------------------------
 
 

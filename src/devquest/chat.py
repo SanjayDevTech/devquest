@@ -25,6 +25,7 @@ COMMANDS = {
     "/mcp": "connected MCP servers",
     "/tools": "tools Claude has",
     "/game": "open the DevQuest game",
+    "/quest-plan": "change your learning plan",
     "/exit": "leave",
 }
 MODES = {"ask": "default", "edits": "acceptEdits", "plan": "plan"}
@@ -299,6 +300,10 @@ def run(light: bool = False) -> None:
                         ui.say(f"  {server.get('name')}: {server.get('status')}")
                     if not screen.mcp:
                         ui.say("No MCP servers yet, or send a message first.")
+                elif word == "/quest-plan":
+                    from . import app
+
+                    app.plan_command(rest)
                 elif word == "/game":
                     from . import app
 

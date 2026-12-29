@@ -101,7 +101,8 @@ You only need `quest`. The rest are shortcuts, or are used by DevQuest and its s
 | Command | What it does |
 |---|---|
 | `quest` | **The game. The only one you need.** |
-| `quest init [--template NAME]` | Creates the data folder and database. |
+| `quest plan` | Changes your plan in a conversation. In chat, type `/quest-plan`. |
+| `quest init [--template NAME]` | Setup, which `quest` runs for you. Use it to start from a template without Claude. |
 | `quest play --classic` | Plays inside Claude Code instead. It asks you to trust DevQuest's folder the first time. |
 | `quest chat [--light]` | Opens the chat directly. |
 | `quest hud` | The dashboard Claude Code shows when a session starts. |

@@ -34,7 +34,7 @@ from . import plan as plans
 
 app = typer.Typer(add_completion=False, pretty_exceptions_enable=False,
                   help="DevQuest: a terminal learning game. Just run: quest")
-plan_app = typer.Typer(help="Show or change the plan.", no_args_is_help=True)
+plan_app = typer.Typer(help="Change your plan by talking. Also: show, path, apply.")
 topic_app = typer.Typer(help="Add or list topics.", no_args_is_help=True)
 app.add_typer(plan_app, name="plan")
 app.add_typer(topic_app, name="topic")
@@ -74,7 +74,7 @@ def main_screen(context: typer.Context) -> None:
         home.dashboard(conn, now().date())
 
 
-@app.command()
+@app.command(hidden=True)
 def init(template: Annotated[str | None, typer.Option(
         help="Start from a template without Claude: interview-prep or blank.")] = None) -> None:
     """Create the data folder and database."""
@@ -211,6 +211,22 @@ def play(classic: Annotated[bool, typer.Option(
     with db.session() as conn:
         ui.say(f"{messages.pick(conn, 'loading')}...")
     subprocess.run([claude, f"/{skill}"], cwd=folder, check=False)
+
+
+@plan_app.callback(invoke_without_command=True)
+def plan_talk(context: typer.Context) -> None:
+    """Change your plan by talking. Also: show, path, apply."""
+    if context.invoked_subcommand:
+        return
+    if not home.interactive():
+        print(context.get_help())
+        return
+    if not paths.database().exists():
+        init(None)  # nothing to change yet: set up first
+        return
+    from . import app as game
+
+    game.plan_command()
 
 
 @plan_app.command("path")
