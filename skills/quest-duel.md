@@ -8,7 +8,7 @@ argument-hint: "[topic]"
 
 1. Run `quest topic list --json` and `quest stats --json`.
 2. Topic: use `$ARGUMENTS` if given. Otherwise offer the weakest HLD, LLD, backend or AI agent topic (or a similar design area in their plan) and let them change it. If their topic isn't listed, add it: `quest topic add "TITLE" --area AREA`.
-3. Act as the interviewer. Match difficulty to their level and goal.
+3. Offer a short lesson on the topic first, in small parts, or to start straight away. Then act as the interviewer. Match difficulty to their level and goal.
 
 ## The interview
 

@@ -13,7 +13,7 @@ description: DevQuest daily quests. Use only for DevQuest, when the user runs /q
 ## Running each type
 
 - **leetcode:** Show the title, difficulty and link only; don't paste the problem. Let them solve it. Then ask for proof: a solution file, a commit (hash and repo folder) or a test command (and folder).
-- **concept:** Ask them to explain the topic in their own words, then one or two follow-up questions. Correct mistakes after they answer. Write a short summary of what they said and missed.
+- **concept:** Offer to teach the topic first, in small parts (first choice for a topic with no history), or to go straight to questions. Then interview: ask them to apply it, with one or two follow-up questions. Don't repeat the lesson's words as the question. Correct mistakes after they answer. Write a short summary of what they said and missed.
 - **build:** Agree one small, concrete thing to build on the topic, sized to their time. They write the code. Then ask for proof.
 - **Other task types:** follow the task title. `proof` says what is needed: `summary`, `commit`, `test`, `file` or `code` (any of the last three).
 

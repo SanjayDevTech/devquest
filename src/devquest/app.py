@@ -221,15 +221,48 @@ def _score(value: object) -> float:
 # --- Activities --------------------------------------------------------------
 
 
+def lesson(chat: Chat, subject: str, seen: bool) -> str:
+    """Teach the topic before the interview, unless the player wants to go straight in.
+
+    Returns what to tell Claude when the interview opens.
+    """
+    teach, test = "Teach me first, then interview me", "I know it, interview me now"
+    picked = home.choose("How do you want to start?", [test, teach] if seen else [teach, test])
+    if picked is None:
+        raise Leave
+    if picked == test:
+        return ""
+    chat.say(f"Teach me {subject} before interviewing me. Give a first short part: what it is, "
+             "why it matters and one concrete example, in under 12 lines. No quiz yet. End by "
+             "asking if that's clear.")
+    while True:
+        reply = read("you (Enter for more, ask anything, or type ready)")
+        if reply.lower() == "ready":
+            break
+        chat.say(reply or "Next short part: how it works, the trade-offs and the usual mistakes, "
+                          "in under 12 lines. No quiz. Say when we've covered the essentials.")
+    ui.console().clear()  # the lesson goes off screen, so the answers come from memory
+    title(f"INTERVIEW: {subject}", "boss", "Lesson closed. Now show me.", "magenta")
+    return ("The lesson is over. Now interview me on it: ask me to apply it to a new situation, "
+            "not to repeat your words. ")
+
+
+def _seen(topic_id: str) -> bool:
+    with db.session() as conn:
+        return topic_id in attempts.topic_results(conn)
+
+
 def concept(plan, sha, quest: dict) -> None:
     subject = quest["topic_title"] or quest["title"]
-    title(f"{quest['title']}: {subject}  [{quest['xp']} XP]", words="Explain it to me.")
+    title(f"{quest['title']}: {subject}  [{quest['xp']} XP]", words="Learn it, then show me.")
     chat = Chat(f"Run one quest. Task: {quest['title']}. Topic: {subject} "
                 f"(area {quest['area'] or 'any'}). The player's goal: {plan.goal or 'not stated'}. "
-                "Ask them to explain it in their own words, then push on the weakest part.",
+                "In the interview, have them explain and apply it, then push on the weakest part. "
+                "If asked to teach first, teach clearly in small parts.",
                 plan.fun, "concept")
+    opening = lesson(chat, subject, _seen(quest["topic"]))
     started = time.monotonic()
-    given, hints = chat.rounds("Start the quest: ask your first question.", answers=2)
+    given, hints = chat.rounds(opening + "Ask your first question.", answers=2)
     verdict = chat.data(f"My last answer: {given[-1]}\n\nNow give the verdict.", VERDICT)
     show_verdict(verdict)
     save(plan, sha, attempts.Entry(quest["type"], verdict["result"], topic=quest["topic"],
@@ -374,9 +407,10 @@ def duel() -> None:
     chat = Chat(f"You are interviewing on {row['title']} ({row['area']}). Player level {level} "
                 f"of 50, goal: {plan.goal or 'not stated'}. Start with requirements, then design, "
                 "then push on failures, scale and trade-offs. Challenge vague answers. Don't teach "
-                "during the interview.", plan.fun, "duel")
+                "during the interview; a lesson beforehand is fine if asked.", plan.fun, "duel")
+    opening = lesson(chat, row["title"], row["id"] in results)
     started = time.monotonic()
-    given, hints = chat.rounds("Open the interview.", answers=8)
+    given, hints = chat.rounds(opening + "Open the interview.", answers=8)
     verdict = chat.data(
         f"My last answer: {given[-1]}\n\nThe interview is over. Score 0 to 5 (5 excellent), "
         "list what was missed in feedback, and give a 5-line summary.",
