@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevQuest - a learning game in your terminal</title>
+<meta name="description" content="Daily quests, mock interviews and reviews in your terminal, taught by your own Claude Code.">
+<meta property="og:title" content="DevQuest - learn by playing, in your terminal">
+<meta property="og:description" content="Daily quests, mock interviews and reviews, taught by your own Claude Code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2356c4ba'/%3E%3Crect x='3' y='3' width='10' height='9' fill='%23fff4dc'/%3E%3Crect x='5' y='5' width='2' height='3' fill='%23202246'/%3E%3Crect x='9' y='5' width='2' height='3' fill='%23202246'/%3E%3Crect x='5' y='10' width='6' height='1' fill='%23202246'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Poppins;src:url(fonts/Poppins-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Poppins;src:url(fonts/Poppins-Bold.ttf);font-weight:700;font-display:swap}
+:root{--bg:#14173a;--panel:#1f2450;--line:#353b74;--cream:#fff4dc;--soft:#c3c6e8;--gold:#ffc857;--coral:#f47a68;--teal:#56c4ba;--ink:#202246}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--soft);font:400 16px/1.65 Poppins,system-ui,sans-serif}
+a{color:var(--teal)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0;gap:16px}
+.brand{color:var(--gold);font-weight:700;letter-spacing:.28em}
+nav a{color:var(--soft);text-decoration:none;margin-left:20px;font-size:14px}
+header{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:44px 0 70px}
+h1{color:var(--cream);font-size:clamp(34px,5.4vw,58px);line-height:1.1;margin-bottom:18px}
+h1 em{color:var(--gold);font-style:normal}
+h2{color:var(--cream);font-size:30px;line-height:1.25;margin-bottom:8px}
+h3{color:var(--cream);font-size:18px;margin-bottom:6px}
+.lead{font-size:18px;max-width:34em}
+.cmd{display:flex;align-items:center;gap:10px;background:#0c0e27;border:1px solid var(--line);border-radius:12px;padding:12px 12px 12px 16px;margin:14px 0}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap;color:var(--cream);font:14px ui-monospace,Consolas,monospace}
+button{font:700 13px Poppins,sans-serif;background:var(--gold);color:var(--ink);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+.note{font-size:13px}
+.pip{width:min(300px,70vw);justify-self:center;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.pip{animation:none}html{scroll-behavior:auto}}
+section{padding:54px 0;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card b{display:inline-block;color:var(--gold);font-size:13px;letter-spacing:.1em;margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center;margin-top:24px}
+.two>*{min-width:0}
+.two img{width:100%;height:auto;border-radius:18px;display:block}
+pre{background:#0c0e27;border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto;color:var(--cream);font:13px/1.55 ui-monospace,Consolas,monospace}
+pre i{color:var(--teal);font-style:normal} pre u{color:var(--gold);text-decoration:none}
+ol.steps{list-style:none;padding:0;counter-reset:s;margin-top:24px}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 22px 54px;min-width:0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--coral);color:var(--ink);font-weight:700;display:grid;place-items:center}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:12px}
+summary{color:var(--cream);cursor:pointer;font-weight:700}
+details p{margin-top:8px}
+footer{border-top:1px solid var(--line);padding:30px 0 46px;font-size:13px}
+@media (max-width:760px){header,.two{grid-template-columns:1fr}header{padding-top:18px}nav a{margin-left:12px}nav a.hide{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <span class="brand">DEVQUEST</span>
+  <span><a class="hide" href="#how">How it works</a><a href="#install">Install</a><a href="https://github.com/SanjayDevTech/devquest">GitHub</a></span>
+</nav>
+
+<header>
+  <div>
+    <h1>Learn something <em>every day</em>. In your terminal.</h1>
+    <p class="lead">DevQuest gives you daily quests, interviews you, brings back what you got wrong and rewards real work. Pip is your guide. Your own Claude Code does the teaching.</p>
+    <div class="cmd"><code>npx --yes github:SanjayDevTech/devquest</code><button data-copy>Copy</button></div>
+    <p class="note">Needs Node.js 18+, uv and a signed-in Claude Code. <a href="#install">Full steps</a></p>
+  </div>
+  <svg class="pip" viewBox="0 0 14 14" shape-rendering="crispEdges" role="img" aria-label="Pip, the DevQuest robot">
+    <path fill="#f47a68" d="M6 0h2v1H6z"/>
+    <path fill="#56c4ba" d="M6 1h2v1H6zM2 2h10v8H2zM0 10h2v1H0zM12 10h2v1h-2zM4 10h6v1H4zM0 11h14v1H0zM4 12h6v1H4zM3 13h3v1H3zM8 13h3v1H8z"/>
+    <path fill="#fff4dc" d="M3 3h8v6H3z"/>
+    <path fill="#202246" d="M4 4h1v2H4zM9 4h1v2H9zM4 7h1v1H4zM9 7h1v1H9zM5 8h4v1H5z"/>
+  </svg>
+</header>
+
+<section id="how">
+  <h2>A game that makes you do the work</h2>
+  <p>You answer first. Hints only when you ask. XP only for work that can be checked.</p>
+  <div class="grid">
+    <div class="card"><b>QUESTS</b><h3>Three things a day</h3><p>A coding problem, a concept and something to build, picked from your weakest topics.</p></div>
+    <div class="card"><b>LEARN</b><h3>Study, then get asked</h3><p>A topic checklist with blogs and videos searched for on the spot, or a short lesson. Then an interview.</p></div>
+    <div class="card"><b>DUELS AND BOSSES</b><h3>Mock interviews</h3><p>An interviewer that pushes on weak answers, and a timed boss battle with no hints.</p></div>
+    <div class="card"><b>MEMORY</b><h3>Mistakes come back</h3><p>Spaced reviews return what you missed until you can recall it.</p></div>
+    <div class="card"><b>PROGRESS</b><h3>Levels, streaks, honest reports</h3><p>50 levels, medals, and progress checks that say plainly when you aren't improving.</p></div>
+    <div class="card"><b>ASK PIP</b><h3>Help with real work</h3><p>Chat that can read files, run commands and search the web, and asks you first when it needs permission.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>What it looks like</h2>
+  <div class="two">
+<pre aria-label="Example DevQuest home screen">     <u>█</u>
+ <i>▄▄▄▄█▄▄▄▄</i>   Ready when you are.
+ <i>█</i> O   O <i>█</i>
+ <i>█</i> \___/ <i>█</i>
+ <i>▀▀█▀▀▀█▀▀</i>
+
+LEVEL 7  SILVER    STREAK 12 days
+<u>████████████████░░░░░░</u>  72%
+
+TODAY'S QUESTS
+ <i>✔</i> 1. LeetCode: Two Sum   [30 XP]
+ <i>✔</i> 2. Concept: Caching    [20 XP]
+ ○ 3. Build: Indexes      [40 XP]
+
+What next?
+ » Today's quests (1 left)
+   Reviews (2 due)
+   Duel: mock interview</pre>
+    <div>
+      <img src="card.png" width="1080" height="1080" alt="Example share card: Quest complete, 3 of 3 quests, 12 day streak">
+      <p class="note">Example share card. Made on your machine; posting it is up to you.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <h2>Install in three steps</h2>
+  <ol class="steps">
+    <li>
+      <h3>Get the tools</h3>
+      <p>You need <a href="https://nodejs.org/">Node.js 18+</a>, <a href="https://docs.astral.sh/uv/">uv</a>, git and <a href="https://code.claude.com/docs/en/setup">Claude Code</a> signed in with your own Claude plan.</p>
+      <p>uv on Windows:</p>
+      <div class="cmd"><code>winget install --id astral-sh.uv -e</code><button data-copy>Copy</button></div>
+      <p>uv on Linux:</p>
+      <div class="cmd"><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code><button data-copy>Copy</button></div>
+    </li>
+    <li>
+      <h3>Install DevQuest</h3>
+      <p>Open a new terminal and run:</p>
+      <div class="cmd"><code>npx --yes github:SanjayDevTech/devquest</code><button data-copy>Copy</button></div>
+      <p class="note">PowerShell says running scripts is disabled? Use <code>npx.cmd</code> in place of <code>npx</code>. Or ask Claude Code: "Install DevQuest from https://github.com/SanjayDevTech/devquest by following its INSTALL.md".</p>
+    </li>
+    <li>
+      <h3>Play</h3>
+      <div class="cmd"><code>quest</code><button data-copy>Copy</button></div>
+      <p>The first run helps you make a plan. Say your goal, or pick a template. Later, <code>quest update</code> gets new versions and <code>quest plan</code> changes your plan.</p>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>Good to know</h2>
+  <details><summary>Does it cost extra?</summary><p>No API key or API credits. It uses your Claude plan's limits, and every reply shows how much of them you have used.</p><p>DevQuest drives your Claude Code with <code>claude -p</code>. Anthropic's <a href="https://code.claude.com/docs/en/legal-and-compliance">rules</a> tell developers building products on Claude Code's SDK to use API keys, so this could be restricted or billed differently later. <code>quest play --classic</code> plays inside Claude Code itself.</p></details>
+  <details><summary>Where does my data go?</summary><p>Your plan and progress are files on your computer. What you type, and any file you ask Pip to read, goes to Claude through your own account. DevQuest has no accounts or servers. It reads its version number from GitHub once a day; <code>quest update --auto off</code> stops that.</p></details>
+  <details><summary>Is it only for coding?</summary><p>No. Coding interview prep is one template. Describe any learning goal and Pip builds a plan for it.</p></details>
+  <details><summary>What about LeetCode?</summary><p>Checking your account is optional and off unless you agree. LeetCode's terms forbid automated access, so your account could be restricted or banned.</p></details>
+</section>
+
+<footer>DevQuest is free and open source under the MIT licence. Not made or endorsed by Anthropic or LeetCode. Font: Poppins (<a href="fonts/OFL.txt">OFL</a>).</footer>
+</div>
+<script>
+document.querySelectorAll("[data-copy]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    var text = button.previousElementSibling.textContent;
+    navigator.clipboard.writeText(text).then(function () {
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>

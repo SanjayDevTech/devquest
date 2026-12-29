@@ -19,6 +19,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 from . import attempts, paths
 
+# Where people get DevQuest, added to every caption.
+HOMEPAGE = "https://github.com/SanjayDevTech/devquest"
 PERIODS = {"day": 1, "week": 7, "month": 30}
 TITLES = {"day": "Today", "week": "My week", "month": "My month"}
 SIZE = 1080
@@ -76,7 +78,9 @@ def caption(card: Card) -> str:
     tasks = "task" if card.tasks == 1 else "tasks"
     text = (f"{who} {when} on DevQuest: {card.xp} XP, {card.tasks} {tasks} completed, "
             f"{card.streak}-day streak. Level {card.level} ({card.medal}).")
-    return f"{text}\nLearned: {card.learned}" if card.learned else text
+    if card.learned:
+        text += f"\nLearned: {card.learned}"
+    return f"{text}\nPlay it yourself, free and open source: {HOMEPAGE}"
 
 
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:

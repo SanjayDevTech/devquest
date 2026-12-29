@@ -3,6 +3,7 @@
 ## 0.2.1 (2026-12-29)
 
 - A new illustrated share card with Pip, offered at about 70% and 100% of today's quests.
+- Share captions say where to get DevQuest, and there is a landing page in `site/`.
 - While planning, `/apps` (or mentioning Notion) reads from your connected apps, read only, after you agree.
 - Restored on DevQuest's screen: the home screen's comeback, level-gate, phase, weakest-topic and level 50 lines; check scores; a starting check after setup; PDF links; duels on any topic for up to 30 minutes; the rules for problem lists.
 
