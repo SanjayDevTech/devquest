@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
-from . import DevQuestError, attempts, checks, db, paths, proof, rules, scheduling
+from . import DevQuestError, attempts, checks, db, notes, paths, proof, rules, scheduling
 from . import plan as plans
 
 FORMAT = "devquest-export"
@@ -52,6 +52,7 @@ def export_data(conn: sqlite3.Connection, now: datetime) -> dict:
                   "WHERE check_id = ? ORDER BY n", check["id"])
     progress = attempts.progress(conn)
     return {
+        "notes": notes.everything(),
         "format": FORMAT,
         "version": VERSION,
         "exported_at": now.isoformat(timespec="seconds"),
@@ -182,6 +183,8 @@ def import_data(conn: sqlite3.Connection, data: dict, today: date) -> int:
                                    "attempt_id")])
         for saved in data.get("checks", []):
             _add_check(conn, saved)
+        for topic_id, text in data.get("notes", {}).items():
+            notes.merge(topic_id, text)
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise DevQuestError(f"The file is damaged or incomplete ({error}).") from None
 

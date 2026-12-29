@@ -245,6 +245,7 @@ def run(light: bool = False) -> None:
             made.start()
         return made
 
+    ui.console().clear()  # Pip at the top, as on every screen
     session = connect()
     listed = dict(COMMANDS)
     for name in session.commands:  # Claude Code's own commands and your skills

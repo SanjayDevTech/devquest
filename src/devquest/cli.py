@@ -25,6 +25,7 @@ from . import (
     hud,
     leetcode,
     messages,
+    notes,
     paths,
     rules,
     today,
@@ -459,6 +460,50 @@ def stats(as_json: Json = False) -> None:
     if journey:
         for line in home.ending_lines(journey):
             ui.say(line)
+
+
+@app.command()
+def note(
+    topic: Annotated[str, typer.Argument(help="Topic id or title; a new name adds a topic.")] = "",
+    text: Annotated[str, typer.Argument(help="The note; leave out to read them.")] = "",
+    notes_file: Annotated[Path | None, typer.Option(help="UTF-8 file with the note.")] = None,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Keep your own notes on a topic. No XP, and Claude isn't involved."""
+    if notes_file:
+        try:
+            text = paths.read_text(notes_file)
+        except (OSError, UnicodeDecodeError):
+            raise DevQuestError(f"Can't read the notes file as UTF-8: {notes_file}") from None
+    day = now().date()
+    with db.session() as conn:
+        need_plan(conn, day)
+        if not topic:
+            titles = {r["id"]: r["title"] for r in attempts.topics(conn, include_archived=True)}
+            found = [{"topic": t, "title": titles.get(t, t), "notes": n}
+                     for t, n in notes.counts().items()]
+        elif text:
+            row = notes.topic_for(conn, topic, day)
+        else:
+            row = notes.find(conn, topic)
+    if not topic:
+        if as_json:
+            ui.emit_json(found)
+        else:
+            for item in found:
+                ui.say(f"{item['title']}  ({ui.plural(item['notes'], 'note')})")
+            if not found:
+                ui.say('No notes yet. Add one: quest note "TOPIC" "what you learned"')
+        return
+    if text:
+        notes.add(row["id"], row["title"], text, day)
+    saved = notes.read(row["id"]) if row else ""
+    if as_json:
+        ui.emit_json({"topic": row["id"] if row else None, "notes": saved})
+    elif text:
+        ui.say(f"Saved a note on {row['title']}.")
+    else:
+        ui.say(saved or f"No notes on '{topic}' yet.")
 
 
 @app.command()

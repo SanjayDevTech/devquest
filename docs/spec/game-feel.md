@@ -3,6 +3,7 @@
 It should feel alive and a little playful, like Claude Code, but never slow me down.
 
 **In the CLI**
+- Pip is at the top of every screen: each activity starts on a cleared screen with Pip as its header. Pip's loading and verdict reactions stay where they happen.
 - The home screen menu uses arrow keys and Enter, and also accepts number keys. Esc or Ctrl+C always exits cleanly.
 - Finishing a task fills the XP bar. Level-ups, new medals and 7, 30 and 100-day streaks each get their own short celebration.
 - Keep animations under 1 second (level-ups under 2), and let any key skip them. Never add fake waiting time.

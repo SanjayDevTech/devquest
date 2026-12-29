@@ -20,6 +20,7 @@ MOODS = {
     "sad": [(";   ;", " ___ "), ("-   -", " ___ ")],
     "boss": [(">   <", "vvvvv"), ("o   o", "vvvvv")],
 }
+allowed = True  # set from the plan's `fun`
 BODY = "bold bright_cyan"
 SCREEN = "bold black on bright_white"  # a lit screen, so the face stands out
 
@@ -70,7 +71,7 @@ def pose(mood: str, step: int) -> dict:
 def perform(mood: str, words: str, fun: bool = True, seconds: float = 0.9) -> None:
     """Pip moves while the words type out, then stands still. Any key skips."""
     console = ui.console()
-    if not animate.enabled(fun):
+    if not animate.enabled(fun and allowed):
         console.print(with_speech(mood, words))
         return
 

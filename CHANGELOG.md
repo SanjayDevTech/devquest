@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-29)
+
+- Your own notes on a topic: `quest note`, and "My notes" in the menu, for a quest's topic, another one or a new one.
+- Pip is at the top of every screen.
+- macOS support, not tested: share cards open in the viewer, and the setup steps are in the README.
+- Pip keeps still on every screen when the plan says `fun = false`.
+
 ## 0.3.0 (2026-12-29)
 
 - `quest undo`, and "Undo last entry" in the menu: remove an entry saved by mistake, with its proof and XP.

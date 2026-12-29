@@ -28,6 +28,7 @@ from . import (
     hud,
     mascot,
     messages,
+    notes,
     paths,
     report,
     rules,
@@ -97,6 +98,7 @@ def _load(conn):
     loaded = plans.load_active(conn, _now().date())
     if loaded is None:
         raise DevQuestError("No plan yet. Run: quest")
+    mascot.allowed = loaded[0].fun  # every Pip stays still when the plan says so
     return loaded
 
 
@@ -232,12 +234,17 @@ class Chat:
 # --- Screen ------------------------------------------------------------------
 
 
+def header(words: str, mood: str = "idle") -> None:
+    """A fresh screen with Pip at the top, the same place every time."""
+    ui.console().clear()
+    mascot.perform(mood, words)
+
+
 def title(text: str, mood: str = "idle", words: str = "", style: str = "cyan") -> None:
+    header(words or text, mood)
     console = ui.console()
     console.print()
     console.rule(f"[bold]{escape(text)}[/]", style=style)
-    if words:
-        mascot.perform(mood, words)
     ui.say("/hint  a hint    /quit  leave without saving", style="dim")
 
 
@@ -451,7 +458,7 @@ def share_card() -> None:
         ui.say("Finish a task first, then there's something to show.")
         return
     files = share.save_all(card)
-    mascot.perform("happy", "Your card is ready!")
+    header("Your card is ready!", "happy")
     ui.say(share.caption(card))
     ui.say(f"Saved square, story and wide pictures in {files[0].parent}", style="bright_black")
     ui.say("Nothing is posted. Share it yourself if you like.", style="dim")
@@ -498,13 +505,17 @@ def quests() -> None:
             found = today.ensure(conn, plan, sha, _now().date())
         if all(q["done"] for q in found):
             break
+        if not started:
+            header("Pick your move.")
         quest = pick_quest(found, started)
         if quest is None:
             return
         started = True
         (code if quest["proof"] in rules.CODE_PROOFS else concept)(plan, sha, quest)
         offer_card(*_count())
-    mascot.perform("happy", "All of today's quests are done!")
+    # After a quest, stay on the screen so the verdict can still be read.
+    (mascot.perform if started else lambda mood, words: header(words, mood))(
+        "happy", "All of today's quests are done!")
 
 
 def reviews() -> None:
@@ -512,7 +523,7 @@ def reviews() -> None:
     with db.session() as conn:
         due = attempts.due(conn, plan, _now().date())
     if not due:
-        mascot.perform("happy", "Nothing due. Your memory is safe today.")
+        header("Nothing due. Your memory is safe today.", "happy")
         return
     for number, item in enumerate(due, 1):
         subject = " - ".join(p for p in (item["title"], item["item_title"] or item["item"]) if p)
@@ -538,6 +549,7 @@ def duel() -> None:
         rows = attempts.topics(conn)
         results = attempts.topic_results(conn)
         level = attempts.progress(conn).level
+    header("Pick your battleground.", "boss")
     design = [r for r in rows if not ((planned := plan.topic(r["id"])) and planned.problems)]
     design.sort(key=lambda r: attempts.strength(results.get(r["id"], [])))
     names = {f"{r['title']}  ({r['area']})": r for r in design[:8]}
@@ -588,8 +600,10 @@ def boss() -> None:
         rows = attempts.topics(conn)
     if len(rows) < 2:
         raise DevQuestError("A boss needs at least two topics.")
-    if not info["due"] and not confirm("No boss is due yet. Fight one anyway?"):
-        return
+    if not info["due"]:
+        header("The boss is still asleep.")
+        if not confirm("No boss is due yet. Fight one anyway?"):
+            return
     title(f"BOSS BATTLE  ({info['difficulty_medal']})", "boss",
           "45 minutes. No hints. No teaching until the end.", "red")
     ui.say("/done  finish early", style="dim")
@@ -654,7 +668,51 @@ def learned() -> None:
                                    minutes=_minutes(started), notes=verdict["summary"]))
 
 
+def my_notes() -> None:
+    """Keep your own notes on a quest's topic, another topic or a new one."""
+    plan, sha = _plan()
+    header("What did you pick up? Write it your way.")
+    day = _now().date()
+    with db.session() as conn:
+        quests_today = today.ensure(conn, plan, sha, day)
+        titles = {r["id"]: r["title"] for r in attempts.topics(conn)}
+    written = notes.counts()
+    current = dict.fromkeys(q["topic"] for q in quests_today if q["topic"] in titles)
+    choices = {f"{titles[t]}  (today's quest)": t for t in current}
+    choices |= {f"{titles[t]}  ({ui.plural(n, 'note')})": t
+                for t, n in written.items() if t in titles and t not in current}
+    shown = list(choices)[:30]  # the menu's number keys run out after that
+    other = "Another or new topic"
+    picked = home.choose("Notes for which topic?", [*shown, other, "Back"])
+    if picked == other:
+        name = read("topic")
+        if not name:
+            return
+    elif picked in choices:
+        name = choices[picked]
+    else:
+        return
+    with db.session() as conn:
+        found = notes.find(conn, name)
+    old = notes.read(found["id"]) if found else ""
+    if old:
+        ui.say(f"\n{old}")
+    ui.say("\nType or paste your note. An empty line saves it; /quit leaves without saving.",
+           style="dim")
+    lines = []
+    while line := read("note"):
+        lines.append(line)
+    if not lines:
+        return
+    with db.session() as conn:
+        topic = notes.topic_for(conn, name, day)
+    target = notes.add(topic["id"], topic["title"], "\n".join(lines), day)
+    ui.say(f"Saved to {target}", style="bright_black")
+    ui.say("Want XP and reviews for it too? Pick 'I learned something'.", style="dim")
+
+
 def undo_last() -> None:
+    header("Let's take that back.")
     with db.session() as conn:
         entry = attempts.describe(conn)
     ui.say(ui.attempt_line(entry))
@@ -718,6 +776,7 @@ def check() -> None:
 
 def progress_report() -> None:
     plan, _ = _plan()
+    header("Here's how you're doing.")
     picked = home.choose("Which period?", ["week", "month", "all", "Back"])
     if picked not in report.PERIOD_DAYS:
         return
@@ -872,12 +931,17 @@ def home_screen() -> bool:
     """Draw the home screen. Returns False when there is no plan."""
     day = _now().date()
     console = ui.console()
+
+    def logo() -> None:
+        console.print("\n".join(hud.TITLE), style="bold bright_cyan", markup=False,
+                      highlight=False)
+        ui.say(f"v{update.current()}", style="bright_black")
+
     console.clear()
-    console.print("\n".join(hud.TITLE), style="bold bright_cyan", markup=False, highlight=False)
-    ui.say(f"v{update.current()}", style="bright_black")
     with db.session() as conn:
         loaded = plans.load_active(conn, day)
         if loaded is None:
+            logo()
             return False
         plan, sha = loaded
         progress = attempts.progress(conn)
@@ -890,7 +954,9 @@ def home_screen() -> bool:
         journey = attempts.journey(conn) if progress.level >= rules.MAX_LEVEL else None
     start = rules.total_xp_for_level(progress.level)
     end = progress.next_level_xp
-    mascot.perform("idle", words, plan.fun)
+    mascot.allowed = plan.fun
+    mascot.perform("idle", words)
+    logo()
     ui.say(f"\nLEVEL {progress.level}  {progress.medal.upper()}    STREAK "
            f"{ui.plural(streak, 'day')}    TODAY +{progress.xp_by_day.get(day, 0)} XP",
            style="bold")
@@ -939,6 +1005,7 @@ def _menu() -> dict:
         "Duel: mock interview": duel,
         "Boss battle" + (" (waiting!)" if boss_due else ""): boss,
         "I learned something": learned,
+        "My notes": my_notes,
         "Progress check" + (" (due)" if check_due and check_due <= day else ""): check,
         "Progress report": progress_report,
         "Change my plan": change_plan,

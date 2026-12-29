@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from conftest import PLAN, Game
 
-from devquest import DevQuestError, attempts, db, paths, plan, transfer
+from devquest import DevQuestError, attempts, db, notes, paths, plan, transfer
 
 
 def test_a_day_of_quests(game, tmp_path):
@@ -520,3 +520,43 @@ def test_card_text_gets_a_font_that_can_show_it():
     assert share._font(20, text="Привет, Ελλάδα").getname()[0] == "Noto Sans"
     assert share._font(20, text="Plain words").getname()[0] == "Poppins"
     assert share._font(20, text="नमस्ते").getname()[0] == "Poppins"
+
+
+def test_notes_on_a_quest_topic_and_a_new_one(game):
+    with db.session() as conn:
+        arrays = notes.topic_for(conn, "ARRAYS", game.now.date())
+        new = notes.topic_for(conn, "Bloom filters", game.now.date())
+        with pytest.raises(DevQuestError, match="letters"):
+            notes.topic_for(conn, "???", game.now.date())
+    assert (arrays["id"], new["id"], new["source"]) == ("arrays", "bloom-filters", "user")
+    notes.add("arrays", "Arrays", "Two pointers\n## not a date", game.now.date())
+    notes.add("arrays", "Arrays", "Prefix sums", game.now.date())
+    assert notes.counts() == {"arrays": 2}
+    assert "## not a date" in notes.read("arrays")
+    assert game.progress().xp == 0
+    with pytest.raises(DevQuestError, match="topic id"):
+        notes.file("../plan")
+
+
+def test_notes_move_with_an_export(game):
+    notes.add("arrays", "Arrays", "Here already", game.now.date())
+    with db.session() as conn:
+        data = transfer.export_data(conn, game.now)
+    data["notes"]["arrays"] += "\n## 2020-01-01\nFrom the other machine\n"
+    for _ in range(2):  # a second import adds nothing
+        with db.session() as conn:
+            transfer.import_data(conn, data, game.now.date())
+    assert notes.counts() == {"arrays": 2}
+    assert "From the other machine" in notes.read("arrays")
+
+
+def test_the_card_opens_with_open_on_a_mac(monkeypatch, tmp_path):
+    from devquest import share
+
+    ran = []
+    monkeypatch.setattr(share, "os", type("os", (), {"name": "posix"}))
+    monkeypatch.setattr(share.sys, "platform", "darwin")
+    monkeypatch.setattr(share.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(share.subprocess, "Popen", lambda args, **kwargs: ran.append(args[0]))
+    assert share.show(tmp_path / "card.png")
+    assert ran == ["/usr/bin/open"]

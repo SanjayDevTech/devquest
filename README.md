@@ -60,6 +60,17 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 Open a new window, then run the five commands above.
 
+### First time on macOS
+
+Not tested: it was built without a Mac. With [Homebrew](https://brew.sh):
+
+```sh
+xcode-select --install        # git
+brew install uv node
+```
+
+Open a new shell, then run the five commands above. Tell us what breaks in a GitHub issue.
+
 ### First time on Linux
 
 ```sh
@@ -118,6 +129,7 @@ You only need `quest`. The rest are shortcuts, or are used by DevQuest and its s
 | `quest today` / `quest due` / `quest stats` | Today's tasks, due reviews, your numbers. |
 | `quest log --type T --result pass\|partial\|miss ...` | Saves an attempt. The skills do this for you. |
 | `quest prove ATTEMPT_ID ...` | Adds proof to a pass saved without it. |
+| `quest note [TOPIC] [TEXT]` | Keeps your own notes on a topic, or reads them. Also "My notes" in the game menu. No XP. |
 | `quest undo [ID]` | Removes an entry saved by mistake, with its XP. `--list` shows ids. Also in the game menu. |
 | `quest doctor` | Says what is missing or out of date, and how to fix it. |
 | `quest plan show` / `quest plan path` | Shows the plan, or where its file is. |
@@ -224,13 +236,13 @@ This saves three PNGs in the `cards` folder inside your data folder, square (1:1
 
 - **Messages:** edit `messages.toml` in your data folder.
 - **Animations:** set `fun = false` in your plan, or set `NO_COLOR`.
-- **Data folder:** `%LOCALAPPDATA%\devquest` on Windows, `~/.local/share/devquest` on Linux. Set `DEVQUEST_HOME` to use another, for a separate profile:
+- **Data folder:** `%LOCALAPPDATA%\devquest` on Windows, `~/Library/Application Support/devquest` on macOS, `~/.local/share/devquest` on Linux. Set `DEVQUEST_HOME` to use another, for a separate profile:
 
 | Shell | Command |
 |---|---|
 | PowerShell | `$env:DEVQUEST_HOME = "D:\quest-data"` |
 | cmd | `set DEVQUEST_HOME=D:\quest-data` |
-| Linux | `export DEVQUEST_HOME=~/quest-data` |
+| macOS, Linux | `export DEVQUEST_HOME=~/quest-data` |
 
 ## Uninstall
 

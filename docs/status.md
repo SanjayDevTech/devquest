@@ -6,7 +6,7 @@ All four phases are built, plus the optional LeetCode check, the MCP server ques
 
 ## Not checked yet
 
-- Linux, including skipping an animation with a key.
+- macOS at all, and Linux, including skipping an animation with a key.
 - A real `quest play` session with the skills, signed in.
 - Asking Claude to follow `INSTALL.md`.
 - The LeetCode account check against a real account, and the MCP server inside Claude Code.

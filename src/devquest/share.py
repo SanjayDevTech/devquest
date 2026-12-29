@@ -9,6 +9,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import date, timedelta
 from importlib import resources
@@ -434,7 +435,7 @@ def show(path: Path) -> bool:
     try:
         if os.name == "nt":
             os.startfile(path)
-        elif opener := shutil.which("xdg-open"):
+        elif opener := shutil.which("open" if sys.platform == "darwin" else "xdg-open"):
             subprocess.Popen([opener, str(path)], stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL)
         else:
