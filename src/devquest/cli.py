@@ -350,6 +350,32 @@ def due(as_json: Json = False) -> None:
         ui.say(ui.review_line(review))
 
 
+@app.command("update")
+def update_cmd(check: Annotated[bool, typer.Option(
+        "--check", help="Only say whether there is an update.")] = False,
+    auto: Annotated[str, typer.Option(help="on or off: the daily check.")] = "") -> None:
+    """Install the latest DevQuest. Your plan and progress stay."""
+    from . import update
+
+    if auto:
+        if auto not in ("on", "off"):
+            raise DevQuestError("Use: quest update --auto on, or --auto off")
+        with db.session() as conn:
+            db.set_meta(conn, "update_check", auto)
+        ui.say(f"The daily update check is {auto}.")
+        return
+    latest = update.fetch()
+    if check:
+        if not latest:
+            ui.say("Couldn't reach GitHub to check.")
+        elif update._parts(latest) > update._parts(update.current()):
+            ui.say(f"Version {latest} is available. You have {update.current()}. Run: quest update")
+        else:
+            ui.say(f"You're up to date ({update.current()}).")
+        return
+    update.install()
+
+
 @app.command("chat", hidden=True)
 def chat_cmd(light: Annotated[bool, typer.Option(
         "--light", help="Leave your MCP servers and connectors out, to use fewer tokens.")] = False,

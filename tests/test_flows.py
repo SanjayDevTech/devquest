@@ -322,3 +322,21 @@ def test_npx_ships_every_data_file():
     data = (root / "src" / "devquest" / "data").rglob("*")
     missing = [f.name for f in data if f.is_file() and f"src/**/*{f.suffix}" not in shipped]
     assert not missing
+
+
+def test_update_notice_looks_online_once_a_day(game, monkeypatch):
+    from datetime import date
+
+    from devquest import update
+
+    asked = []
+    monkeypatch.delenv("DEVQUEST_NO_UPDATE_CHECK", raising=False)
+    monkeypatch.setattr(update, "current", lambda: "0.2.0")
+    monkeypatch.setattr(update, "fetch", lambda: asked.append(1) or "0.10.0")
+    with db.session() as conn:
+        assert update.available(conn, date(2026, 1, 1)) == "0.10.0"
+        assert update.available(conn, date(2026, 1, 1)) == "0.10.0" and len(asked) == 1
+        monkeypatch.setattr(update, "current", lambda: "0.10.0")
+        assert update.available(conn, date(2026, 1, 2)) == ""
+        db.set_meta(conn, "update_check", "off")
+        assert update.available(conn, date(2026, 1, 3)) == "" and len(asked) == 2

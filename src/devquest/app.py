@@ -30,6 +30,7 @@ from . import (
     study,
     today,
     ui,
+    update,
 )
 from . import plan as plans
 from .slash import Slash
@@ -728,6 +729,11 @@ def home_screen() -> bool:
     goal = ui.goal_line(plan, day)
     if goal:
         ui.say(goal)
+    with db.session() as conn:
+        newer = update.available(conn, day)
+    if newer:
+        ui.say(f"Update available: {newer} (you have {update.current()}). "
+               "Pick 'Update DevQuest', or run: quest update", style="bold yellow")
     limits = engine.Meter.load().limit_parts()
     if limits:
         ui.say("Claude usage: " + " | ".join(limits), style="bright_black")
@@ -745,6 +751,8 @@ def _menu() -> dict:
         due = len(attempts.due(conn, plan, day))
         boss_due = attempts.boss_info(conn, plan, day)["due"]
         check_due = checks.next_due(conn, day)
+        newer = update.available(conn, day)
+    extra = {f"Update DevQuest to {newer}": update.install} if newer else {}
     return {
         f"Today's quests ({left} left)": quests,
         f"Reviews ({due} due)": reviews,
@@ -755,6 +763,7 @@ def _menu() -> dict:
         "Progress report": progress_report,
         "Change my plan": change_plan,
         "Ask Pip anything (files, web, tools)": _chat,
+        **extra,
         "Exit": None,
     }
 
@@ -790,5 +799,7 @@ def play() -> None:
             mascot.perform("happy", "See you tomorrow!")
             return
         _run(actions[picked])
+        if actions[picked] is update.install:
+            return  # quest has to close to be replaced
         pause()
         home_screen()
