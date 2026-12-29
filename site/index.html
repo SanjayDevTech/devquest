@@ -138,6 +138,7 @@ details{border-bottom:2px solid rgba(32,34,70,.12);padding:18px 0}
 summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:18px}
 details p{margin-top:10px;max-width:46em}
 .light a{color:#22756d}
+.light .screen a{color:inherit;font-weight:700}
 footer{padding:44px 0;font-size:13px;border-top:2px solid var(--panel)}
 footer a{color:var(--teal)}
 
@@ -206,7 +207,7 @@ TODAY'S QUESTS
     <p>You answer first. Hints only when you ask. Get something wrong and it comes back until you can recall it.</p>
   </div>
   <div class="reel"><div class="track">
-    <div class="screen"><span>DAILY QUESTS</span><strong>Three things a day.</strong>A problem, a concept and something to build, picked from your weakest topics.<mark>○ Two Sum · 30 XP</mark></div>
+    <div class="screen"><span>DAILY QUESTS</span><strong>Three things a day.</strong>A problem with its link, a concept and something to build, picked from your weakest topics.<mark>○ Two Sum · leetcode.com</mark></div>
     <div class="screen gold"><span>STUDY LIST</span><strong>What to cover, and where.</strong>Blogs and videos searched for on the spot, saved as your checklist. Then you get asked.</div>
     <div class="screen"><span>DUEL</span><strong>A mock interview.</strong>An interviewer that pushes on weak answers.<mark>What happens when a cache node dies?</mark></div>
     <div class="screen teal"><span>VERDICT</span><strong>Partial. Honest, not harsh.</strong>Right idea on eviction. You missed the stampede when a hot key expires.</div>
@@ -219,6 +220,7 @@ TODAY'S QUESTS
     <div class="screen teal"><span>PROGRESS</span><strong>Are you improving?</strong>Checks and reports compare you with yourself, and say so when the data isn't enough.</div>
     <div class="screen"><span>ASK PIP</span><strong>Help with real work.</strong>Chat that reads files, searches the web and asks before it changes anything.</div>
     <div class="screen coral"><span>I LEARNED SOMETHING</span><strong>Say it in your words.</strong>Pip fills the gaps and brings it back later.</div>
+    <div class="screen teal"><span>LEADERBOARDS</span><strong>Friends, if you like.</strong>Optional and off until you turn them on. Private groups, or the <a href="board.html">public board</a>.</div>
     <div class="screen"><span>PLAN</span><strong>Any goal, your pace.</strong>Say it in plain words. Pip asks only what changes the plan.<mark>I want to learn system design</mark></div>
   </div></div>
 </section>
@@ -245,7 +247,7 @@ How much time do you have a day?
         </div>
         <div class="act">
           <b>02</b><h3>Take today's quests</h3>
-          <p>Chosen from your weakest topics, and fixed for the day. Do them in any order.</p>
+          <p>Chosen from your weakest topics, and fixed for the day. Do them in any order. It all happens on one full screen you can scroll, and your terminal is as it was when you leave.</p>
           <div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><b>TODAY'S QUESTS</b>
  ○ 1. LeetCode: Two Sum   30 XP
  ○ 2. Concept: Caching    20 XP
@@ -417,6 +419,7 @@ document.querySelectorAll(".track").forEach(function (track) {
   Array.from(track.children).forEach(function (screen) {
     var copy = screen.cloneNode(true);
     copy.setAttribute("aria-hidden", "true");
+    copy.querySelectorAll("a").forEach(function (link) { link.tabIndex = -1; });
     track.appendChild(copy);
   });
 });

@@ -4,10 +4,10 @@ Claude only talks and judges. It has no tools: this module reads files, checks p
 and saves results, so every number and rule stays with `quest`.
 """
 
-import re
 import time
 from contextlib import contextmanager
 from datetime import date, datetime
+from difflib import get_close_matches
 from importlib import resources
 
 from prompt_toolkit import prompt
@@ -72,6 +72,11 @@ RULES = """You are Pip, the small mascot and game master of DevQuest, a learning
   missed. Never write their solution or code for them.
 """
 
+
+# Commands of the chat and of Claude Code, which a quest has no use for.
+ELSEWHERE = frozenset("/" + name for name in (
+    "help clear compact model mode usage tools mcp note undo share board stats quest-plan game "
+    "new resume init config login logout").split())
 
 GAME_COMMANDS = Slash({
     "/hint": "a small hint",
@@ -164,13 +169,16 @@ def read(label: str = "you") -> str:
             raise Leave from None
         if answer in ("/quit", "/exit"):
             raise Leave
-        # An unknown command must not reach Claude Code, which would run it as its own.
-        # Paths such as /home/me/a.py have a second slash, so they pass.
-        command = re.match(r"/[A-Za-z][\w:-]*(?=\s|$)", answer)
-        if command and label.startswith("you") and command[0] not in GAME_COMMANDS.commands:
-            ui.say(f"There's no {command[0]} here. Use: {', '.join(GAME_COMMANDS.commands)}",
-                   style="yellow")
-            continue
+        # Commands that don't work here, and near misses of those that do, are stopped. Any
+        # other answer may start with "/", as a path or an address does; the tutor hands it
+        # to Claude as ordinary words.
+        word = answer.split()[0] if answer.startswith("/") else ""
+        if word and label.startswith("you") and word not in GAME_COMMANDS.commands:
+            typo = word == answer and get_close_matches(word, GAME_COMMANDS.commands, 1, 0.75)
+            if typo or word in ELSEWHERE:
+                ui.say(f"There's no {word} here. Use: {', '.join(GAME_COMMANDS.commands)}",
+                       style="yellow")
+                continue
         return answer
 
 

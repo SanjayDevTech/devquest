@@ -57,6 +57,8 @@ class Tutor:
     def ask(self, message: str, on_text: Callable[[str], None] | None = None,
             schema: dict | None = None) -> dict:
         """Send one message. Streams the reply to `on_text` and returns the final result."""
+        if message.startswith("/"):  # or Claude Code would take it for a command of its own
+            message = f"The player typed: {message}"
         command = [self.claude, "-p", "--safe-mode", "--tools", self.tools, "--output-format",
                    "stream-json", "--verbose", "--include-partial-messages",
                    "--system-prompt-file", str(self.prompt_file), "--model", self.model]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.4 (2026-12-29)
+
+- An answer that starts with "/", such as an API path, is no longer refused as an unknown command.
+
 ## 0.6.3 (2026-12-29)
 
 - While Pip works, the steps show under the loading bar: each web search, page read and app opened.

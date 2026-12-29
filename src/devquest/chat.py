@@ -371,6 +371,8 @@ def _talk(light: bool, inside: bool) -> None:
                     ui.say("Continuing your last conversation." if word == "/resume" and last
                            else "New conversation.")
                 else:
+                    if text.startswith("/") and text.split()[0] not in listed:
+                        text = f"I typed: {text}"  # a path or address, not a command
                     if chosen == "auto" and not text.startswith("/"):
                         wanted = engine.route(text)
                         if session.id:

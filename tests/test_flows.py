@@ -479,6 +479,15 @@ def test_the_leaderboard_offer_comes_back_until_told_not_to(monkeypatch):
         assert len(asked) == expected
 
 
+def test_an_answer_may_start_with_a_slash(monkeypatch):
+    from devquest import app
+
+    typed = iter(["/hnt", "/todos GET, /todo/:id DELETE", "/todos"])
+    monkeypatch.setattr(app, "prompt", lambda *a, **k: next(typed))
+    assert app.read("you") == "/todos GET, /todo/:id DELETE"  # the typo was stopped
+    assert app.read("you") == "/todos"
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 
