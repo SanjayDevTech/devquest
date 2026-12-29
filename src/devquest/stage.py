@@ -1,0 +1,556 @@
+"""The fullscreen display: one screen, with the conversation scrolling inside it.
+
+A `prompt_toolkit` application owns the terminal on the main thread. The game runs unchanged
+in one worker thread: it adds Rich renderables to the page and waits when it needs an answer.
+"""
+
+import asyncio
+import io
+import queue
+import re
+import threading
+import time
+from collections.abc import Callable
+from contextlib import contextmanager
+
+from prompt_toolkit.application import Application
+from prompt_toolkit.buffer import Buffer
+from prompt_toolkit.data_structures import Point
+from prompt_toolkit.filters import Condition
+from prompt_toolkit.formatted_text import ANSI, split_lines, to_formatted_text
+from prompt_toolkit.key_binding import KeyBindings, merge_key_bindings
+from prompt_toolkit.keys import Keys
+from prompt_toolkit.layout import (
+    ConditionalContainer,
+    DynamicContainer,
+    Float,
+    FloatContainer,
+    HSplit,
+    Layout,
+    Window,
+)
+from prompt_toolkit.layout.controls import (
+    BufferControl,
+    FormattedTextControl,
+    UIContent,
+    UIControl,
+)
+from prompt_toolkit.layout.dimension import Dimension
+from prompt_toolkit.layout.menus import CompletionsMenu
+from prompt_toolkit.layout.processors import AfterInput, BeforeInput, ConditionalProcessor
+from prompt_toolkit.mouse_events import MouseEventType
+from prompt_toolkit.styles import Style
+from rich.console import Console
+from rich.markdown import Markdown
+
+from .keys import newline_keys
+
+SHORTCUTS = "1234567890abcdefghijklmnopqrstuvwxyz"  # the menu keys questionary used
+WHEEL = 3  # lines for one step of the mouse wheel
+_NOT_TYPED = (Keys.Vt100MouseEvent, Keys.WindowsMouseEvent, Keys.CPRResponse)
+_OSC = re.compile(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)")  # link codes would show as junk
+STYLE = Style.from_dict({
+    "bar": "reverse",
+    "latest": "bold ansiyellow",
+    "label": "bold ansibrightgreen",
+    "quiet": "ansibrightblack",
+    "question": "bold",
+    "selected": "bold ansibrightcyan",
+})
+
+active: "Stage | None" = None
+
+
+def heading(title: str) -> None:
+    """What the header says is going on."""
+    if active:
+        active.title = title
+        active.redraw()
+
+
+def standing(words: str) -> None:
+    """Level and streak, on the right of the header."""
+    if active:
+        active.right = words
+        active.redraw()
+
+
+def footer(words: str) -> None:
+    """Model, context and limits, at the bottom."""
+    if active:
+        active.meter = words
+        active.redraw()
+
+
+def run(work: Callable, name: str = "DevQuest"):
+    """Show the screen while `work` runs, then give the terminal back.
+
+    Errors from `work` are raised again here, after the screen has closed. A call from inside
+    a running screen just runs `work`.
+    """
+    global active
+    if active:
+        return work()
+    screen = Stage(name)
+    active = screen
+    try:
+        result = screen.run(work)
+    finally:
+        active = None
+        if screen.farewell:
+            print(screen.farewell)
+    if screen.after:  # work that needs the real terminal, such as an update
+        screen.after()
+    return result
+
+
+class Question:
+    """What the bottom of the screen is asking for."""
+
+    def __init__(self, kind: str, container, focus, keys: KeyBindings | None = None,
+                 buffer: Buffer | None = None):
+        self.kind, self.container, self.focus = kind, container, focus
+        self.keys, self.buffer = keys or KeyBindings(), buffer
+        self.reply: queue.Queue | None = None
+
+
+class _Page(UIControl):
+    """The lines of the page that fit, from where the player has scrolled to."""
+
+    def __init__(self, stage: "Stage"):
+        self.stage = stage
+
+    def create_content(self, width: int, height: int) -> UIContent:
+        lines = self.stage.visible(width, height)
+        return UIContent(get_line=lambda number: lines[number], line_count=len(lines),
+                         show_cursor=False, cursor_position=Point(0, 0))
+
+    def mouse_handler(self, event):
+        if event.event_type == MouseEventType.SCROLL_UP:
+            self.stage.scroll(-WHEEL)
+        elif event.event_type == MouseEventType.SCROLL_DOWN:
+            self.stage.scroll(WHEEL)
+        else:
+            return NotImplemented
+        return None
+
+
+class Stage:
+    def __init__(self, name: str = "DevQuest"):
+        self.name = name
+        self.title = self.right = self.meter = ""
+        self.farewell = ""
+        self.after: Callable | None = None
+        self.presses = 0  # keys that skipped an animation
+        self._animating = False
+        self._blocks: list[list] = []  # each: what was printed, how, and its laid-out lines
+        self._slot = None  # one renderable at the end of the page that redraws
+        self._lock = threading.RLock()
+        self._interrupt = threading.Event()
+        self._top: int | None = None  # None follows the newest line
+        self._start, self._height, self._total = 0, 1, 0
+        self._unseen = 0
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self.app = self._build()
+        self.width = self.app.output.get_size().columns
+        self._drawer = Console(file=io.StringIO(), force_terminal=True, color_system="standard",
+                               width=self.width, highlight=False, legacy_windows=False)
+
+    # -- running --------------------------------------------------------------
+
+    def run(self, work: Callable):
+        outcome: dict = {}
+
+        def worker() -> None:
+            try:
+                outcome["result"] = work()
+            except BaseException as error:  # raised again once the screen is closed
+                outcome["error"] = error
+            finally:
+                self.loop.call_soon_threadsafe(self._close)
+
+        def start() -> None:
+            self.loop = asyncio.get_running_loop()
+            threading.Thread(target=worker, daemon=True).start()
+
+        self.app.run(pre_run=start)
+        if "error" in outcome:
+            raise outcome["error"]
+        return outcome.get("result")
+
+    def _close(self) -> None:
+        if self.app.is_running and not self.app.future.done():
+            self.app.exit()
+
+    def redraw(self) -> None:
+        self.app.invalidate()
+
+    # -- the page -------------------------------------------------------------
+
+    def add(self, objects: tuple, how: dict) -> None:
+        for item in objects:
+            if isinstance(item, Markdown):
+                item.hyperlinks = False  # show the address as text
+        with self._lock:
+            self._blocks.append([objects, how, None])
+            if self._top is not None:
+                self._unseen += 1
+        self.redraw()
+
+    def clear(self) -> None:
+        with self._lock:
+            self._blocks.clear()
+            self._slot = None
+            self._top, self._unseen = None, 0
+        self.redraw()
+
+    @contextmanager
+    def kept(self):
+        """Bring the page back after something that draws its own screens."""
+        with self._lock:
+            before, title = list(self._blocks), self.title
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._blocks[:] = before
+                self._top, self._unseen = None, 0
+                self.title = title
+            self.redraw()
+
+    def live(self, renderable) -> None:
+        """Show something that moves at the end of the page, or None to take it away."""
+        started = renderable is not None and self._slot is None
+        self._slot = renderable
+        if started:
+            def tick() -> None:
+                while self._slot is not None:
+                    self.redraw()
+                    time.sleep(0.05)
+
+            threading.Thread(target=tick, daemon=True).start()
+        self.redraw()
+
+    @contextmanager
+    def animation(self):
+        """While this runs, a key press only skips: it is not typed or chosen."""
+        self._animating = True
+        try:
+            yield
+        finally:
+            self._animating = False
+            self.live(None)
+
+    def _lay_out(self, objects: tuple, how: dict) -> list:
+        """One block as lines of `(style, text)` fragments, at the current width."""
+        self._drawer.width = self.width
+        with self._drawer.capture() as captured:
+            self._drawer.print(*objects, **{**how, "soft_wrap": False})
+        text = _OSC.sub("", captured.get())
+        fragments: list = []
+        for style, character, *_ in to_formatted_text(ANSI(text)):
+            if fragments and fragments[-1][0] == style:
+                fragments[-1] = (style, fragments[-1][1] + character)
+            else:
+                fragments.append((style, character))
+        lines = [list(line) for line in split_lines(fragments)]
+        if text.endswith("\n"):
+            lines.pop()
+        return lines
+
+    def lines(self, width: int) -> list:
+        with self._lock:
+            self.width = width
+            found: list = []
+            for block in self._blocks:
+                if not block[2] or block[2][0] != width:
+                    block[2] = (width, self._lay_out(block[0], block[1]))
+                found += block[2][1]
+            if self._slot is not None:
+                found += self._lay_out((self._slot,), {})
+            return found
+
+    def visible(self, width: int, height: int) -> list:
+        lines = self.lines(width)
+        bottom = max(0, len(lines) - height)
+        start = bottom if self._top is None else min(self._top, bottom)
+        if start >= bottom:
+            self._top, self._unseen = None, 0
+        self._start, self._height, self._total = start, height, len(lines)
+        return lines[start:start + height]
+
+    def scroll(self, by: int) -> None:
+        bottom = max(0, self._total - self._height)
+        start = max(0, min(bottom, self._start + by))
+        self._top = None if start >= bottom else start
+        self._start = start
+        if self._top is None:
+            self._unseen = 0
+        self.redraw()
+
+    def latest(self) -> None:
+        self._top, self._unseen = None, 0
+        self.redraw()
+
+    # -- asking ---------------------------------------------------------------
+
+    def _ask(self, make: Callable[[], Question]):
+        """Put a question at the bottom and wait for the player, from the worker thread."""
+        reply: queue.Queue = queue.Queue()
+
+        def open_it() -> None:
+            question = make()
+            question.reply = reply
+            self._interrupt.clear()
+            self._current = question
+            self.app.layout.focus(question.focus)
+            self.redraw()
+
+        self.loop.call_soon_threadsafe(open_it)
+        answer = reply.get()
+        if isinstance(answer, type) and issubclass(answer, BaseException):
+            raise answer
+        return answer
+
+    def _answer(self, value, echo: tuple | None = None) -> None:
+        """Hand the player's answer to the worker, and keep it on the page."""
+        question = self._current
+        if not question.reply:
+            return
+        self._current = self._draft
+        self.app.layout.focus(self._draft.focus)
+        if echo:
+            self.add(*echo)
+        self.latest()
+        question.reply.put(value)
+
+    def text(self, label: str = "you > ", *, completer=None, placeholder=None,
+             keys: KeyBindings | None = None, history=None) -> str:
+        """One line, or several with a new-line key. Raises KeyboardInterrupt and EOFError."""
+        label = label.lstrip("\n")
+
+        def submit(event) -> None:
+            buffer = event.current_buffer
+            value = buffer.text
+            if history:
+                buffer.append_to_history()
+            echo = ((f"\n{label}{value}",), {"style": "bright_green", "markup": False})
+            self._answer(value, echo if value else None)
+
+        def make() -> Question:
+            bindings = KeyBindings()
+            bindings.add("enter")(submit)
+
+            @bindings.add("c-d", filter=Condition(lambda: not self._current.buffer.text))
+            def _end(event) -> None:
+                self._answer(EOFError)
+
+            question = self._input(label, completer, placeholder, history,
+                                   merge_key_bindings([bindings, keys or newline_keys()]))
+            question.buffer.text, self._draft.buffer.text = self._draft.buffer.text, ""
+            question.buffer.cursor_position = len(question.buffer.text)
+            return question
+
+        return self._ask(make)
+
+    def edit(self, label: str, default: str = "") -> str | None:
+        """A small editor where Enter makes a new line. None when left without saving."""
+
+        def make() -> Question:
+            bindings = KeyBindings()
+
+            @bindings.add("c-s")
+            @bindings.add("escape", "enter")
+            def _done(event) -> None:
+                self._answer(event.current_buffer.text)
+
+            question = self._input("", None, None, None, bindings, above=label)
+            question.kind = "edit"
+            question.buffer.text = default
+            question.buffer.cursor_position = len(default)
+            return question
+
+        try:
+            return self._ask(make)
+        except KeyboardInterrupt:
+            return None
+
+    def choose(self, message: str, choices: list[str]) -> str | None:
+        """Arrow keys, the shortcut keys or a click. None for Esc and Ctrl+C."""
+        picked = 0
+
+        def answer(number: int) -> None:
+            choice = choices[number]
+            self._answer(choice, ((f"\n? {message}  {choice}",), {"style": "cyan",
+                                                                  "markup": False}))
+
+        def step(by: int) -> None:
+            nonlocal picked
+            picked = (picked + by) % len(choices)
+
+        def clicked(number: int):
+            def handle(event):
+                if event.event_type != MouseEventType.MOUSE_UP:
+                    return NotImplemented
+                answer(number)
+                return None
+
+            return handle
+
+        def words() -> list:
+            found = [("class:question", f"? {message}")]
+            for number, choice in enumerate(choices):
+                key = f"{SHORTCUTS[number]}) " if number < len(SHORTCUTS) else "   "
+                style, mark = ("class:selected", " » ") if number == picked else ("", "   ")
+                found += [("", "\n"), (style, f"{mark}{key}{choice}", clicked(number))]
+            return found
+
+        def make() -> Question:
+            bindings = KeyBindings()
+            bindings.add("up")(lambda event: step(-1))
+            bindings.add("down")(lambda event: step(1))
+            bindings.add("enter")(lambda event: answer(picked))
+            bindings.add("escape", eager=True)(lambda event: self._answer(None))
+            for number, key in enumerate(SHORTCUTS[:len(choices)]):
+                def jump(event, number=number) -> None:
+                    nonlocal picked
+                    picked = number
+
+                bindings.add(key)(jump)
+            control = FormattedTextControl(words, focusable=True, show_cursor=False,
+                                           key_bindings=bindings,
+                                           get_cursor_position=lambda: Point(0, picked + 1))
+            window = Window(control, wrap_lines=False, dont_extend_height=True,
+                            height=self._half)
+            return Question("choose", window, window)
+
+        try:
+            return self._ask(make)
+        except KeyboardInterrupt:
+            return None
+
+    def pause(self, message: str = "Press Enter to continue") -> None:
+        def make() -> Question:
+            bindings = KeyBindings()
+            bindings.add("enter")(lambda event: self._answer(None))
+            control = FormattedTextControl([("class:quiet", message)], focusable=True,
+                                           show_cursor=False, key_bindings=bindings)
+            window = Window(control, height=1)
+            return Question("pause", window, window)
+
+        try:
+            self._ask(make)
+        except KeyboardInterrupt:
+            pass
+
+    # -- Ctrl+C while the game is busy ----------------------------------------
+
+    def interrupted(self) -> bool:
+        """Whether Ctrl+C was pressed while no question was open. Answers yes only once."""
+        if not self._interrupt.is_set():
+            return False
+        self._interrupt.clear()
+        return True
+
+    def check(self) -> None:
+        if self.interrupted():
+            raise KeyboardInterrupt
+
+    def sleep(self, seconds: float) -> None:
+        if self._interrupt.wait(seconds):
+            self.check()
+
+    # -- layout ---------------------------------------------------------------
+
+    def _half(self) -> Dimension:
+        return Dimension(min=1, max=max(3, self.app.output.get_size().rows // 2))
+
+    def _input(self, label: str, completer, placeholder, history, keys: KeyBindings,
+               above: str = "") -> Question:
+        buffer = Buffer(completer=completer, complete_while_typing=True, history=history,
+                        multiline=True)
+        processors = [BeforeInput([("class:label", label)])]
+        if placeholder:
+            empty = Condition(lambda: not buffer.text)
+            processors.append(ConditionalProcessor(AfterInput(placeholder), empty))
+        control = BufferControl(buffer, input_processors=processors, key_bindings=keys)
+        window = Window(control, wrap_lines=True, dont_extend_height=True, height=self._half)
+        container = window
+        if above:
+            title = Window(FormattedTextControl([("class:label", above)]), height=1)
+            container = HSplit([title, window])
+        return Question("text", container, window, buffer=buffer)
+
+    def _header(self) -> list:
+        left = f" {self.name}" + (f" · {self.title}" if self.title else "")
+        width = self.app.output.get_size().columns
+        room = width - len(self.right) - 1
+        if len(left) >= room:
+            left = left[:max(0, room - 2)] + "…"
+        return [("class:bar", left.ljust(room) + self.right + " ")]
+
+    def _footer(self) -> list:
+        kind = self._current.kind
+        hints = {"choose": "arrows, Enter  Esc back", "edit": "Ctrl+S save  Ctrl+C leave",
+                 "pause": "Enter"}.get(kind, "Ctrl+C stop  PgUp/PgDn scroll")
+        width = self.app.output.get_size().columns
+        left = f" {self.meter}"[:max(0, width - len(hints) - 2)]
+        return [("class:quiet", left.ljust(width - len(hints) - 1) + hints + " ")]
+
+    def _latest_line(self) -> list:
+        def down(event):
+            if event.event_type != MouseEventType.MOUSE_UP:
+                return NotImplemented
+            self.latest()
+            return None
+
+        words = "Jump to the latest (Ctrl+End)"
+        if self._unseen:
+            words += f" · {self._unseen} new"
+        width = self.app.output.get_size().columns
+        return [("", " " * max(0, (width - len(words)) // 2)), ("class:latest", words, down)]
+
+    def _build(self) -> Application:
+        idle = KeyBindings()
+        idle.add("enter")(lambda event: None)  # keep what was typed until it is asked for
+        self._draft = self._input("> ", None, None, None, idle)
+        self._current = self._draft
+
+        keys = KeyBindings()
+
+        @keys.add("c-c", eager=True)
+        def _stop(event) -> None:
+            if self._current.reply:
+                self._answer(KeyboardInterrupt)
+            else:
+                self._interrupt.set()
+
+        keys.add("pageup", eager=True)(lambda event: self.scroll(-max(1, self._height // 2)))
+        keys.add("pagedown", eager=True)(lambda event: self.scroll(max(1, self._height // 2)))
+        keys.add("c-end", eager=True)(lambda event: self.latest())
+
+        @keys.add("c-home", eager=True)
+        def _first(event) -> None:
+            self.scroll(-self._total)
+
+        @keys.add(Keys.Any, eager=True, filter=Condition(lambda: self._animating))
+        def _skip(event) -> None:
+            if event.key_sequence[0].key not in _NOT_TYPED:
+                self.presses += 1
+
+        scrolled = Condition(lambda: self._top is not None)
+        body = HSplit([
+            Window(FormattedTextControl(self._header), height=1),
+            Window(_Page(self), wrap_lines=False),
+            ConditionalContainer(Window(FormattedTextControl(self._latest_line), height=1),
+                                 scrolled),
+            Window(height=1),
+            DynamicContainer(lambda: self._current.container),
+            Window(FormattedTextControl(self._footer), height=1),
+        ])
+        layout = Layout(
+            FloatContainer(body, floats=[Float(xcursor=True, ycursor=True,
+                                               content=CompletionsMenu(max_height=8))]),
+            focused_element=self._draft.focus)
+        return Application(layout=layout, full_screen=True, style=STYLE, mouse_support=True,
+                           key_bindings=keys)
