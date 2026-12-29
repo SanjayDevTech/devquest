@@ -38,6 +38,12 @@ These go in the `interview-prep` template.
 - **LLD:** SOLID, strategy, adapter, observer, state machine, parking lot, LRU cache.
 - **AI agents:** tool calling, structured output, agent loop, evals, RAG, prompt injection, human approval.
 
+## Where to learn
+
+A topic may list `resources` (title and url): links from the player's own material, never made up. Before a concept, code, build or duel activity, and again after a partial or miss, the game shows them with a few that Pip finds by a web search, once per topic. A review with a saved study list offers to open it. "Resources" on the menu lists every topic with something saved, to read and tick off. Bosses and progress checks give no help.
+
+The first coding quest asks which list to work through, Blind 75 or NeetCode 150, suggesting Blind 75 when the goal names it. With Blind 75, its problems come first, then the rest.
+
 ## Problems for coding topics
 
 A topic in a coding area (LeetCode, DSA, coding, algorithms, data structures) that lists no `problems` gets a built-in list, matched by its id or title, so every coding quest has a problem and a link. One that matches no pattern, such as timed mocks, draws on all the medium ones. The lists are the interview prep template's (the NeetCode 150 without paid-only problems) and `data/more_problems.toml`. A coding quest also offers to show the pattern first.

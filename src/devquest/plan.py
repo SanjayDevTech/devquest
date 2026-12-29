@@ -46,6 +46,7 @@ class Topic:
     title: str
     area: str
     problems: tuple[Problem, ...] = ()
+    resources: tuple[tuple[str, str], ...] = ()  # (title, url) the player shared
 
 
 @dataclass(frozen=True)
@@ -208,7 +209,7 @@ def _task(raw: object, number: int) -> Task:
 
 def _topic(raw: object, number: int) -> Topic:
     where = f"topics #{number}"
-    raw = _keys(raw, {"id", "title", "area", "problems"}, where)
+    raw = _keys(raw, {"id", "title", "area", "problems", "resources"}, where)
     topic_id = _slug(raw, where)
     where = f"topic '{topic_id}'"
     problems = []
@@ -229,7 +230,15 @@ def _topic(raw: object, number: int) -> Topic:
     if not problems:
         problems = [Problem(slugify(p["title"]), p["title"], p["difficulty"], p["url"])
                     for p in catalog.problems(topic_id, title, area)]
-    return Topic(topic_id, title, area, tuple(problems))
+    links = []
+    for index, item in enumerate(_tables(raw.get("resources", []), where), 1):
+        spot = f"{where} resource #{index}"
+        item = _keys(item, {"title", "url"}, spot)
+        url = _text(item, "url", spot)
+        if not url.startswith(("https://", "http://")):
+            _fail(spot, "url must start with http:// or https://")
+        links.append((_text(item, "title", spot), url))
+    return Topic(topic_id, title, area, tuple(problems), tuple(links))
 
 
 def _phase(raw: object, number: int, task_ids: set[str]) -> Phase:

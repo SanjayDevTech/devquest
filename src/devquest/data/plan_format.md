@@ -47,6 +47,10 @@ title = "Two Sum"
 difficulty = "easy"                  # easy, medium or hard
 url = "https://leetcode.com/problems/two-sum/"
 
+[[topics.resources]]                 # optional; where to learn this topic
+title = "Hashing explained"          # only links the player shared, exactly as written
+url = "https://example.com/hashing"
+
 [[phases]]                           # optional dated phases
 name = "Interview eve"
 start = "YYYY-MM-DD"

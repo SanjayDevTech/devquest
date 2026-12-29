@@ -503,6 +503,38 @@ def test_sharing_opens_a_filled_in_post_and_copies_the_picture(monkeypatch, tmp_
     assert "\n" not in opened[0] and copied == ["wide.png"]
 
 
+def test_blind_75_comes_first_when_the_goal_names_it(data_home):
+    from devquest import today
+
+    text = PLAN.replace('text = "Learn things"', 'text = "Finish Blind 75"')
+    problems = "".join(
+        f'[[topics.problems]]\ntitle = "{name}"\ndifficulty = "easy"\n'
+        f'url = "https://leetcode.com/problems/{name}/"\n'
+        for name in ("sort-an-array", "two-sum"))
+    head, rest = text.split("[[topics.problems]]")
+    game = Game(head + problems + rest[rest.index('[[topics]]\nid = "caching"'):])
+    assert game.quests()[0]["item"] == "two-sum"
+    with db.session() as conn:
+        active, _ = plan.load_active(conn, game.now.date())
+        today.set_problem_list(conn, active, "neetcode150", game.now.date())
+    assert game.quests()[0]["item"] == "sort-an-array"
+
+
+def test_a_topic_shows_your_links_and_new_ones(game, monkeypatch):
+    from devquest import app, study
+
+    text = PLAN.replace('area = "Backend"\n', 'area = "Backend"\n[[topics.resources]]\n'
+                        'title = "Mine"\nurl = "https://example.com/mine"\n', 1)
+    said = []
+    monkeypatch.setattr(app.ui, "say", lambda words="", **how: said.append(words))
+    monkeypatch.setattr(study, "find_links", lambda *a, **k: [("New", "https://example.com/new")])
+    chat = type("C", (), {"fun": False, "meter": None})()
+    app.where_to_learn(chat, plan.parse(text), "caching", "Caching")
+    assert "example.com/mine" in "".join(said) and "example.com/new" in "".join(said)
+    saved = "- A (x)\n  https://example.com/a  (link not checked)\n"
+    assert study.listed(saved) == [("A (x)", "https://example.com/a")]
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

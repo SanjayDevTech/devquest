@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from devquest import attempts, db, plan, today
+from devquest import attempts, db, plan, study, today
 
 PLAN = """
 name = "Test plan"
@@ -88,6 +88,7 @@ class Game:
 @pytest.fixture(autouse=True)
 def data_home(tmp_path, monkeypatch):
     monkeypatch.setenv("DEVQUEST_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(study, "find_links", lambda *args, **kwargs: [])  # no web searches
     return tmp_path / "home"
 
 

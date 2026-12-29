@@ -32,6 +32,13 @@ def _lists() -> dict[str, list[dict]]:
     return found
 
 
+@cache
+def blind75() -> frozenset[str]:
+    text = resources.files("devquest").joinpath("data", "more_problems.toml").read_text(
+        encoding="utf-8")
+    return frozenset(tomllib.loads(text)["blind75"])
+
+
 def _key(words: str) -> str:
     return "-".join(re.findall(r"[a-z0-9]+", words.lower().replace("&", " and ")))
 

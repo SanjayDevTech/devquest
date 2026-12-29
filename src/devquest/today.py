@@ -3,7 +3,7 @@
 import sqlite3
 from datetime import date, timedelta
 
-from . import attempts, db
+from . import attempts, catalog, db, leetcode
 from .plan import WEEKDAYS, Plan, Task
 
 
@@ -57,6 +57,28 @@ def _pick_topic(plan: Plan, task: Task, rows: list, results: dict, today: date,
     return min(enumerate(candidates), key=order)[1]["id"]
 
 
+LISTS = ("blind75", "neetcode150")
+
+
+def problem_list(conn: sqlite3.Connection, plan: Plan) -> str:
+    """The list the player picked, or else the one their goal names."""
+    chosen = db.get_meta(conn, "problem_list")
+    if chosen in LISTS:
+        return chosen
+    return "blind75" if "blind" in (plan.goal or "").lower() else "neetcode150"
+
+
+def set_problem_list(conn: sqlite3.Connection, plan: Plan, chosen: str, today: date) -> None:
+    """Remember the choice, and pick today's unsolved coding quests again by it."""
+    db.set_meta(conn, "problem_list", chosen)
+    for row in conn.execute("SELECT slot, topic_id FROM daily_tasks WHERE day = ? AND "
+                            "task_type = 'leetcode' AND attempt_id IS NULL",
+                            (today.isoformat(),)).fetchall():
+        conn.execute("UPDATE daily_tasks SET item_id = ? WHERE day = ? AND slot = ?",
+                     (_pick_problem(conn, plan, row["topic_id"]), today.isoformat(),
+                      row["slot"]))
+
+
 def _pick_problem(conn: sqlite3.Connection, plan: Plan, topic_id: str) -> str:
     """The first unsolved problem, or else the one practised longest ago."""
     planned = plan.topic(topic_id)
@@ -68,8 +90,10 @@ def _pick_problem(conn: sqlite3.Connection, plan: Plan, topic_id: str) -> str:
             "SELECT item_id, MAX(result = 'pass') AS solved, MAX(created_at) AS last "
             "FROM attempts WHERE topic_id = ? GROUP BY item_id", (topic_id,))
     }
+    short = catalog.blind75() if problem_list(conn, plan) == "blind75" else frozenset()
     return min(enumerate(planned.problems),
-               key=lambda p: (*history.get(p[1].id, (0, "")), p[0]))[1].id
+               key=lambda p: (*history.get(p[1].id, (0, "")),
+                              leetcode.slug(p[1].url) not in short, p[0]))[1].id
 
 
 def ensure(conn: sqlite3.Connection, plan: Plan, plan_sha: str, today: date) -> list[dict]:
