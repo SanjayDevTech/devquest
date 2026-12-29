@@ -88,7 +88,7 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 
 `quest` runs the whole game on DevQuest's screen, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
 
-**Ask Pip anything** on the menu gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Type `/` to see command suggestions (Tab picks one), or `/help` for the list.
+**Ask Pip anything** on the menu gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Type `/` to see command suggestions (Tab picks one), or `/help` for the list. `/note`, `/undo`, `/share`, `/stats`, `/quest-plan` and `/game` run in DevQuest itself, without Claude.
 
 | Work | Model |
 |---|---|

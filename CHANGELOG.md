@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-29)
+
+- `/note`, `/undo`, `/share` and `/stats` in Ask Pip, run by DevQuest without using your plan's limits.
+- `/quest-plan` in the chat no longer clears the conversation.
+- The landing page's card pictures load sooner.
+
 ## 0.4.0 (2026-12-29)
 
 - Your own notes on a topic: `quest note`, and "My notes" in the menu, for a quest's topic, another one or a new one. Write several lines, add more later or edit what you saved.

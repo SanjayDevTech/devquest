@@ -6,6 +6,7 @@ and saves results, so every number and rule stays with `quest`.
 
 import re
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from importlib import resources
 
@@ -252,9 +253,23 @@ class Chat:
 # --- Screen ------------------------------------------------------------------
 
 
+_in_chat = False  # a chat command must not wipe the conversation
+
+
+@contextmanager
+def keeping_screen():
+    global _in_chat
+    _in_chat = True
+    try:
+        yield
+    finally:
+        _in_chat = False
+
+
 def header(words: str, mood: str = "idle") -> None:
     """A fresh screen with Pip at the top, the same place every time."""
-    ui.console().clear()
+    if not _in_chat:
+        ui.console().clear()
     mascot.perform(mood, words)
 
 
@@ -686,11 +701,8 @@ def learned() -> None:
                                    minutes=_minutes(started), notes=verdict["summary"]))
 
 
-def my_notes() -> None:
-    """Keep your own notes on a quest's topic, another topic or a new one."""
-    plan, sha = _plan()
-    header("What did you pick up? Write it your way.")
-    day = _now().date()
+def _pick_note_topic(plan, sha, day) -> str:
+    """Today's topics, those with notes, or another one. Empty goes back."""
     with db.session() as conn:
         quests_today = today.ensure(conn, plan, sha, day)
         titles = {r["id"]: r["title"] for r in attempts.topics(conn)}
@@ -703,12 +715,18 @@ def my_notes() -> None:
     other = "Another or new topic"
     picked = home.choose("Notes for which topic?", [*shown, other, "Back"])
     if picked == other:
-        name = read("topic")
-        if not name:
-            return
-    elif picked in choices:
-        name = choices[picked]
-    else:
+        return read("topic")
+    return choices.get(picked, "")
+
+
+def my_notes(name: str = "") -> None:
+    """Keep your own notes on a quest's topic, another topic or a new one."""
+    plan, sha = _plan()
+    header("What did you pick up? Write it your way.")
+    day = _now().date()
+    if not name:
+        name = _pick_note_topic(plan, sha, day)
+    if not name:
         return
     with db.session() as conn:
         found = notes.find(conn, name)

@@ -2,6 +2,7 @@
 
 import json
 import os
+from functools import partial
 from pathlib import Path
 
 from prompt_toolkit import PromptSession
@@ -12,7 +13,7 @@ from rich.markup import escape
 from rich.panel import Panel
 from rich.text import Text
 
-from . import DevQuestError, arena, db, engine, home, mascot, paths, ui
+from . import DevQuestError, arena, db, engine, home, hud, mascot, paths, ui
 from .slash import Slash
 
 COMMANDS = {
@@ -26,6 +27,10 @@ COMMANDS = {
     "/tools": "tools Claude has",
     "/game": "open the DevQuest game",
     "/quest-plan": "change your learning plan",
+    "/note": "your notes; /note TOPIC goes straight to one",
+    "/undo": "remove the last saved entry",
+    "/share": "make a share card",
+    "/stats": "level, XP, streak and today's quests",
     "/exit": "leave",
 }
 MODES = {"ask": "default", "edits": "acceptEdits", "plan": "plan"}
@@ -312,7 +317,20 @@ def run(light: bool = False) -> None:
                 elif word == "/quest-plan":
                     from . import app
 
-                    app.plan_command(rest)
+                    with app.keeping_screen():
+                        app.plan_command(rest)
+                elif word in ("/note", "/undo", "/share"):
+                    from . import app
+
+                    action = {"/undo": app.undo_last, "/share": app.share_card,
+                              "/note": partial(app.my_notes, rest.strip())}[word]
+                    with app.keeping_screen():
+                        app._run(action)
+                elif word == "/stats":
+                    from .cli import now
+
+                    with db.session() as conn:
+                        ui.say(hud.text(conn, now().date()))
                 elif word == "/game":
                     from . import app
 

@@ -593,3 +593,31 @@ def test_notes_from_the_claude_app_are_added_once(game):
             added.append(transfer.import_results(conn, data, game.now).notes)
     assert added == [1, 0]
     assert notes.read("caching").endswith("Jitter")
+
+
+def test_chat_commands_run_without_claude_or_clearing(game, monkeypatch, capsys):
+    from devquest import app, chat, cli
+
+    class Session:
+        commands, id, model = [], "", "sonnet"
+        meter = type("Meter", (), {"line": lambda self: ""})()
+
+        def __init__(self, *args): pass
+        def start(self): pass
+        def close(self): pass
+        def send(self, text): raise AssertionError(f"sent to Claude: {text}")
+
+    typed = iter(["/stats", "/note caching", "/exit"])
+    keys = type("Keys", (), {"prompt": lambda self, *a, **k: next(typed)})
+    cleared = []
+    monkeypatch.setattr(chat, "PromptSession", lambda **kwargs: keys())
+    monkeypatch.setattr(chat.engine, "Session", Session)
+    monkeypatch.setattr(chat.home, "interactive", lambda: True)
+    monkeypatch.setattr(chat, "trusted", lambda folder: True)
+    monkeypatch.setattr(cli, "now", lambda: game.now)
+    monkeypatch.setattr(app, "write_note", lambda text="": "From the chat")
+    monkeypatch.setattr(chat.ui.Console, "clear", lambda self, home=True: cleared.append(1))
+    chat.run()
+    assert notes.read("caching").endswith("From the chat")
+    assert "TODAY'S QUESTS" in capsys.readouterr().out
+    assert len(cleared) == 1  # only when the chat opened
