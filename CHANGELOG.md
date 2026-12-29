@@ -5,6 +5,7 @@
 - `/note`, `/undo`, `/share` and `/stats` in Ask Pip, run by DevQuest without using your plan's limits.
 - `/quest-plan` in the chat no longer clears the conversation.
 - The landing page's card pictures load sooner.
+- The website moved to https://devquest-claude.pages.dev/, and share captions link there.
 
 ## 0.4.0 (2026-12-29)
 

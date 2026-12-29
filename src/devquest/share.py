@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from . import attempts, paths, rules
 
 # Where people get DevQuest, added to every caption.
-HOMEPAGE = "https://devquest-claude.vercel.app/"
+HOMEPAGE = "https://devquest-claude.pages.dev/"
 PERIODS = {"day": 1, "week": 7, "month": 30}
 TITLES = {"day": "Today", "week": "My week", "month": "My month"}
 # Width and height of each shape.

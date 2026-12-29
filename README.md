@@ -1,6 +1,6 @@
 # DevQuest
 
-**[devquest-claude.vercel.app](https://devquest-claude.vercel.app/)**
+**[devquest-claude.pages.dev](https://devquest-claude.pages.dev/)**
 
 A learning game in your terminal. It gives you daily tasks, interviews you, brings back what you got wrong and rewards real work.
 
