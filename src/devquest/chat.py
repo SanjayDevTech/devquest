@@ -13,7 +13,7 @@ from rich.markup import escape
 from rich.panel import Panel
 from rich.text import Text
 
-from . import DevQuestError, arena, db, engine, home, hud, mascot, paths, ui
+from . import DevQuestError, arena, db, engine, home, hud, mascot, paths, stage, ui
 from .keys import NEWLINE_HELP, newline_keys
 from .slash import Slash
 
@@ -195,7 +195,7 @@ class Screen:
             return allowed
         reason = ""
         if picked and "instead" in picked:
-            reason = input("Do this instead: ")
+            reason = ui.ask("Do this instead: ")
         self.busy()
         return {"behavior": "deny", "message": reason or "The player said no."}
 
@@ -205,7 +205,7 @@ class Screen:
             labels = [o["label"] for o in question.get("options", [])]
             picked = home.choose(question["question"], [*labels, "Something else"])
             if picked in (None, "Something else"):
-                picked = input("Your answer: ")
+                picked = ui.ask("Your answer: ")
             answers[question["question"]] = picked
         self.busy()
         return {"behavior": "allow", "updatedInput": {**given, "answers": answers}}
@@ -244,6 +244,10 @@ def options(resume: str = "", light: bool = False) -> list[str]:
 def run(light: bool = False) -> None:
     if not home.interactive():
         raise DevQuestError("Chat needs a terminal.")
+    stage.show(lambda: _talk(light))
+
+
+def _talk(light: bool) -> None:
     folder = Path.cwd().resolve()
     if not trusted(folder):
         return
@@ -260,14 +264,16 @@ def run(light: bool = False) -> None:
         return made
 
     ui.console().clear()  # Pip at the top, as on every screen
+    stage.heading("Chat")
     session = connect()
     listed = dict(COMMANDS)
     for name in session.commands:  # Claude Code's own commands and your skills
         listed.setdefault(f"/{name}", "Claude Code")
     words = Slash(listed, {"/model": ("auto", *engine.MODELS), "/mode": tuple(MODES)})
-    keys = PromptSession(history=FileHistory(str(paths.home() / "chat_history")),
-                         completer=words, complete_while_typing=True,
-                         key_bindings=newline_keys())
+    history = FileHistory(str(paths.home() / "chat_history"))
+    keys = None if stage.active else PromptSession(
+        history=history, completer=words, complete_while_typing=True,
+        key_bindings=newline_keys())
     ui.console().print(mascot.with_speech(
         "happy", "Ask me anything. I can read and edit files, run commands and search the web."))
     ui.say("/help for commands    Ctrl+C stops a reply    /exit to leave", style="dim")
@@ -275,12 +281,17 @@ def run(light: bool = False) -> None:
     def toolbar() -> str:
         return f" {session.meter.line() or 'ready'} | model: {chosen} "
 
+    def ask() -> str:
+        if stage.active:
+            stage.footer(toolbar().strip())
+            return stage.active.text("you > ", completer=words, history=history)
+        return keys.prompt(FormattedText([("bold ansibrightgreen", "\nyou > ")]),
+                           bottom_toolbar=toolbar)
+
     try:
         while True:
             try:
-                text = keys.prompt(
-                    FormattedText([("bold ansibrightgreen", "\nyou > ")]),
-                    bottom_toolbar=toolbar).strip()
+                text = ask().strip()
             except KeyboardInterrupt:
                 continue
             except EOFError:
@@ -343,7 +354,11 @@ def run(light: bool = False) -> None:
                 elif word == "/game":
                     from . import app
 
-                    app.play()
+                    with stage.kept():
+                        app.play()
+                    stage.heading("Chat")
+                    if stage.active and stage.active.after:
+                        ui.say("The update starts when you leave the chat.")
                 elif word in ("/new", "/resume"):
                     with db.session() as conn:
                         last = db.get_meta(conn, f"chat:{folder}")
@@ -364,11 +379,18 @@ def run(light: bool = False) -> None:
                     screen.calm()
                     with db.session() as conn:
                         db.set_meta(conn, f"chat:{folder}", session.id)
-                    ui.say(session.meter.line(), style="bright_black")
+                    if not stage.active:  # on the screen, the footer shows it
+                        ui.say(session.meter.line(), style="bright_black")
             except DevQuestError as error:
                 screen.calm()
                 ui.say(str(error), style="red")
+            except KeyboardInterrupt:  # Ctrl+C on the screen, outside a reply
+                if not stage.active:
+                    raise
+                screen.calm()
+                ui.say("Stopped.", style="yellow")
     finally:
         screen.calm()
         session.close()
     ui.console().print(mascot.with_speech("happy", "Bye!"))
+    stage.goodbye("Bye!")

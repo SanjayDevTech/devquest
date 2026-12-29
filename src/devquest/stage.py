@@ -531,8 +531,15 @@ class Stage:
 
             return handle
 
+        def height() -> Dimension:
+            """A third of the window, or half when the page doesn't need the room."""
+            rows = self.app.output.get_size().rows
+            free = rows - len(self.lines(self.width)) - 3  # header, blank line and footer
+            return Dimension(min=1, max=max(3, rows // 3, min(rows // 2, free)))
+
         def words() -> list:
-            found = [("class:question", f"? {message}")]
+            more = "  (arrows show more)" if len(choices) + 1 > (height().max or 0) else ""
+            found = [("class:question", f"? {message}"), ("class:quiet", more)]
             for number, choice in enumerate(choices):
                 key = f"{SHORTCUTS[number]}) " if number < len(SHORTCUTS) else "   "
                 style, mark = ("class:selected", " » ") if number == picked else ("", "   ")
@@ -554,8 +561,7 @@ class Stage:
             control = FormattedTextControl(words, focusable=True, show_cursor=False,
                                            key_bindings=bindings,
                                            get_cursor_position=lambda: Point(0, picked + 1))
-            window = Window(control, wrap_lines=False, dont_extend_height=True,
-                            height=self._half)
+            window = Window(control, wrap_lines=False, dont_extend_height=True, height=height)
             return Question("choose", window, window)
 
         try:
@@ -628,8 +634,11 @@ class Stage:
         hints = {"choose": "arrows, Enter  Esc back", "edit": "Ctrl+S save  Ctrl+C leave",
                  "pause": "Enter"}.get(kind, "Ctrl+C stop  PgUp/PgDn scroll")
         width = self.app.output.get_size().columns
-        left = f" {self.meter}"[:max(0, width - len(hints) - 2)]
-        return [("class:quiet", left.ljust(width - len(hints) - 1) + hints + " ")]
+        left = f" {self.meter}"
+        if len(left) + len(hints) + 2 > width:
+            hints = ""  # the model and limits matter more than the key list
+        return [("class:quiet", left.ljust(width - len(hints) - 1)[:width - len(hints) - 1]
+                 + hints + " ")]
 
     def _latest_line(self) -> list:
         def down(event):
