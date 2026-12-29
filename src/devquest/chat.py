@@ -170,11 +170,14 @@ class Screen:
             return self.questions(given)
         if name == "ExitPlanMode":
             self.console.print(Panel(Markdown(given.get("plan", "")), title="Plan"))
-            if home.choose("Go ahead with this plan?", ["Yes", "No, keep planning"]) == "Yes":
+            picked = home.choose("Go ahead with this plan?", ["Yes", "No, keep planning"])
+            self.busy("Pip is working")
+            if picked == "Yes":
                 return {"behavior": "allow", "updatedInput": given}
             return {"behavior": "deny", "message": "The player wants to keep planning."}
         allowed = {"behavior": "allow", "updatedInput": given}
         if name in self.always:
+            self.busy("Pip is working")
             return allowed
         body = Text()
         body.append(summarise(name, given) if name != "Bash" else given.get("command", ""))

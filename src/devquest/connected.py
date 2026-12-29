@@ -42,7 +42,9 @@ def gather(wanted: str) -> str:
 
     def ask(request: dict) -> dict:
         loading.stop()
-        return decide(request)
+        answer = decide(request)
+        loading.__enter__()  # the reading carries on, so show that it does
+        return answer
 
     def seen(event: dict) -> None:
         if event.get("type") == "result":
