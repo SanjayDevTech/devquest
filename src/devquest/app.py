@@ -937,7 +937,6 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                 with db.session() as conn:
                     start = plans.apply(conn, change, moment.date(), moment, use_today)
                 mascot.perform("happy", f"Plan saved. It starts {start}.")
-                stage.goodbye(f"Plan saved. It starts {start}.")
                 return
         message = _with_material(read())
 

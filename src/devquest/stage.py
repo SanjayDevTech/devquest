@@ -701,7 +701,7 @@ class Stage:
             control = FormattedTextControl(words, focusable=True, show_cursor=False,
                                            key_bindings=bindings,
                                            get_cursor_position=lambda: Point(0, picked + 1))
-            window = Window(control, wrap_lines=False, dont_extend_height=True, height=height)
+            window = Window(control, wrap_lines=True, dont_extend_height=True, height=height)
             return Question("choose", window, window)
 
         try:

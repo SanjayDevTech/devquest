@@ -244,10 +244,11 @@ def options(resume: str = "", light: bool = False) -> list[str]:
 def run(light: bool = False) -> None:
     if not home.interactive():
         raise DevQuestError("Chat needs a terminal.")
-    stage.show(lambda: _talk(light))
+    inside = stage.active is not None  # opened from the game's menu
+    stage.show(lambda: _talk(light, inside))
 
 
-def _talk(light: bool) -> None:
+def _talk(light: bool, inside: bool) -> None:
     folder = Path.cwd().resolve()
     if not trusted(folder):
         return
@@ -393,4 +394,5 @@ def _talk(light: bool) -> None:
         screen.calm()
         session.close()
     ui.console().print(mascot.with_speech("happy", "Bye!"))
-    stage.goodbye("Bye!")
+    if not inside:  # the game has its own last line
+        stage.goodbye("Bye!")
