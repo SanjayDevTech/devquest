@@ -1,0 +1,23 @@
+// The leaderboard backend. The website is a separate Pages project (../site).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "devquest",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  // Both values are public: a client id is not a secret, and no client secret is used.
+  "vars": {
+    "GITHUB_CLIENT_ID": "Ov23liikJQTolf1WE8Zt",
+    "SITE_ORIGIN": "https://devquest-claude.pages.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "devquest",
+      "database_id": "4d83eb86-8328-47f9-8d6b-5b5e0d169823",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
