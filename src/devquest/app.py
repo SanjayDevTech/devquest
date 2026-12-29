@@ -4,6 +4,7 @@ Claude only talks and judges. It has no tools: this module reads files, checks p
 and saves results, so every number and rule stays with `quest`.
 """
 
+import re
 import time
 from datetime import datetime
 from importlib import resources
@@ -59,6 +60,7 @@ GAME_COMMANDS = Slash({
     "/attach": "share a file or link while planning",
     "/apps": "read from Notion or another connected app while planning",
     "/quit": "leave without saving",
+    "/exit": "the same as /quit",
 })
 
 
@@ -95,15 +97,23 @@ def _plan() -> tuple[plans.Plan, str]:
 
 
 def read(label: str = "you") -> str:
-    """One line, or a whole paste. /quit and Ctrl+C leave the activity."""
-    try:
-        answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
-                        completer=GAME_COMMANDS, complete_while_typing=True).strip()
-    except (EOFError, KeyboardInterrupt):
-        raise Leave from None
-    if answer == "/quit":
-        raise Leave
-    return answer
+    """One line, or a whole paste. /quit, /exit and Ctrl+C leave the activity."""
+    while True:
+        try:
+            answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
+                            completer=GAME_COMMANDS, complete_while_typing=True).strip()
+        except (EOFError, KeyboardInterrupt):
+            raise Leave from None
+        if answer in ("/quit", "/exit"):
+            raise Leave
+        # An unknown command must not reach Claude Code, which would run it as its own.
+        # Paths such as /home/me/a.py have a second slash, so they pass.
+        command = re.match(r"/[A-Za-z][\w:-]*(?=\s|$)", answer)
+        if command and label.startswith("you") and command[0] not in GAME_COMMANDS.commands:
+            ui.say(f"There's no {command[0]} here. Use: {', '.join(GAME_COMMANDS.commands)}",
+                   style="yellow")
+            continue
+        return answer
 
 
 def confirm(question: str) -> bool:
@@ -885,6 +895,7 @@ def play() -> None:
     if not home_screen():
         _run(setup)
         if not home_screen():
+            ui.say("No plan yet. Run quest again when you're ready.")
             return
         if confirm("Take a starting progress check now? (15-30 min, can wait)"):
             _run(check)

@@ -270,7 +270,7 @@ def run(light: bool = False) -> None:
             if not text:
                 continue
             word, _, rest = text.partition(" ")
-            if word == "/exit":
+            if word in ("/exit", "/quit"):
                 break
             try:
                 if word == "/help":

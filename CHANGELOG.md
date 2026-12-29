@@ -2,6 +2,7 @@
 
 ## 0.2.2 (2026-12-29)
 
+- Fixed: `/exit` or another unknown command while planning ended DevQuest with an error.
 - Share captions link to https://devquest-claude.vercel.app/
 
 ## 0.2.1 (2026-12-29)

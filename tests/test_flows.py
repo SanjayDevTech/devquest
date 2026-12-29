@@ -351,3 +351,14 @@ def test_connected_apps_are_read_only():
     for tool in ("mcp__claude_ai_Notion__notion-update-page", "mcp__x__send_message",
                  "mcp__x__delete_draft", "Bash", "Write"):
         assert not reads_only(tool)
+
+
+def test_game_screens_keep_unknown_commands_from_claude(monkeypatch):
+    from devquest import app
+
+    typed = iter(["/clear", "/compact now", "/home/me/sum.py", "/attach notes.txt", "/exit"])
+    monkeypatch.setattr(app, "prompt", lambda *args, **kwargs: next(typed))
+    assert app.read() == "/home/me/sum.py"
+    assert app.read() == "/attach notes.txt"
+    with pytest.raises(app.Leave):
+        app.read()
