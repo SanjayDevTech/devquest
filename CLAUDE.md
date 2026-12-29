@@ -18,6 +18,7 @@ Read each listed file in full before working on that area. Don't work from memor
 | XP, levels, medals, proof, streak, reviews | `docs/spec/game-rules.md` |
 | Home screen, messages, animations, share cards | `docs/spec/game-feel.md` |
 | Skills, chat skill | `docs/spec/skills.md` |
+| Leaderboards, `server/`, the web pages | `docs/spec/leaderboard.md` |
 | Progress check and `quest progress` | `docs/spec/progress.md` |
 | Progress report (`quest report`) | `docs/spec/progress.md`, `docs/report-plan.md` |
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-29)
+
+- Optional leaderboards: boards for groups of friends (`quest group`, `quest board`) and a public one for people who turn private off. Off until you sign in with GitHub.
+- "Leaderboards" in the game menu, `/board` in the chat, and pages on the website for the public board, your own data and privacy.
+
 ## 0.4.1 (2026-12-29)
 
 - `/note`, `/undo`, `/share` and `/stats` in Ask Pip, run by DevQuest without using your plan's limits.

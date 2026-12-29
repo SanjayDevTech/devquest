@@ -11,7 +11,7 @@ DevQuest is a terminal learning game. It gives daily tasks, interviews the learn
 - DevQuest's own screens (the game and its chat, both from `quest`) drive the user's Claude Code with `claude -p`, with API key variables removed. In game activities Claude has no tools. In chat it has Claude Code's tools, MCP servers and skills, and DevQuest asks the user before anything that needs permission.
 - Each job uses the cheapest model that does it well, and every reply shows the model, context use and the 5-hour and weekly limits.
 - `quest play --classic` plays inside Claude Code instead.
-- No web UI, accounts, cloud services or GitHub Actions.
+- No web UI, accounts, cloud services or GitHub Actions. The one exception is the optional leaderboards (`leaderboard.md`): off until the user signs in, and the game never depends on them.
 
 ## Stack
 

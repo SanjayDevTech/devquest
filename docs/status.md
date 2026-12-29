@@ -4,17 +4,20 @@
 
 All four phases are built, plus the optional LeetCode check, the MCP server question and the `npx` install. Automated tests and ruff pass on Windows.
 
-## Leaderboards (in progress)
+## Leaderboards (built, not live)
 
-- Part A, moving the website from Vercel to Cloudflare Pages: done, at https://devquest-claude.pages.dev/. The Pages project is connected to GitHub (output directory `site`, no build command), so a push to `main` updates the site. `npm run site:dev` in `server/` previews it. `vercel.json` only redirects the old Vercel address there, so the Vercel project stays.
-- Decided 2026-12-29: the website and leaderboard pages are on Pages (`pages.dev`); the backend is a separate Worker and D1 on `workers.dev`. The pages call it from another origin, so it needs CORS and a bearer token, not cookies.
-- Part B, the leaderboards themselves: not started. Wait for the user's "go", then build and test locally and stop before anything is deployed or pushed.
-  - D1 database `devquest` (APAC) exists, id `4d83eb86-8328-47f9-8d6b-5b5e0d169823`. Its tables aren't created yet.
-  - GitHub OAuth app client id (public, no secret needed): `Ov23liikJQTolf1WE8Zt`.
-  - The backend Worker is named `devquest`, on `workers.dev`. Follow the plan approved in plan mode, as changed by the Pages decision above; `docs/leaderboard-plan.md` is an older local draft that the approved plan overrides.
+See `docs/spec/leaderboard.md`. Built and tried locally with a stand-in for GitHub; nothing is deployed or pushed. To go live, in this order:
+
+1. In the GitHub OAuth app, tick "Enable Device Flow".
+2. From `server/`: `npx wrangler d1 migrations apply devquest --remote`, then `npx wrangler deploy`.
+3. Sign in for real with `quest board on`, make a group, and join it from a second GitHub account.
+4. Push. The website and installed copies update from GitHub.
+
+Website: Part A is done, at https://devquest-claude.pages.dev/, deployed by each push to `main`. `vercel.json` only redirects the old Vercel address there, so the Vercel project stays.
 
 ## Not checked yet
 
+- Leaderboards: a real GitHub sign-in, the deployed Worker and its free-plan limits.
 - macOS at all, and Linux, including skipping an animation with a key.
 - A real `quest play` session with the skills, signed in.
 - Asking Claude to follow `INSTALL.md`.

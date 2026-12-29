@@ -27,8 +27,10 @@ devquest/
 │  ├─ checks.py       # phase 2
 │  ├─ attempts.py  cli_progress.py  messages.py  animate.py  statusline.py
 │  ├─ report.py       # phase 2 (pure calculations)
+│  ├─ board.py  cli_board.py  # optional leaderboards
 │  ├─ share.py        # phase 4
 │  └─ data/  messages.toml, templates/{interview-prep,blank}.toml
+├─ server/ site/      # leaderboard backend (Worker, D1) and website (Pages)
 ├─ skills/  shared_rules.md, one source per skill
 ├─ build_skills.py   # shared rules + source = SKILL.md
 ├─ package_skill.py  # phase 3

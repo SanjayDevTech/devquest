@@ -4,7 +4,7 @@
 
 A learning game in your terminal. It gives you daily tasks, interviews you, brings back what you got wrong and rewards real work.
 
-The `quest` command keeps your data and applies the rules. Claude Code skills do the teaching. Everything stays on your machine: no accounts, no web UI, no API key.
+The `quest` command keeps your data and applies the rules. Claude Code skills do the teaching. Your plan, progress and notes stay on your machine, and there is no API key. The only thing that sends anything about your play is the [leaderboards](#leaderboards-optional), which are off unless you turn them on.
 
 ## You need
 
@@ -88,7 +88,7 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 
 `quest` runs the whole game on DevQuest's screen, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
 
-**Ask Pip anything** on the menu gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Type `/` to see command suggestions (Tab picks one), or `/help` for the list. `/note`, `/undo`, `/share`, `/stats`, `/quest-plan` and `/game` run in DevQuest itself, without Claude.
+**Ask Pip anything** on the menu gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Type `/` to see command suggestions (Tab picks one), or `/help` for the list. `/note`, `/undo`, `/share`, `/board`, `/stats`, `/quest-plan` and `/game` run in DevQuest itself, without Claude.
 
 | Work | Model |
 |---|---|
@@ -209,6 +209,29 @@ XP is calculated on your machine, not taken from the file. LeetCode and build pa
 ```text
 quest prove ATTEMPT_ID --file PATH
 ```
+
+## Leaderboards (optional)
+
+Compare weeks with friends. Off until you turn them on; you sign in with GitHub and DevQuest asks for no permissions.
+
+```text
+quest group create "Night owls"
+quest group join CODE
+quest board
+```
+
+| Command | What it does |
+|---|---|
+| `quest board [GROUP] [--last \| --all]` | Your groups' boards. |
+| `quest board global [--last]` | The public board, also on the [website](https://devquest-claude.pages.dev/board.html). |
+| `quest board private off` / `on` | Puts you on the public board, or takes you off. You start private. |
+| `quest board preview` | Shows exactly what would be uploaded. |
+| `quest board web` | Opens your own page, with everything the server holds. |
+| `quest board off` | Stops this computer uploading. |
+| `quest board delete` | Removes your account and its data. |
+| `quest group` | Lists groups. Also `leave`, and for owners `code [--reset]`, `remove NAME` and `delete`. |
+
+Also "Leaderboards" in the game menu and `/board` in the chat. Only dates, kinds and scrambled ids of attempts that earned XP are sent, never topics, notes, goals or your plan. See [privacy](https://devquest-claude.pages.dev/privacy.html). Scores are self-reported: please don't cheat, this is just for fun and learning.
 
 ## Moving to another machine
 

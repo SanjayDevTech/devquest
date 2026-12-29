@@ -17,6 +17,12 @@ check_answers(check_id, n, skill_id, question, answer)
 message_history(category, message_id, shown_at)
 ```
 
+## Leaderboards
+
+No new tables on the player's computer. `meta` keeps `board_user`, `board_handle`, `board_device`, `board_sent` and `board_tried_at`, none of which are exported. The sign-in is in `board.token`, outside the database.
+
+The server's own database is defined in `server/migrations/`: `users`, `devices`, `web_access`, `days`, `weeks`, `groups`, `members`, `snapshots` and `limits` (rate-limit counters).
+
 ## Saved with every attempt
 
 - `day` is the local date. `task_type` is the activity type (LeetCode, concept, duel, build, review, boss, learned, or a plan's own type).
