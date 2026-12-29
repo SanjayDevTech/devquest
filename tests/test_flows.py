@@ -555,6 +555,24 @@ def test_your_own_problem_set_comes_first(game):
     assert [p.title for p in active.topic("arrays").problems] == ["Two Sum"]
 
 
+def test_setup_asks_which_problem_list(monkeypatch):
+    from devquest import app
+
+    with db.session(create=True):
+        pass
+    asked = []
+
+    def choose(question, options):
+        asked.append(question)
+        return "Coding interview template" if "start" in question else options[0]
+
+    monkeypatch.setattr(app.home, "choose", choose)
+    app.setup()
+    assert "problem list" in asked[-1]
+    with db.session() as conn:
+        assert db.get_meta(conn, "problem_list") == "neetcode150"
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 (2026-12-29)
+
+- Setup asks which problem list you want: Blind 75, NeetCode 150 or your own.
+
 ## 0.7.0 (2026-12-29)
 
 - Quests and duels show where to learn the topic: your own links from your plan material, and a few Pip finds. They come back after a partial or miss.

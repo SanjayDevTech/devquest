@@ -115,6 +115,10 @@ def init(template: Annotated[str | None, typer.Option(
         offer_leetcode()
     except typer.Abort:  # no answer to give, or Ctrl+C: these questions are optional
         ui.say("Skipped the optional LeetCode setup.")
+    if text and home.interactive():  # without a template, making the plan asks this
+        from . import app as game
+
+        game.ask_list_for_new_plan()
     ui.say(f"DevQuest is ready. Your data is in {paths.home()}")
     with db.session() as conn:
         has_plan = plans.latest(conn) is not None

@@ -1288,6 +1288,16 @@ def _with_material(message: str) -> str:
         return f"{request}\n{note}\n<attached>\n{found}\n</attached>"
 
 
+def ask_list_for_new_plan() -> None:
+    """Ask which problem list to work through, when a new plan has LeetCode problems."""
+    with db.session() as conn:
+        if plans.latest(conn) is None or db.get_meta(conn, "problem_list"):
+            return
+        plan, _ = plans.load_active(conn, _now().date())
+    if any(leetcode.slug(p.url) for topic in plan.topics for p in topic.problems):
+        choose_problem_list(plan)
+
+
 def setup() -> None:
     """Make the first plan."""
     title("Make your plan", words="Hi, I'm Pip! What are we training for?")
@@ -1308,6 +1318,7 @@ def setup() -> None:
                    "you understood, and ask only what would change the plan, one question at a "
                    "time, at most five.",
                    f"Today is {_now().date()}. Ask what I want to achieve.", True)
+    ask_list_for_new_plan()
 
 
 def change_plan(wanted: str = "") -> None:
