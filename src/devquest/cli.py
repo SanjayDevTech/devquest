@@ -62,18 +62,13 @@ def main_screen(context: typer.Context) -> None:
     """Open the home screen."""
     if context.invoked_subcommand:
         return
-    with db.session() as conn:
-        has_plan = home.dashboard(conn, now().date())
-    if not home.interactive():
+    if home.interactive():
+        from . import app as game
+
+        game.play()
         return
-    start = "Start today's quests" if has_plan else "Make my plan"
-    if not has_plan:
-        actions = {start: None, "Exit": None}
-    else:
-        actions = {start: None, "Due reviews": lambda: due(False), "Stats": lambda: stats(False),
-                   "Show plan": lambda: plan_show(False), "Exit": None}
-    if home.menu(actions) == start:
-        play()
+    with db.session() as conn:
+        home.dashboard(conn, now().date())
 
 
 @app.command()
@@ -103,7 +98,14 @@ def init(template: Annotated[str | None, typer.Option(
     except typer.Abort:  # no answer to give, or Ctrl+C: these questions are optional
         ui.say("Skipped the optional LeetCode setup.")
     ui.say(f"DevQuest is ready. Your data is in {paths.home()}")
-    ui.say("Next, run: quest play")
+    with db.session() as conn:
+        has_plan = plans.latest(conn) is not None
+    if not has_plan and home.interactive() and shutil.which("claude"):
+        from . import app as game
+
+        game.play()  # straight on to making the plan
+    else:
+        ui.say("Next, run: quest play")
 
 
 def offer_leetcode() -> None:
@@ -174,8 +176,14 @@ def offer_leetcode_session() -> None:
 
 
 @app.command()
-def play() -> None:
-    """Open Claude Code in the DevQuest arena."""
+def play(classic: Annotated[bool, typer.Option(
+        "--classic", help="Play inside Claude Code instead.")] = False) -> None:
+    """Play DevQuest on its own screen, taught through your Claude Code."""
+    if not classic:
+        from . import app as game
+
+        game.play()
+        return
     day = now().date()
     with db.session() as conn:
         has_plan = plans.load_active(conn, day) is not None
@@ -321,14 +329,6 @@ def due(as_json: Json = False) -> None:
         ui.say("No reviews due today.")
     for review in reviews:
         ui.say(ui.review_line(review))
-
-
-@app.command("app")
-def app_cmd() -> None:
-    """Prototype: play a concept quest on DevQuest's own screen, using `claude -p`."""
-    from . import app as screen
-
-    screen.play()
 
 
 @app.command("hud")

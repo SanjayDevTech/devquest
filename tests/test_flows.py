@@ -3,6 +3,8 @@ import subprocess
 import sys
 
 import pytest
+from pathlib import Path
+
 from conftest import PLAN, Game
 
 from devquest import DevQuestError, attempts, db, paths, plan, transfer
@@ -304,3 +306,10 @@ def test_the_leetcode_cookie_is_never_exported(game):
         assert secret not in json.dumps(transfer.export_data(conn, game.now))
     assert all(secret not in f.read_text(encoding="utf-8")
                for f in paths.arena().rglob("*") if f.is_file())
+
+
+def test_the_app_has_the_same_plan_format_as_the_skills():
+    root = Path(__file__).resolve().parents[1]
+    packaged = root / "src" / "devquest" / "data" / "plan_format.md"
+    assert packaged.read_text(encoding="utf-8") == (root / "skills" / "plan_format.md").read_text(
+        encoding="utf-8")

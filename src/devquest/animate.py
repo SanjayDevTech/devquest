@@ -95,7 +95,8 @@ def finish(old_fraction: float, new_fraction: float, level_up: int | None,
         def fill(done: float) -> Text:
             start = 0.0 if level_up else old_fraction
             eased = 1 - (1 - done) ** 2
-            return Text(ui.bar(start + (new_fraction - start) * eased), style="cyan")
+            now = start + (new_fraction - start) * eased
+            return Text(ui.bar(now, 40) + f" {round(now * 100):>3}%", style="bold bright_green")
 
         _play(keys, BAR_SECONDS, fill)
         if level_up:

@@ -33,6 +33,7 @@ class Tutor:
         self.prompt_file = self.folder / "tutor.md"
         paths.write_text(self.prompt_file, instructions)
         self.session = ""
+        self.last_text = ""
 
     def ask(self, message: str, on_text: Callable[[str], None] | None = None,
             schema: dict | None = None) -> dict:
@@ -68,4 +69,5 @@ class Tutor:
             raise DevQuestError(f"Claude Code couldn't answer: {reason}\n"
                                 "If you aren't signed in, run 'claude' once and use /login.")
         self.session = result.get("session_id", self.session)
+        self.last_text = str(result.get("result", ""))
         return result
