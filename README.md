@@ -13,18 +13,16 @@ The `quest` command keeps your data and applies the rules. Claude Code skills do
 
 ## Use it yourself
 
-Replace `OWNER/REPO` and `REPO_URL` below with this repository's.
-
 **Ask Claude.** In Claude Code, say:
 
 ```text
-Install DevQuest from REPO_URL by following its INSTALL.md
+Install DevQuest from https://github.com/SanjayDevTech/devquest by following its INSTALL.md
 ```
 
 **Or one command**, if you have Node.js 18 or newer and uv:
 
 ```text
-npx github:OWNER/REPO
+npx github:SanjayDevTech/devquest
 ```
 
 Then run `quest init` and `quest play`.
@@ -32,7 +30,7 @@ Then run `quest init` and `quest play`.
 **Or by hand:**
 
 ```text
-git clone REPO_URL devquest
+git clone https://github.com/SanjayDevTech/devquest devquest
 cd devquest
 uv run install.py
 quest init
