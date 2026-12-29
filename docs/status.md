@@ -8,7 +8,7 @@ All four phases are built, plus the optional LeetCode check, the MCP server ques
 
 - Linux, including skipping an animation with a key.
 - A real `quest play` session with the skills, signed in.
-- `npx github:...` from the published repository, and asking Claude to follow `INSTALL.md`.
+- Asking Claude to follow `INSTALL.md`.
 - The LeetCode account check against a real account, and the MCP server inside Claude Code.
 - Uploading `dist/devquest.zip` to the Claude app.
 - Skipping an animation with a key in a real Windows terminal.

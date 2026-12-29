@@ -25,6 +25,8 @@ Install DevQuest from https://github.com/SanjayDevTech/devquest by following its
 npx github:SanjayDevTech/devquest
 ```
 
+If PowerShell says running scripts is disabled, use `npx.cmd github:SanjayDevTech/devquest`.
+
 Then run `quest init` and `quest play`.
 
 **Or by hand:**
