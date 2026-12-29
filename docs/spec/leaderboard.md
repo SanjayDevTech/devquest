@@ -5,7 +5,7 @@ Optional boards for groups of friends, and one public board. Approved 2026-12-29
 | Board | Who can see it | Who is on it | Periods |
 |---|---|---|---|
 | Group | Its members only | Every member | This week, last week, all time |
-| Global | Anyone, no sign-in | Only people who turned private off | This week, last week (top 100) |
+| Global | Anyone, no sign-in | Only people who turned private off | This week, last week (top 100, and a username lookup) |
 
 - **Off by default.** Opting in shows what is sent, then asks. Turning on, joining or changing a group, `private off`, `web`, `off` and `delete` need a real terminal and the player's own yes, so Claude can't do them.
 - **Offered once:** after the first activity that leaves the player with XP, the game mentions leaderboards (default "Skip for now"); a signed-in player who is private is asked once about the public board. The usual disclosure and yes/no questions still apply.
@@ -14,6 +14,7 @@ Optional boards for groups of friends, and one public board. Approved 2026-12-29
 - **The website shows a person only their own data**, in full, plus the private switch. `quest board web` opens it with a link that works once, for 5 minutes; the session lasts until the tab closes, at most a day.
 - **Opting out is per computer.** Other computers keep uploading, and uploaded data stays until `quest board delete`.
 - **Ranking:** active days, then points. Ties share a rank.
+- **Lookup:** the public board page finds public players by part of a username, so those below the top 100 see their place. At most 10 matches; private and banned players never match.
 
 **Points:** leetcode 30, with hints 15, concept 20, duel 40, build 40, review 10, learned 15 (once a day), a plan's own types 20, boss passed 150 or finished 100 (one a day). Everything but the boss is capped at 250 a day. A plan's own XP values are ignored, so points can differ from `quest stats`.
 
@@ -23,7 +24,7 @@ Optional boards for groups of friends, and one public board. Approved 2026-12-29
 
 **Syncing:** after a `quest` command or a game activity, when what would be sent has changed. At most one try every 10 minutes, 3 seconds at most, silent. Never from `statusline`, `hud` or `leetcode mcp`. Opening a board uploads first. An upload replaces that computer's days in the accepted window, so an undo there lowers the board.
 
-**Limits:** 50 members a group, 10 groups a user, 5 computers a user (a sixth signs out the one unused longest), 50 attempts a day, small requests, and rate limits on sign-in, upload, join and create, counted in D1. A group name is up to 30 letters, digits, spaces and hyphens, since Claude may read it. A removed member can't rejoin. When an owner leaves, the longest-standing member takes over; an empty group is deleted.
+**Limits:** 50 members a group, 10 groups a user, 5 computers a user (a sixth signs out the one unused longest), 50 attempts a day, small requests, and rate limits on sign-in, upload, join, create and lookup, counted in D1. A group name is up to 30 letters, digits, spaces and hyphens, since Claude may read it. A removed member can't rejoin. When an owner leaves, the longest-standing member takes over; an empty group is deleted.
 
 ## Commands
 

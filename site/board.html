@@ -30,6 +30,11 @@
 </header>
 
 <main class="wrap">
+  <form class="find" id="find" role="search">
+    <label for="name">Not in the top 100? Look up a GitHub username.</label>
+    <span><input id="name" maxlength="39" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="username"><button class="main" type="submit">Find</button></span>
+  </form>
+  <div id="found" aria-live="polite"></div>
   <div id="board" aria-live="polite"><p class="quiet">Loading...</p></div>
   <noscript><p>This page needs JavaScript.</p></noscript>
 

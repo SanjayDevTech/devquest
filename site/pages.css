@@ -56,6 +56,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offse
 .place1 .block{height:108px;line-height:108px;background:var(--gold)}
 .place3 .block{height:44px;line-height:44px;font-size:26px;background:var(--coral)}
 .empty{text-align:center;color:var(--cream);margin:18px 0 0}
+.find{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:14px}
+.find span{display:flex;gap:8px;width:100%;max-width:380px}
+.find input{flex:1;min-width:0;font:14px var(--mono);color:var(--cream);background:var(--deep);border:2px solid var(--panel);border-radius:10px;padding:9px 12px}
+.find input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#found>.error{text-align:center}
+#found .bar{visibility:hidden}
 
 .ranking{list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:10px}
 .ranking li{display:grid;grid-template-columns:44px 36px minmax(0,1fr) auto minmax(60px,180px) 90px;gap:14px;align-items:center;background:var(--deep);border:2px solid var(--panel);border-radius:14px;padding:12px 18px;transition:transform .12s,border-color .12s}

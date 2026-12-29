@@ -1,6 +1,9 @@
 // The public board: a podium for the first three, then a row each. Names are only ever added as text.
 (function () {
   var box = document.getElementById("board");
+  var found = document.getElementById("found");
+  var input = document.getElementById("name");
+  var searches = 0;
   var buttons = document.querySelectorAll("[data-period]");
   var el = DevQuest.element;
   var wanted = "";
@@ -67,6 +70,30 @@
     return made;
   }
 
+  function matches(period, name, rows) {
+    if (!rows.length) {
+      return el("p", "No public player called that " + (period === "week" ? "this week" : "last week") +
+        ". You're listed once you've turned private off and played that week.", "empty");
+    }
+    var best = Math.max.apply(null, rows.map(function (row) { return row.points; })) || 1;
+    return ranking(rows, best);
+  }
+
+  // Asked of the server, so it finds people below the top 100 too.
+  function find() {
+    var name = input.value.trim().replace(/^@/, "");
+    var period = wanted;
+    var search = ++searches;
+    if (!name) return found.replaceChildren();
+    found.replaceChildren(el("p", "Looking...", "empty"));
+    DevQuest.call("GET", "/api/global/find?period=" + period + "&name=" + encodeURIComponent(name))
+      .then(function (data) {
+        if (search === searches) found.replaceChildren(matches(period, name, data.rows));
+      }).catch(function (error) {
+        if (search === searches) found.replaceChildren(el("p", error.message, "error"));
+      });
+  }
+
   function day(date) {
     return date.toLocaleDateString(undefined, {month: "short", day: "numeric", timeZone: "UTC"});
   }
@@ -114,7 +141,15 @@
     }).catch(function (error) {
       if (wanted === period) failed(period, error);
     });
+    find();
   }
+
+  document.getElementById("find").addEventListener("submit", function (event) {
+    event.preventDefault();
+    find();
+  });
+  // Emptying the box puts the list away.
+  input.addEventListener("input", function () { if (!input.value.trim()) find(); });
 
   buttons.forEach(function (button) {
     button.addEventListener("click", function () { show(button.dataset.period); });

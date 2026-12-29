@@ -1,6 +1,6 @@
 /** DevQuest's leaderboards: a Worker with a D1 database. The website is on Pages. */
 
-import { globalBoard } from "./global.ts";
+import { find, globalBoard } from "./global.ts";
 import * as groups from "./groups.ts";
 import { Refused } from "./http.ts";
 import type { Context, Env } from "./http.ts";
@@ -19,6 +19,7 @@ const ROUTES: Route[] = [
   ["POST", /^\/api\/web\/link$/, users.webLink],
   ["POST", /^\/api\/web\/session$/, users.webSession],
   ["GET", /^\/api\/global$/, globalBoard],
+  ["GET", /^\/api\/global\/find$/, find],
   ["GET", /^\/api\/groups$/, groups.list],
   ["POST", /^\/api\/groups$/, groups.create],
   ["POST", /^\/api\/groups\/join$/, groups.join],

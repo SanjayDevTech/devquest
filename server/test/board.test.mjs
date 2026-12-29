@@ -128,8 +128,12 @@ test("private and banned people are never on the global board", async () => {
   await call("PUT", "/api/me/private", { private: false }, bob);
   assert.deepEqual(await shown(), ["bob", "alice"]);
   assert.equal((await call("GET", "/api/me", undefined, alice)).rank, 2);
+  const found = async (name) => (await call("GET", `/api/global/find?name=${name}`)).rows;
+  assert.deepEqual((await found("LIC")).map((r) => [r.handle, r.rank]), [["alice", 2]]);
+  assert.equal((await call("GET", "/api/global/find?name=%25")).status, 400);
   await call("PUT", "/api/me/private", { private: true }, bob);
   assert.deepEqual(await shown(), ["alice"]);
+  assert.deepEqual(await found("bob"), []);
 
   await env.DB.batch([ // the documented ban
     env.DB.prepare("UPDATE users SET banned = 1 WHERE handle = 'alice'"),
