@@ -6,7 +6,7 @@ All four phases are built, plus the optional LeetCode check, the MCP server ques
 
 ## Leaderboards (in progress)
 
-- Part A, moving the website from Vercel to Cloudflare Pages: done, at https://devquest-claude.pages.dev/. `npm run site:deploy` in `server/` uploads `site/` after a change. A push does not update the site.
+- Part A, moving the website from Vercel to Cloudflare Pages: done, at https://devquest-claude.pages.dev/. `npm run site:deploy` in `server/` uploads `site/` after a change. A push does not update the site. `vercel.json` only redirects the old Vercel address there, so the Vercel project stays.
 - Decided 2026-12-29: the website and leaderboard pages are on Pages (`pages.dev`); the backend is a separate Worker and D1 on `workers.dev`. The pages call it from another origin, so it needs CORS and a bearer token, not cookies.
 - Part B, the leaderboards themselves: not started.
 

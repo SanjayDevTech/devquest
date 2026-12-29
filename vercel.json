@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "site",
+  "redirects": [
+    { "source": "/:path*", "destination": "https://devquest-claude.pages.dev/:path*", "permanent": true }
+  ]
+}
