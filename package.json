@@ -8,6 +8,7 @@
   "files": [
     "bin",
     "src/**/*.py",
+    "src/**/*.md",
     "src/**/*.toml",
     "src/**/*.ttf",
     "src/**/*.txt",

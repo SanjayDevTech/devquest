@@ -312,3 +312,13 @@ def test_the_app_has_the_same_plan_format_as_the_skills():
     packaged = root / "src" / "devquest" / "data" / "plan_format.md"
     assert packaged.read_text(encoding="utf-8") == (root / "skills" / "plan_format.md").read_text(
         encoding="utf-8")
+
+
+def test_npx_ships_every_data_file():
+    import json
+
+    root = Path(__file__).resolve().parents[1]
+    shipped = json.loads((root / "package.json").read_text(encoding="utf-8"))["files"]
+    data = (root / "src" / "devquest" / "data").rglob("*")
+    missing = [f.name for f in data if f.is_file() and f"src/**/*{f.suffix}" not in shipped]
+    assert not missing
