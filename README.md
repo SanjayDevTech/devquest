@@ -83,8 +83,9 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 |---|---|
 | Reviews, journal, report | Haiku |
 | Quests, code review, progress check | Sonnet |
-| Duel, boss, planning | Opus (Sonnet once your week is 80% used) |
-| Chat | Chosen per message, moving up only. `/model` overrides it |
+| Duel, boss, writing your plan | Opus (Sonnet once your week is 80% used) |
+| Talking about your plan | Sonnet |
+| Chat | Chosen per message. Up to Opus at once, back to Sonnet after three ordinary messages. `/model` overrides it |
 
 Your MCP servers and connectors load into every chat and take up context. To leave them out, start the chat with `quest chat --light`.
 

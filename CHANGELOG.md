@@ -5,6 +5,8 @@
 - Pip's replies are spaced out, with the question in its own box.
 - A tip on how to answer shows as grey text inside the input line. Up to three replies are offered: the arrows
   switch between them and Tab types one in.
+- Fewer Opus messages: planning is talked over on Sonnet and only the plan is written on
+  Opus; chat moves back to Sonnet after three ordinary messages.
 
 ## 0.2.2 (2026-12-29)
 

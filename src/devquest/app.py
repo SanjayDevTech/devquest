@@ -174,6 +174,10 @@ class Chat:
         self.tutor = Tutor(f"{RULES}\n{job}", self.model, self.meter)
         self.fun = fun
 
+    def use(self, task: str) -> None:
+        """Switch model for the next messages; the conversation carries on."""
+        self.model = self.tutor.model = engine.for_task(task)
+
     def usage(self) -> None:
         """Which model answered, and how much room is left."""
         line = self.meter.line() if self.meter.model else self.model
@@ -718,15 +722,18 @@ def progress_report() -> None:
 
 # --- Plans -------------------------------------------------------------------
 
+PLAN_TALK = schema(say=TEXT, ready={"type": "boolean"})
 PLAN_REPLY = schema(say=TEXT, plan=TEXT)
+WRITE_PLAN = ("Write it now. plan: the complete plan TOML. say: a short readable summary and the "
+              "reason for each main choice. No ASK or HINT line: you are asked to save it next.")
 
 
 def _plan_chat(job: str, opening: str, fun: bool) -> None:
     """Talk until a plan file is agreed, then apply it."""
     fmt = (resources.files("devquest") / "data" / "plan_format.md").read_text(encoding="utf-8")
-    chat = Chat(f"{job}\nEach reply has two fields. say: what you tell or ask the player. plan: "
-                "empty while you still need something; otherwise the complete plan TOML, with say "
-                "giving a short readable summary and the reason for each main choice. Never invent "
+    chat = Chat(f"{job}\nWhile talking, reply with say (what you tell or ask the player) and "
+                "ready: true only once you have all you need to write the plan or the change. You "
+                "are then asked to write it, so never put TOML in say. Never invent "
                 "a problem list or a date. Keep existing topic and task ids. Fit daily tasks to "
                 "their "
                 "time. Save only what the plan needs: no contact details, no copy of their "
@@ -734,12 +741,25 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                 "and link, group into topics with area LeetCode, ask whether to replace or add, "
                 "and say how many you read, how many the list claims and what is missing. You "
                 "can't open apps yourself: text from them arrives attached.\n\n" + fmt,
-                fun, "plan")
+                fun, "plan-talk")
     ui.say("/attach FILE OR LINK shares a resume, notes or a problem list.  /apps reads from "
            "Notion or another connected app.  /quit leaves.", style="dim")
     message, problems = opening, 0
+    writing = False
     while True:
-        reply = chat.data(message, PLAN_REPLY, "Pip is planning")
+        if not writing:
+            chat.use("plan-talk")
+            reply = chat.data(message, PLAN_TALK, "Pip is thinking")
+            writing = reply["ready"]
+            if writing:
+                message = WRITE_PLAN
+                continue
+            ui.reply(reply["say"])
+            message = _with_material(read())
+            continue
+        chat.use("plan")
+        reply = chat.data(message, PLAN_REPLY, "Pip is writing your plan")
+        writing = False
         ui.reply(reply["say"])
         text = reply["plan"].strip()
         if text:
@@ -753,6 +773,7 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                 if problems > 3:
                     raise
                 message = f"The plan was rejected: {error}. Fix it and send it again."
+                writing = True
                 continue
             ui.console().print(Panel(escape("\n".join(change.lines[:40]) or "New plan"),
                                      title="What changes"))

@@ -24,12 +24,14 @@ MODELS = ("haiku", "sonnet", "opus")
 TASK_MODELS = {
     "review": "haiku", "learned": "haiku", "report": "haiku",
     "concept": "sonnet", "code": "sonnet", "check": "sonnet",
-    "duel": "opus", "boss": "opus", "plan": "opus",
+    "duel": "opus", "boss": "opus",
+    "plan-talk": "sonnet", "plan": "opus",  # talking it over, then writing the plan file
 }
 HARD = ("architect", "design", "debug", "refactor", "root cause", "race condition", "deadlock",
         "plan ", "review my", "security", "optimi", "prove", "trade-off", "tradeoff")
 EASY = ("hi", "hello", "thanks", "thank you", "what is", "what's", "define", "list ", "show ")
 SAVE_LIMITS_ABOVE = 0.8  # weekly use at which opus work moves to sonnet
+CALM_MESSAGES = 3  # ordinary chat messages in a row before moving back down to sonnet
 
 
 def route(text: str) -> str:
@@ -40,6 +42,20 @@ def route(text: str) -> str:
     if len(text) < 80 and low.startswith(EASY):
         return "haiku"
     return "sonnet"
+
+
+def next_model(current: str, wanted: str, calm: int) -> tuple[str, int]:
+    """`(model for this message, ordinary messages in a row since opus was needed)`.
+
+    Up at once for harder work. Down from opus only after a few ordinary messages, because
+    switching models loses the prompt cache.
+    """
+    if MODELS.index(wanted) > MODELS.index(current):
+        return wanted, 0
+    if current != "opus" or wanted == "opus":
+        return current, 0
+    calm += 1
+    return ("sonnet", 0) if calm >= CALM_MESSAGES else (current, calm)
 
 
 def for_task(task: str) -> str:

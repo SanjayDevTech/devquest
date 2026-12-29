@@ -236,6 +236,7 @@ def run(light: bool = False) -> None:
     screen = Screen()
     chosen = os.environ.get("DEVQUEST_MODEL") or "auto"
     session: engine.Session | None = None
+    calm = 0  # ordinary messages since opus was last needed
 
     def connect(resume: str = "") -> engine.Session:
         model = "sonnet" if chosen == "auto" else chosen
@@ -317,13 +318,10 @@ def run(light: bool = False) -> None:
                            else "New conversation.")
                 else:
                     if chosen == "auto" and not text.startswith("/"):
-                        # Move up for harder work, never back down: switching models
-                        # loses the prompt cache, which costs more than it saves.
                         wanted = engine.route(text)
-                        first = not session.id
-                        higher = engine.MODELS.index(wanted) > \
-                            engine.MODELS.index(session.model)
-                        if first or higher:
+                        if session.id:
+                            wanted, calm = engine.next_model(session.model, wanted, calm)
+                        if not session.id or wanted != session.model:
                             session.set_model(wanted)
                     ui.say(f"[{session.model}]", style="bright_black")
                     screen.busy()

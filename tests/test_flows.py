@@ -392,3 +392,50 @@ def test_tab_types_the_grey_hint(monkeypatch):
             ui.reply(offer)
             keyboard.send_text(keys + "\r")
             assert app.read() == typed
+
+
+def test_chat_leaves_opus_after_ordinary_messages():
+    from devquest import engine
+
+    model, calm = engine.next_model("sonnet", "opus", 0)
+    used = []
+    for wanted in ("sonnet", "haiku", "opus", "sonnet", "sonnet", "sonnet"):
+        model, calm = engine.next_model(model, wanted, calm)
+        used.append(model)
+    assert used == ["opus"] * 5 + ["sonnet"]
+
+
+def test_planning_talks_on_sonnet_and_writes_on_opus(monkeypatch):
+    from devquest import app, engine
+
+    monkeypatch.delenv("DEVQUEST_MODEL", raising=False)
+    monkeypatch.setattr(engine.Meter, "weekly", lambda self: 0.1)
+    replies = iter([{"say": "How long a day?", "ready": False}, {"say": "Got it.", "ready": True},
+                    {"say": "I need one more thing.", "plan": ""},
+                    {"say": "Anything else?", "ready": False}])
+    asked = []
+
+    class Fake:
+        def __init__(self, job, fun, task):
+            self.use(task)
+
+        def use(self, task):
+            self.model = engine.for_task(task)
+
+        def data(self, message, shape, waiting=""):
+            asked.append(self.model)
+            return next(replies)
+
+    typed = iter(["an hour", "a bit more"])
+
+    def answer(*args):
+        try:
+            return next(typed)
+        except StopIteration:
+            raise app.Leave from None
+
+    monkeypatch.setattr(app, "Chat", Fake)
+    monkeypatch.setattr(app, "read", answer)
+    with pytest.raises(app.Leave):
+        app._plan_chat("Make a plan.", "Ask me.", False)
+    assert asked == ["sonnet", "sonnet", "opus", "sonnet"]
