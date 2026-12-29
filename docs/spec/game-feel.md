@@ -15,6 +15,8 @@ It should feel alive and a little playful, like Claude Code, but never slow me d
 - `statusLine` runs `quest statusline`, which prints one line: level, XP, streak and today's progress. It must finish in under 300 ms and never show an error.
 - Skills announce wins in one short line, using the real numbers from the CLI.
 
+- The arena also shows a dashboard when a session starts (`quest hud`), uses a DevQuest output style, and `quest log` prints text banners where animations can't play.
+
 **Messages**
 - Keep all text in one editable `messages.toml`, with at least 20 lines per category. Friends can add their own.
 - Write original lines. Don't use quotes from real people, films, games or songs.

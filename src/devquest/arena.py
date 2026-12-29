@@ -4,13 +4,14 @@ import json
 import os
 import shutil
 import subprocess
+from importlib import resources
 from pathlib import Path
 
 from . import DevQuestError, messages, paths
 
 # Only commands that read. `quest log` can run test commands, so it always asks.
 READ_COMMANDS = ("quest stats", "quest today", "quest due", "quest plan show",
-                 "quest plan path", "quest topic list", "quest progress")
+                 "quest plan path", "quest topic list", "quest progress", "quest hud")
 
 
 # Allowed only exactly as written: with more arguments they could write files.
@@ -32,7 +33,16 @@ def game_settings() -> dict:
         "spinnerVerbs": {"mode": "replace", "verbs": lines.get("loading", [])},
         "spinnerTipsOverride": {"tips": lines.get("tip", []), "excludeDefault": False},
         "statusLine": {"type": "command", "command": "quest statusline", "padding": 0},
+        "outputStyle": "DevQuest",
     }
+
+
+def add_dashboard_hook(settings: dict) -> None:
+    """Show the dashboard when a session starts, beside any hooks the user added."""
+    starts = settings.setdefault("hooks", {}).setdefault("SessionStart", [])
+    if "quest hud --hook" not in json.dumps(starts):
+        starts.append({"matcher": "startup|clear",
+                       "hooks": [{"type": "command", "command": "quest hud --hook"}]})
 
 
 MCP_PACKAGE = "@jinzcdev/leetcode-mcp-server@1.5.1"  # pinned: newer code isn't run unasked
@@ -101,6 +111,10 @@ def ensure() -> Path:
     allow += [rule for rule in allow_rules() if rule not in allow]
     messages.install_user_file()
     settings.update(game_settings())
+    add_dashboard_hook(settings)
+    style = resources.files("devquest") / "data" / "output-style.md"
+    paths.write_text(folder / ".claude" / "output-styles" / "devquest.md",
+                     style.read_text(encoding="utf-8"))
     deny = permissions.setdefault("deny", [])
     if "Read(//**/leetcode.session)" not in deny:
         deny.append("Read(//**/leetcode.session)")

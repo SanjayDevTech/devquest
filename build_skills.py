@@ -5,7 +5,7 @@ from pathlib import Path
 SOURCES = Path(__file__).resolve().parent / "skills"
 PLANNING = ("quest-setup", "quest-plan")
 # These don't get the teaching rules: planning skills, and the check, which allows no hints.
-NO_TEACHING = (*PLANNING, "quest-check")
+NO_TEACHING = (*PLANNING, "quest-check", "quest-menu")
 PARTIALS = ("shared_rules", "cli_rules", "plan_format", "results_format")
 MARKER = "<!-- teaching -->\n"
 

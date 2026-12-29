@@ -25,7 +25,11 @@ def line(today: date) -> str:
         conn.close()
     level = max(progress.level, int(peak[0]) if peak else 1)
     streak = scheduling.streak([d for d, xp in progress.xp_by_day.items() if xp > 0], today)
-    parts = [f"Lv {level} {rules.medal(level)}", f"{progress.xp} XP", f"streak {streak}",
+    start = rules.total_xp_for_level(progress.level)
+    end = progress.next_level_xp
+    filled = 10 if end is None else max(0, min(10, int(10 * (progress.xp - start) / (end - start))))
+    bar = "\u2588" * filled + "\u2591" * (10 - filled)
+    parts = [f"Lv {level} {rules.medal(level)} {bar}", f"{progress.xp} XP", f"streak {streak}",
              f"today {done}/{total}" if total else "today: run quest today"]
     return "DevQuest | " + " | ".join(parts)
 

@@ -7,6 +7,7 @@ Install these to `~/.claude/skills`, so they work in every repo.
 - If `install.py` finds a skill with the same name that it didn't create, it skips that skill and says so clearly.
 
 - `/quest-setup`: makes the first plan, as described above. If a plan already exists, it asks before starting over and keeps all history.
+- `/quest-menu`: the home screen inside Claude Code, with stats and an arrow-key menu of every action. `quest play` opens on it.
 - `/quest`: runs today's tasks one at a time and logs each result.
 - `/quest-duel [topic]`: a mock HLD, LLD, backend or AI agent interview. Asks one question at a time and challenges failures, scale and trade-offs. Ends with a score out of 5, what I missed and a 5-line summary, then logs it.
 - `/quest-review`: quizzes me on due items one at a time and logs each result.

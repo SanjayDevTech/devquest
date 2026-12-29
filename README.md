@@ -80,7 +80,8 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 |---|---|
 | `quest` | Home screen with level, streak, today's quests and a menu. |
 | `quest init [--template NAME]` | Creates the data folder and database. |
-| `quest play` | Opens Claude Code in the arena. |
+| `quest play` | Opens Claude Code in the arena, on the game menu. |
+| `quest hud` | The dashboard Claude Code shows when a session starts. |
 | `quest today` / `quest due` / `quest stats` | Today's tasks, due reviews, your numbers. |
 | `quest log --type T --result pass\|partial\|miss ...` | Saves an attempt. The skills do this for you. |
 | `quest prove ATTEMPT_ID ...` | Adds proof to a pass saved without it. |
@@ -99,6 +100,7 @@ Commands that show data also accept `--json`. `quest COMMAND --help` lists every
 
 | Skill | What it does |
 |---|---|
+| `/quest-menu` | Home screen: stats, quests and an arrow-key menu. |
 | `/quest-setup` | Makes your first plan. |
 | `/quest` | Runs today's tasks one at a time. |
 | `/quest-duel [topic]` | Mock design interview, scored out of 5. |
@@ -201,7 +203,7 @@ This saves a 1080 x 1080 PNG in the `cards` folder inside your data folder and p
 uv tool uninstall devquest
 ```
 
-Then delete the `quest`, `quest-setup`, `quest-duel`, `quest-review`, `quest-boss`, `quest-learn`, `quest-check`, `quest-report` and `quest-plan` folders in `~/.claude/skills`. Delete the data folder too if you want your progress gone.
+Then delete the `quest`, `quest-setup`, `quest-duel`, `quest-review`, `quest-boss`, `quest-learn`, `quest-check`, `quest-report`, `quest-menu` and `quest-plan` folders in `~/.claude/skills`. Delete the data folder too if you want your progress gone.
 
 ## Development
 

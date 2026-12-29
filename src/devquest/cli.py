@@ -21,6 +21,7 @@ from . import (
     cli_progress,
     db,
     home,
+    hud,
     leetcode,
     messages,
     paths,
@@ -97,7 +98,10 @@ def init(template: Annotated[str | None, typer.Option(
                 change = plans.prepare(conn, text, moment.date())
                 plans.apply(conn, change, moment.date(), moment, use_today=True)
                 ui.say(f"Plan created from the {template} template: {paths.plan_file()}")
-    offer_leetcode()
+    try:
+        offer_leetcode()
+    except typer.Abort:  # no answer to give, or Ctrl+C: these questions are optional
+        ui.say("Skipped the optional LeetCode setup.")
     ui.say(f"DevQuest is ready. Your data is in {paths.home()}")
     ui.say("Next, run: quest play")
 
@@ -187,7 +191,7 @@ def play() -> None:
         if not typer.confirm("Continue anyway?", default=False):
             raise typer.Exit(1)
     skills = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skills"
-    skill = "quest" if has_plan else "quest-setup"
+    skill = "quest-menu" if has_plan else "quest-setup"
     if not (skills / skill / "SKILL.md").exists():
         ui.say(f"The /{skill} skill isn't installed. In the DevQuest folder, run: "
                "uv run install.py")
@@ -319,6 +323,23 @@ def due(as_json: Json = False) -> None:
         ui.say(ui.review_line(review))
 
 
+@app.command("hud")
+def hud_cmd(hook: Annotated[bool, typer.Option(
+        "--hook", help="As a Claude Code session-start message.")] = False) -> None:
+    """Print the game dashboard."""
+    try:
+        with db.session() as conn:
+            screen = hud.text(conn, now().date())
+    except Exception:
+        if not hook:
+            raise
+        screen = "DevQuest: run /quest-menu"  # a hook must never show an error
+    if hook:
+        print(json.dumps({"systemMessage": "\n" + screen}))
+    else:
+        print(screen)
+
+
 @app.command()
 def stats(as_json: Json = False) -> None:
     """Show streak, XP, level, weakest topics and days to the goal."""
@@ -424,6 +445,9 @@ def announce(saved: attempts.Recorded, line: str, fun: bool) -> None:
     milestone = next((m for m in animate.STREAK_MILESTONES
                       if saved.streak_before < m <= saved.streak_after), None)
     ui.say(f"Saved. +{saved.xp} XP. {after.xp} XP total.")
+    if not fun:
+        for text in hud.banner(level_up, medal, milestone):
+            ui.say(text)
     if fun:
         animate.finish(level_fraction(before), level_fraction(after), level_up, medal, milestone)
     for text in home.level_lines(after, saved.streak_after):
