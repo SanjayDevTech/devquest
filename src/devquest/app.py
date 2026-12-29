@@ -42,7 +42,10 @@ from .tutor import Tutor
 RESULT = {"type": "string", "enum": ["pass", "partial", "miss"]}
 TEXT = {"type": "string"}
 RULES = """You are Pip, the small mascot and game master of DevQuest, a learning game in a terminal.
-- Plain text only: no markdown headings or tables. Short, lively and concrete.
+- Plain text only: no markdown headings, bold or tables. Short, lively and concrete.
+- Easy to scan: paragraphs of one or two sentences with a blank line between them, and "- " lines
+  for lists.
+- End with the one thing the player must answer or do, on its own line starting "ASK:".
 - One question at a time, then wait. The player answers first; never give the answer before it.
 - Hints only when asked, smallest first.
 - Be honest. No empty praise. After a miss, be kind and say what to fix.
@@ -135,21 +138,10 @@ class Chat:
         ui.say(f"[{line}]", style="bright_black")
 
     def say(self, message: str, waiting: str = "Pip is thinking") -> None:
-        """Send a message and stream the reply."""
-        console = ui.console()
-        with mascot.Loading(waiting, self.fun) as loading:
-            started = False
-
-            def show(text: str) -> None:
-                nonlocal started
-                if not started:
-                    loading.stop()
-                    console.print("\nPip:", style="bold bright_cyan")
-                    started = True
-                console.print(text, end="", markup=False, soft_wrap=True, style="cyan")
-
-            self.tutor.ask(message, on_text=show)
-        console.print()
+        """Send a message and show the reply, laid out for reading."""
+        with mascot.Loading(waiting, self.fun):
+            reply = self.tutor.ask(message)
+        ui.reply(str(reply.get("result", "")))
         self.usage()
 
     def data(self, message: str, shape: dict, waiting: str = "Pip is judging") -> dict:
@@ -212,7 +204,9 @@ def show_verdict(verdict: dict) -> None:
     }.get(result, ("idle", "", "cyan"))
     console = ui.console()
     mascot.perform(mood, words)
-    console.print(Panel(escape(verdict["feedback"]), title=result.upper(), border_style=colour))
+    feedback = "\n\n".join(ui.paragraphs(verdict["feedback"]))
+    console.print(Panel(escape(feedback), title=result.upper(), border_style=colour,
+                        padding=(1, 2)), width=min(console.width, ui.READING_WIDTH))
 
 
 def save(plan, sha, entry: attempts.Entry) -> attempts.Recorded:
@@ -639,7 +633,7 @@ def check() -> None:
         "Pip is writing your questions")["questions"]
     answers = []
     for number, item in enumerate(made, 1):
-        ui.say(f"\n{number}/{len(made)}  {item['skill']}: {item['question']}", style="bold cyan")
+        ui.reply(f"Question {number} of {len(made)}: {item['skill']}\n\nASK: {item['question']}")
         answers.append({**item, "answer": read() or "I don't know"})
     names = list(dict.fromkeys(a["skill"] for a in answers))
     scored = chat.data(
@@ -704,8 +698,7 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
     message, problems = opening, 0
     while True:
         reply = chat.data(message, PLAN_REPLY, "Pip is planning")
-        ui.console().print("\nPip:", style="bold bright_cyan")
-        ui.say(reply["say"], style="cyan")
+        ui.reply(reply["say"])
         text = reply["plan"].strip()
         if text:
             moment = _now()

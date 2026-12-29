@@ -362,3 +362,12 @@ def test_game_screens_keep_unknown_commands_from_claude(monkeypatch):
     assert app.read() == "/attach notes.txt"
     with pytest.raises(app.Leave):
         app.read()
+
+
+def test_the_question_is_separated_from_the_explanation():
+    from devquest import ui
+
+    assert ui.split_ask("A cache is a copy.\n\nASK: When is it stale?") == (
+        "A cache is a copy.", "When is it stale?")
+    assert ui.split_ask("A cache is a copy.\n\nWhen is it stale?")[1] == "When is it stale?"
+    assert len(ui.paragraphs("This is a sentence about caching. " * 12)) == 6

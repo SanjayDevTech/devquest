@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (2026-12-29)
+
+- Pip's replies are spaced out, with the question in its own box.
+
 ## 0.2.2 (2026-12-29)
 
 - Fixed: `/exit` or another unknown command while planning ended DevQuest with an error.
