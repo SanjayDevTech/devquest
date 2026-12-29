@@ -86,7 +86,11 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 
 ## DevQuest's own screen
 
-`quest` runs the whole game on DevQuest's screen, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
+`quest` runs the whole game on DevQuest's own fullscreen display, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
+
+**Getting around.** Scroll with the mouse wheel or PgUp and PgDn; Ctrl+End jumps back to the newest line. Drag to select text and it is copied when you let go (most terminals also let you select the usual way while holding Shift). Menus take arrows, the number or letter shown, or a click. Ctrl+C stops a reply or leaves an activity. When you leave, your terminal is as it was before.
+
+If the fullscreen display doesn't suit your terminal, `quest screen plain` goes back to the plain one (`quest screen full` to return), and `DEVQUEST_SCREEN=plain` does it for one run.
 
 **Ask Pip anything** on the menu gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Enter sends; for a new line press Shift+Enter (or Ctrl+J, which works in every terminal, including over SSH), in chat and in your answers during quests. Type `/` to see command suggestions (Tab picks one), or `/help` for the list. `/note`, `/undo`, `/share`, `/board`, `/stats`, `/quest-plan` and `/game` run in DevQuest itself, without Claude.
 
@@ -125,6 +129,7 @@ You only need `quest`. The rest are shortcuts, or are used by DevQuest and its s
 | `quest init [--template NAME]` | Setup, which `quest` runs for you. Use it to start from a template without Claude. |
 | `quest play --classic` | Plays inside Claude Code instead. It asks you to trust DevQuest's folder the first time. |
 | `quest chat [--light]` | Opens the chat directly. |
+| `quest screen [full\|plain]` | Chooses the fullscreen or plain display. |
 | `quest hud` | The dashboard Claude Code shows when a session starts. |
 | `quest today` / `quest due` / `quest stats` | Today's tasks, due reviews, your numbers. |
 | `quest log --type T --result pass\|partial\|miss ...` | Saves an attempt. The skills do this for you. |

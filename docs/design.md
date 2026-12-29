@@ -19,6 +19,7 @@ devquest/
 │  ├─ __main__.py     # entry point, fast path for statusline
 │  ├─ cli.py          # Typer commands
 │  ├─ home.py         # home screen and menu
+│  ├─ stage.py        # the fullscreen display
 │  ├─ paths.py  db.py
 │  ├─ scheduling.py   # reviews and streak (pure)
 │  ├─ rules.py        # XP, levels, medals, gates (pure)

@@ -14,6 +14,7 @@ Website: Part A is done, at https://devquest-claude.pages.dev/, deployed by each
 
 - Leaderboards: a second real person joining a group, and the free-plan limits under use.
 - macOS at all.
+- The fullscreen display by hand in a real terminal (Windows Terminal, cmd, a Linux desktop): how scrolling, drag to copy and pasting feel, and copying over SSH. It was checked in a simulated terminal on Windows and in tmux on Ubuntu under WSL, with a stand-in for Claude.
 - Linux: on 2026-12-29 the tests, install and the commands that don't need Claude passed on Ubuntu under WSL. Not tried there: anything that talks to Claude, skipping an animation with a key, or a Linux desktop.
 - Shift+Enter with a real key press, on any system. It can't be seen in a Wayland-only terminal or over SSH, where Ctrl+J is the way.
 - A real `quest play` session with the skills, signed in.

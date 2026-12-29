@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (2026-12-29)
+
+- `quest` and the chat now use the whole screen, so old screens no longer pile up. Scroll the conversation with the mouse wheel or PgUp and PgDn, drag to copy, and click menus.
+- Your terminal is as it was when you leave.
+- `quest screen plain` (or `DEVQUEST_SCREEN=plain`) keeps the earlier display.
+
 ## 0.5.2 (2026-12-29)
 
 - A new line in answers and chat: Shift+Enter, or Ctrl+J where a terminal can't report Shift. Enter still sends.

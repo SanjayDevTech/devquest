@@ -9,6 +9,7 @@ Read commands also support `--json`, for the skills to use.
 | `quest play` | Same as `quest`. Hidden from help. |
 | `quest plan` | Changes the plan in a conversation, or makes the first one. Chat's `/quest-plan` does the same. |
 | `quest --version` (`-V`) | Prints the version. The home screen shows it under the title. |
+| `quest screen [full\|plain]` | Shows or saves the display: fullscreen (the default) or plain. `DEVQUEST_SCREEN` overrides it for one run. Not exported. |
 | `quest update [--check] [--auto on\|off]` | Installs the latest version from GitHub. The home screen shows a notice when there is one, checking at most once a day, and sends nothing about the user. |
 | `quest plan show` / `quest plan path` | Shows the current plan, or where its file is. |
 | `quest plan apply FILE` | Checks a changed plan, shows what will change, asks for confirmation, backs up the old plan, then applies it. `--yes` skips the question. |
