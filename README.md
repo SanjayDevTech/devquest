@@ -118,7 +118,7 @@ Not in the chat: IDE integration, image pasting, rewinding, and Claude Code's se
 
 Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers building products on Claude Code's SDK to use API keys rather than route requests through people's plan logins. A shared app using `claude -p` may fall under that, and its billing could change.
 
-While making or changing a plan, `/attach` shares a file, PDF or link, and `/apps` reads from a connected app such as Notion. Pip asks before reading and can't change anything there.
+While making or changing a plan, you can drag a file into your message along with what you want; DevQuest asks before attaching it. `/attach` shares a file, PDF or link, and `/apps` reads from a connected app such as Notion. Pip asks before reading and can't change anything there.
 
 ## Updates
 

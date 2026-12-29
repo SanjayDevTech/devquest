@@ -1,6 +1,7 @@
 """Read what the player points at, so it can be handed to Claude, which has no tools."""
 
 import io
+import re
 import shutil
 import subprocess
 import urllib.error
@@ -59,6 +60,27 @@ def unquote(path: str) -> str:
     if len(path) > 1 and path[0] == path[-1] and path[0] in "'\"":
         return path[1:-1]
     return path
+
+
+# A path in a sentence: quoted, after @, or a bare word ending like a document.
+MENTION = re.compile(r"""@?"([^"\n]+)"|(?<!\S)@?'([^'\n]+)'(?!\w)|(?<!\S)@(\S+)"""
+                     r"""|(?<!\S)(\S+\.(?:pdf|txt|md))(?!\w)""", re.IGNORECASE)
+
+
+def mentioned(message: str) -> list[Path]:
+    """The files a message names, if they are there."""
+    found: dict[Path, None] = {}
+    for groups in MENTION.findall(message):
+        name = next(g for g in groups if g)
+        for candidate in (name, name.rstrip(".,;:!?)")):
+            try:
+                file = Path(candidate).expanduser()
+                if file.is_file():
+                    found[file] = None
+                    break
+            except (OSError, ValueError):
+                pass
+    return list(found)
 
 
 def read(source: str) -> str:

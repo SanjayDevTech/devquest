@@ -654,6 +654,19 @@ def test_a_dragged_in_path_keeps_working_in_quotes(tmp_path):
         assert sources.read(f" {given} ") == "hello"
 
 
+def test_a_file_named_in_a_message_is_found(tmp_path):
+    from devquest import sources
+
+    resume = tmp_path / "my resume.pdf"
+    notes_file = tmp_path / "notes.txt"
+    for file in (resume, notes_file):
+        file.write_text("x")
+    said = f'I\'m after a backend role, see "{resume}" and @{notes_file}. Don\'t skip SQL'
+    assert sources.mentioned(said) == [resume, notes_file]
+    assert sources.mentioned(f"here is '{resume}'") == [resume]
+    assert not sources.mentioned("I can't use e.g. the docs.md file")
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

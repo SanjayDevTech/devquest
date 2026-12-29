@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from difflib import get_close_matches
 from importlib import resources
+from pathlib import Path
 
 from prompt_toolkit import prompt
 from prompt_toolkit.application import get_app
@@ -1278,6 +1279,7 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                 fun, "plan-talk")
     ui.say("/attach FILE OR LINK shares a resume (PDF is fine), notes or a problem list.  "
            "/apps reads from Notion or another connected app.  /quit leaves.", style="dim")
+    ui.say("Or just drag a file into your message, along with what you want.", style="dim")
     message, problems = opening, 0
     writing = False
     while True:
@@ -1333,7 +1335,17 @@ def show_found(found: str) -> None:
 def _with_material(message: str) -> str:
     """Add what the player shares from a file, a link or a connected app."""
     while True:
+        rest = message.removeprefix("/attach").strip()
+        if rest != message and not Path(sources.unquote(rest)).is_file() \
+                and sources.mentioned(rest):
+            message = rest  # a file and words together
         try:
+            if not message.startswith("/") and (files := sources.mentioned(message)):
+                texts = [f"{file.name}:\n{sources.read(str(file))}" for file in files
+                         if confirm(f"Attach {file.name}?")]
+                if not texts:
+                    return message
+                return f"{message}\n<attached>\n" + "\n\n".join(texts) + "\n</attached>"
             if message.startswith("/attach"):
                 found = sources.read(message.removeprefix("/attach"))
             elif message.startswith("/apps") or "notion" in message.lower():

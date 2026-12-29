@@ -3,6 +3,7 @@
 ## 0.8.0 (2026-12-29)
 
 - A new pattern starts with a worked example.
+- When planning, a message can name a file along with what you want, such as your resume and your goal.
 - After three problems of a pattern, its name is hidden until you've answered.
 - Every second review of a problem asks you to solve it again.
 - A pass is provisional until you repeat it days later; `quest stats` shows both counts.
