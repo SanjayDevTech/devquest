@@ -38,7 +38,8 @@ def test_invalid_and_reused_proof_is_rejected(game, tmp_path):
 
 
 @pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
-def test_a_commit_proves_work_once(game, tmp_path):
+def test_a_commit_proves_work_once(game, tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_COMMITTER_DATE", game.now.isoformat())
     repo = tmp_path / "repo"
     repo.mkdir()
 
@@ -48,7 +49,17 @@ def test_a_commit_proves_work_once(game, tmp_path):
             check=True, capture_output=True, text=True).stdout.strip()
 
     git("init", "-q")
-    git("commit", "-q", "--allow-empty", "-m", "work")
+    git("commit", "-q", "--allow-empty", "-m", "empty")
+    with pytest.raises(DevQuestError, match="changes no files"):
+        game.log("build", commit_hash=git("rev-parse", "HEAD"), repo=str(repo))
+    (repo / "work.py").write_text("x = 1\n")
+    git("add", "work.py")
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2020-01-01T12:00:00")
+    git("commit", "-q", "-m", "old work")
+    with pytest.raises(DevQuestError, match="before the task"):
+        game.log("build", commit_hash=git("rev-parse", "HEAD"), repo=str(repo))
+    monkeypatch.setenv("GIT_COMMITTER_DATE", game.now.isoformat())
+    git("commit", "-q", "--amend", "--no-edit", "--reset-author")
     head = git("rev-parse", "HEAD")
     with pytest.raises(DevQuestError, match="doesn't exist"):
         game.log("build", commit_hash="1234567", repo=str(repo))

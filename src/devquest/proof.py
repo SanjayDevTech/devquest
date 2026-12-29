@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from . import DevQuestError
@@ -46,7 +47,7 @@ def _folder(path: str) -> Path:
     return folder
 
 
-def commit(commit_hash: str, repo: str) -> Proof:
+def commit(commit_hash: str, repo: str, since: date) -> Proof:
     folder = _folder(repo)
     if not re.fullmatch(r"[0-9a-fA-F]{7,64}", commit_hash):
         raise DevQuestError("A commit hash is 7 or more letters a-f and digits.")
@@ -54,6 +55,13 @@ def commit(commit_hash: str, repo: str) -> Proof:
     if found.returncode != 0:
         raise DevQuestError(f"Commit {commit_hash} doesn't exist in {folder}")
     full = found.stdout.decode().strip()
+    changed = _git(folder, "show", "-m", "--first-parent", "--format=", "--name-only", full)
+    if not changed.stdout.strip():
+        raise DevQuestError(f"Commit {commit_hash} changes no files, so it proves no work.")
+    when = _git(folder, "show", "-s", "--format=%ct", full).stdout.decode().strip()
+    made = date.fromtimestamp(int(when))
+    if made < since:
+        raise DevQuestError(f"Commit {commit_hash} was made on {made}, before the task on {since}.")
     return Proof("commit", f"commit:{full}", f"{full} in {folder}")
 
 
@@ -129,7 +137,7 @@ def summary(task_type: str, topic: str, item: str, text: str, day: str) -> Proof
 
 
 def check(required: str, *, commit_hash: str | None, repo: str | None, test: str | None,
-          test_dir: str | None, file: str | None) -> Proof:
+          test_dir: str | None, file: str | None, since: date) -> Proof:
     """Verify the one proof given for a code task against what the task allows."""
     given = [kind for kind, value in (("commit", commit_hash), ("test", test), ("file", file))
              if value]
@@ -142,7 +150,7 @@ def check(required: str, *, commit_hash: str | None, repo: str | None, test: str
     if given[0] not in allowed:
         raise DevQuestError(f"This task needs: {wanted}")
     if commit_hash:
-        return globals()["commit"](commit_hash, repo or ".")
+        return globals()["commit"](commit_hash, repo or ".", since)
     if test:
         return test_command(test, test_dir or ".")
     return solution_file(file)

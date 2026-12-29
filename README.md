@@ -96,7 +96,7 @@ Commands that show data also accept `--json`. `quest COMMAND --help` lists every
 ## Game rules in brief
 
 - **XP:** LeetCode 30 (15 with hints), concept 20, duel 40, boss 100 completed or 150 passed, build 40, review 10, something learned 15. Apart from bosses, at most 250 XP counts per day.
-- **Proof:** LeetCode and build tasks earn XP only on a pass with a commit (`--commit HASH --repo FOLDER`), a passing test command (`--test "COMMAND" --dir FOLDER`) or a solution file (`--file PATH`). Other tasks need a saved summary. The same proof never counts twice.
+- **Proof:** LeetCode and build tasks earn XP only on a pass with a commit (`--commit HASH --repo FOLDER`), a passing test command (`--test "COMMAND" --dir FOLDER`) or a solution file (`--file PATH`). Other tasks need a saved summary. A commit must change files and be made no earlier than the day of the task. `/quest` reads your work before logging a pass. The same proof never counts twice.
 - **Levels:** 50 of them. Level L needs `30 * (L - 1)^2` XP. Medals are Bronze (1-9), Silver (10-19), Gold (20-34), Platinum (35-49) and Diamond (50). Reaching 10, 20, 35 and 50 also needs a passed boss. Levels and medals never go down.
 - **Reviews:** after a pass, the next review comes in 1, 3, 7, then 14 days. A miss starts again, a partial repeats the interval. A review earns XP only when it is due.
 - **Streak:** any day with XP counts. One missed day per week is forgiven.

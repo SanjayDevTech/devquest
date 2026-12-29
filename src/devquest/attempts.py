@@ -248,7 +248,8 @@ def record(conn: sqlite3.Connection, plan: Plan, plan_sha: str, entry: Entry,
     if task.proof in rules.CODE_PROOFS:
         if entry.result == "pass":
             found = proof.check(task.proof, commit_hash=entry.commit_hash, repo=entry.repo,
-                                test=entry.test, test_dir=entry.test_dir, file=entry.file)
+                                test=entry.test, test_dir=entry.test_dir, file=entry.file,
+                                since=today)
     else:
         if not notes:
             raise DevQuestError(f"A {entry.task_type} attempt needs a summary: "
@@ -315,7 +316,7 @@ def prove(conn: sqlite3.Connection, plan_for, attempt_id: str, today: date,
         raise DevQuestError("Only a pass can be proven.")
     if conn.execute("SELECT 1 FROM proofs WHERE attempt_id = ?", (row["id"],)).fetchone():
         raise DevQuestError("That attempt already has proof.")
-    found = proof.check(task.proof, **given)
+    found = proof.check(task.proof, since=date.fromisoformat(row["day"]), **given)
     used = conn.execute(
         "SELECT a.day FROM proofs p JOIN attempts a ON a.id = p.attempt_id "
         "WHERE p.fingerprint = ?", (found.fingerprint,)).fetchone()

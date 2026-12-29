@@ -19,6 +19,17 @@ description: DevQuest daily quests. Use only for DevQuest, when the user runs /q
 
 Never write their solution or code for them, and never create proof for them.
 
+## Check the work before logging
+
+Proof only shows that something exists. You decide whether it is right, so always read it.
+
+- **Read it:** the solution file, or `git -C FOLDER show HASH` for a commit. For a test command, read the code and the tests it runs. If you can't read it, say so and don't log a pass.
+- **leetcode:** does it solve this problem? Trace a normal case and the edge cases (empty, one item, duplicates, largest input). Then have them explain the approach and its time and space cost in their own words.
+- **build:** does it do what you agreed? Ask why they chose it, and what breaks it.
+- **pass:** correct, and they can explain it. **partial:** works for some cases, or they can't explain it. **miss:** doesn't solve it, or it is unrelated.
+
+If it falls short, name the failing case and let them fix it before you log. After they have tried, teach: the key idea, the better approach if there is one, and what to remember next time. Put that in the notes.
+
 ## Logging
 
 `quest log --type TYPE --topic ID --result pass|partial|miss --hints N --minutes N`
@@ -28,7 +39,8 @@ Never write their solution or code for them, and never create proof for them.
 - Code tasks earn XP only on a pass with exactly one proof:
   `--file PATH`, or `--commit HASH --repo FOLDER`, or `--test "COMMAND" --dir FOLDER`.
   Without proof, log `partial` or `miss`, or wait until they have it. A pass without proof is refused.
-- Be strict about the result: pass means solved or explained correctly, partial means real gaps.
+  A commit must change files and be made no earlier than the day of the task.
+- Be strict about the result. Never log a pass you haven't checked.
 - Use relative or full paths as they gave them.
 
 End with what they earned today and one thing to focus on next.
