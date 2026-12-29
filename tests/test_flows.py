@@ -439,3 +439,22 @@ def test_planning_talks_on_sonnet_and_writes_on_opus(monkeypatch):
     with pytest.raises(app.Leave):
         app._plan_chat("Make a plan.", "Ask me.", False)
     assert asked == ["sonnet", "sonnet", "opus", "sonnet"]
+
+
+def test_quests_can_be_done_in_any_order(monkeypatch):
+    from devquest import app
+
+    found = [{"title": name, "proof": "none", "done": False, "xp": 10} for name in ("A", "B")]
+    offered = []
+
+    def choose(question, options):
+        offered.append(len(options) - 1)
+        return options[-2]  # the last quest still open
+
+    monkeypatch.setattr(app.home, "choose", choose)
+    monkeypatch.setattr(app.ui, "quest_line", lambda number, quest: f"{number} {quest['title']}")
+    assert app.pick_quest(found, False)["title"] == "B"
+    found[1]["done"] = True
+    assert app.pick_quest(found, False)["title"] == "A"  # one left: straight in
+    assert app.pick_quest(found, True)["title"] == "A"
+    assert offered == [2, 1]

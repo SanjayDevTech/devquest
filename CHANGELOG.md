@@ -7,6 +7,7 @@
   switch between them and Tab types one in.
 - Fewer Opus messages: planning is talked over on Sonnet and only the plan is written on
   Opus; chat moves back to Sonnet after three ordinary messages.
+- Do today's quests in any order.
 
 ## 0.2.2 (2026-12-29)
 

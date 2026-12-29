@@ -483,20 +483,28 @@ def _count() -> tuple[int, int]:
     return sum(q["done"] for q in found), len(found)
 
 
+def pick_quest(found: list, started: bool) -> dict | None:
+    """The quest to do next, in any order. None goes back to the menu."""
+    left = {ui.quest_line(number, q): q for number, q in enumerate(found, 1) if not q["done"]}
+    if len(left) == 1 and not started:
+        return next(iter(left.values()))
+    return left.get(home.choose("Which quest?", [*left, "Back"]))
+
+
 def quests() -> None:
+    started = False
     while True:
         plan, sha = _plan()
         with db.session() as conn:
-            found = [q for q in today.ensure(conn, plan, sha, _now().date()) if not q["done"]]
-        if not found:
+            found = today.ensure(conn, plan, sha, _now().date())
+        if all(q["done"] for q in found):
             break
-        quest = found[0]
+        quest = pick_quest(found, started)
+        if quest is None:
+            return
+        started = True
         (code if quest["proof"] in rules.CODE_PROOFS else concept)(plan, sha, quest)
         offer_card(*_count())
-        if len(found) == 1:
-            break
-        if not confirm("Next quest?"):
-            return
     mascot.perform("happy", "All of today's quests are done!")
 
 
