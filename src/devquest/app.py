@@ -15,6 +15,7 @@ from prompt_toolkit.application import get_app
 from prompt_toolkit.filters import Condition
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.key_binding import KeyBindings, merge_key_bindings
+from rich.markdown import Markdown
 from rich.markup import escape
 from rich.panel import Panel
 
@@ -941,6 +942,16 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
         message = _with_material(read())
 
 
+def show_found(found: str) -> None:
+    """What was read from the player's apps. Claude writes it in Markdown, so lay it out."""
+    if not found:
+        ui.say("Nothing came back.", style="yellow")
+        return
+    console = ui.console()
+    console.print()
+    console.print(Markdown(found, hyperlinks=False), width=min(console.width, 100))
+
+
 def _with_material(message: str) -> str:
     """Add what the player shares from a file, a link or a connected app."""
     while True:
@@ -952,7 +963,7 @@ def _with_material(message: str) -> str:
                     return message
                 found = connected.gather(message.removeprefix("/apps").strip()
                                          or "My learning plan and resume pages.")
-                ui.say(found or "Nothing came back.", style="bright_black")
+                show_found(found)
             else:
                 return message
         except DevQuestError as error:
