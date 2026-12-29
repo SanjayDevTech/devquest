@@ -29,7 +29,7 @@ It should feel alive and a little playful, like Claude Code, but never slow me d
 `quest share --period day|week|month` makes an image in three shapes and a short caption that the user can post themselves.
 
 - The game offers the day's card when about 70% of today's quests are done (the user can finish first) and again at 100%. The art is drawn by the code, with Pip and all text in the image.
-- The caption (not the image) ends with where to get DevQuest. The landing page is the static site in `site/`.
+- The caption ends with where to get DevQuest, and the image shows the same address. The landing page is the static site in `site/`.
 - Save PNGs of 1080 x 1080, 1080 x 1920 (story) and 1920 x 1080 (wide), and print the caption. Make it locally with Pillow and a bundled open-licence font. No online services.
 - Show the streak, XP earned in the period, level, medal and number of tasks completed, laid out as tiles, with today's quests or the active days, progress to the next level and a chart of XP per day (7 days, 30 for a month). Use only real saved data.
 - Use the medals from the level rules, with an original design.

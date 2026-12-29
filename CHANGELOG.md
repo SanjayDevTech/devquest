@@ -5,7 +5,7 @@
 - `quest undo`, and "Undo last entry" in the menu: remove an entry saved by mistake, with its proof and XP.
 - `quest doctor`: checks what DevQuest needs and says how to fix what is missing.
 - Share cards can show names and notes written in Cyrillic, Greek and more accented Latin letters, in Noto Sans.
-- A new share card: tiles and an XP chart, saved in square, story and wide shapes.
+- A new share card: light tiles, an XP chart and the web address, saved in square, story and wide shapes.
 - A new landing page.
 - For development: `uv run python tests/check_links.py` checks the template's LeetCode links.
 

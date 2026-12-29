@@ -6,7 +6,6 @@ paths can't reach the image or the caption.
 
 import math
 import os
-import random
 import shutil
 import sqlite3
 import subprocess
@@ -15,7 +14,7 @@ from datetime import date, timedelta
 from importlib import resources
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from . import attempts, paths, rules
 
@@ -132,10 +131,10 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int) -> list[str]:
 
 # --- The artwork: drawn here, so it is original and works offline ---------------
 
-NIGHT, PANEL, INK = (20, 23, 58), (38, 43, 92), (32, 34, 70)
-CREAM, SOFT = (255, 244, 220), (195, 198, 232)
-GOLD, CORAL, TEAL = (255, 200, 87), (244, 122, 104), (86, 196, 186)
-SHADOW = (10, 12, 34)
+INK, NIGHT, WHITE = (32, 34, 70), (28, 30, 66), (255, 255, 255)
+VIOLET, TEAL, DEEP_TEAL = (92, 79, 204), (86, 196, 186), (27, 122, 113)
+GOLD, CREAM, MUTED = (255, 200, 87), (255, 244, 220), (112, 114, 146)
+PALE, PALE_BAR = (240, 240, 251), (198, 196, 238)
 # Pip in pixels: C body, W screen, K face, Y antenna light, "." empty.
 PIP = (
     "......YY......",
@@ -171,47 +170,57 @@ def _headline(card: Card) -> tuple[str, str, str]:
     return "My ", f"{card.period}.", "Slow and steady."
 
 
-def _backdrop(width: int, height: int, seed: int, party: bool, clear: tuple) -> Image.Image:
-    """A night sky with a dawn glow, a grid of pixels and, for a finished day, confetti."""
-    small = Image.new("RGB", (width // 8, height // 8))
+def _mask(width: int, height: int, radius: int) -> Image.Image:
+    """A rounded rectangle with smooth edges."""
+    big = Image.new("L", (width * 4, height * 4))
+    ImageDraw.Draw(big).rounded_rectangle((0, 0, width * 4 - 1, height * 4 - 1), radius * 4,
+                                          fill=255)
+    return big.resize((width, height), Image.Resampling.LANCZOS)
+
+
+def _gradient(width: int, height: int, first: tuple, last: tuple) -> Image.Image:
+    """`first` at the top left, turning into `last` at the bottom right."""
+    small = Image.new("RGB", (2, 2), _blend(first, last, 0.5))
+    small.putpixel((0, 0), first)
+    small.putpixel((1, 1), last)
+    return small.resize((width, height), Image.Resampling.BILINEAR)
+
+
+def _backdrop(width: int, height: int) -> Image.Image:
+    """A pale wash of lavender and mint."""
+    small = Image.new("RGB", (width // 10, height // 10))
     draw = ImageDraw.Draw(small)
-    reach = math.hypot(*small.size) * 0.75
+    reach = math.hypot(*small.size) * 0.7
     for y in range(small.height):
         for x in range(small.width):
-            dawn = max(0.0, 1 - math.hypot(x - small.width, y - small.height) / reach)
-            dusk = max(0.0, 1 - math.hypot(x, y) / reach)
-            colour = _blend(NIGHT, (150, 78, 112), dawn ** 1.4)
-            draw.point((x, y), fill=_blend(colour, (66, 70, 160), dusk ** 1.6))
-    image = small.resize((width, height), Image.Resampling.BICUBIC)
-    draw = ImageDraw.Draw(image)
-    for y in range(20, height, 40):
-        for x in range(20, width, 40):
-            draw.rectangle((x, y, x + 3, y + 3), fill=_blend(image.getpixel((x, y)), SOFT, 0.14))
-    if party:
-        luck = random.Random(seed)  # the same day draws the same confetti
-        for n in range(width * height // 16000):
-            x, y = luck.randrange(8, width - 20), luck.randrange(8, height - 20)
-            r = luck.choice((8, 10, 14))
-            if any(a - r < x < c and b - r < y < d for a, b, c, d in clear):
-                continue  # keep it off the words
-            draw.rectangle((x, y, x + r, y + r), fill=(GOLD, CORAL, TEAL, CREAM)[n % 4])
-    return image
+            lavender = max(0.0, 1 - math.hypot(x, y) / reach)
+            mint = max(0.0, 1 - math.hypot(x - small.width, y - small.height) / reach)
+            colour = _blend((250, 249, 253), (221, 214, 250), lavender ** 1.3)
+            draw.point((x, y), fill=_blend(colour, (206, 240, 233), mint ** 1.2))
+    return small.resize((width, height), Image.Resampling.BICUBIC)
 
 
-def _pip(draw: ImageDraw.ImageDraw, x: int, y: int, cell: int, flag: tuple) -> None:
-    """Pip with a small flag; (x, y) is the top left."""
-    colours = {"C": TEAL, "W": CREAM, "K": INK, "Y": CORAL}
-    pole = x + 14 * cell + cell // 2
-    draw.line([(pole, y + cell), (pole, y + 14 * cell)], fill=CREAM, width=max(4, cell // 3))
-    draw.polygon([(pole, y + cell), (pole + 6 * cell, y + 3 * cell), (pole, y + 5 * cell)],
-                 fill=flag)
-    for shadow in (cell // 2, 0):
-        for row, line in enumerate(PIP):
-            for column, key in enumerate(line):
-                if key != ".":
-                    left, top = x + column * cell + shadow, y + row * cell + shadow
-                    draw.rectangle((left, top, left + cell - 1, top + cell - 1),
-                                   fill=SHADOW if shadow else colours[key])
+def _panel(image: Image.Image, box: tuple, fill, radius: int = 28) -> None:
+    """A rounded tile floating on a soft shadow. `fill` is a colour or a gradient image."""
+    x0, y0, x1, y1 = box
+    width, height, spread = x1 - x0, y1 - y0, 60
+    shadow = Image.new("L", (width + 2 * spread, height + 2 * spread))
+    shadow.paste(46, (spread, spread + 16), _mask(width, height, radius))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(22))
+    image.paste((64, 58, 128), (x0 - spread, y0 - spread), shadow)
+    content = fill if isinstance(fill, Image.Image) else Image.new("RGB", (width, height), fill)
+    image.paste(content, (x0, y0), _mask(width, height, radius))
+
+
+def _pip(draw: ImageDraw.ImageDraw, x: int, y: int, cell: int, body=TEAL, screen=CREAM,
+         face=INK, light=GOLD) -> None:
+    """Pip in pixels; (x, y) is the top left."""
+    colours = {"C": body, "W": screen, "K": face, "Y": light}
+    for row, line in enumerate(PIP):
+        for column, key in enumerate(line):
+            if key != ".":
+                left, top = x + column * cell, y + row * cell
+                draw.rectangle((left, top, left + cell - 1, top + cell - 1), fill=colours[key])
 
 
 def _text(draw, xy, text: str, size: int, width: float, fill, bold: bool = False,
@@ -219,148 +228,188 @@ def _text(draw, xy, text: str, size: int, width: float, fill, bold: bool = False
     draw.text(xy, text, font=_fit(draw, text, size, int(width), bold), fill=fill, anchor=anchor)
 
 
-def _tile(draw: ImageDraw.ImageDraw, box: tuple, fill: tuple, label: str,
-          ink: tuple) -> None:
-    """A square-cornered tile with a hard shadow and a small label."""
-    x0, y0, x1, y1 = box
-    draw.rounded_rectangle((x0 + 10, y0 + 10, x1 + 10, y1 + 10), radius=14, fill=SHADOW)
-    draw.rounded_rectangle(box, radius=14, fill=fill)
-    _text(draw, (x0 + 26, y0 + 40), label, 22, x1 - x0 - 52, ink, True)
+def _label(draw, x: float, y: float, text: str, fill, size: int = 19,
+           width: float = 2000) -> None:
+    """Small spaced capitals."""
+    spacing = size * 0.14
+    font = _font(size, True, text)
+    while sum(draw.textlength(c, font=font) + spacing for c in text) > width and size > 11:
+        size -= 1
+        spacing = size * 0.14
+        font = _font(size, True, text)
+    for char in text:
+        draw.text((x, y), char, font=font, fill=fill, anchor="ls")
+        x += draw.textlength(char, font=font) + spacing
 
 
-def _tiles(draw: ImageDraw.ImageDraw, card: Card, box: tuple, motto: str) -> None:
+def _address(image: Image.Image, right: int | None, left: int, top: int) -> None:
+    """Where to get DevQuest, as a pill. Give `right` to line its end up there."""
+    draw = ImageDraw.Draw(image)
+    host = HOMEPAGE.split("//")[1].strip("/")
+    name, rest = host.split(".", 1)
+    bold, plain = _font(25, True), _font(25)
+    width = int(draw.textlength(name, font=bold) + draw.textlength("." + rest, font=plain)) + 96
+    if right is not None:
+        left = right - width
+    _panel(image, (left, top, left + width, top + 62), WHITE, 31)
+    draw = ImageDraw.Draw(image)
+    _pip(draw, left + 24, top + 17, 2, VIOLET, WHITE, VIOLET, VIOLET)
+    x = left + 66
+    draw.text((x, top + 31), name, font=bold, fill=INK, anchor="lm")
+    draw.text((x + draw.textlength(name, font=bold), top + 31), "." + rest, font=plain,
+              fill=MUTED, anchor="lm")
+
+
+def _tiles(image: Image.Image, card: Card, box: tuple, motto: str) -> None:
     """The numbers, as a block of tiles filling `box`."""
     x0, y0, x1, y1 = box
-    gap, width, height = 24, x1 - x0, y1 - y0
-    first, second = y0 + int(height * 0.46), y0 + int(height * 0.72)
+    gap, width, height = 18, x1 - x0, y1 - y0
+    first, second = y0 + int(height * 0.48), y0 + int(height * 0.73)
     middle = x0 + width // 2
+    half = (first - y0 - gap) // 2
     medal = _blend(MEDAL_COLOURS[card.medal][0], CREAM, 0.15)
 
-    _tile(draw, (x0, y0, middle - gap // 2, first - gap), GOLD, "XP EARNED", INK)
-    _text(draw, (x0 + 26, first - gap - 34), f"+{card.xp}",
-          min(150, int(height * 0.24)), width // 2 - 64, INK, True)
+    # XP, the big one, with Pip faded into its corner
+    big_w, big_h = middle - gap // 2 - x0, first - y0
+    face = _gradient(big_w, big_h, (112, 98, 222), (38, 146, 150))
+    faded = face.copy()
+    cell = max(9, big_h // 26)
+    _pip(ImageDraw.Draw(faded), big_w - 12 * cell, 24, cell, WHITE, (168, 205, 226), WHITE, WHITE)
+    face = Image.blend(face, faded, 0.3)
+    _panel(image, (x0, y0, x0 + big_w, first), face)
 
-    half = (first - gap - y0 - gap) // 2
-    left, right = middle + gap // 2, x1
-    _tile(draw, (left, y0, right, y0 + half), PANEL, "LEVEL", SOFT)
-    big = min(58, int(half * 0.42))
-    _text(draw, (left + 26, y0 + half - 18), f"{card.level} · {card.medal}", big,
-          right - left - 52, medal, True)
+    left = middle + gap // 2
+    _panel(image, (left, y0, x1, y0 + half), NIGHT)
+    _panel(image, (left, y0 + half + gap, x1, first), WHITE)
+    draw = ImageDraw.Draw(image)
+    _label(draw, x0 + 28, y0 + 46, "XP EARNED", (222, 228, 255))
+    _text(draw, (x0 + 26, first - 34), f"+{card.xp}", min(146, int(big_h * 0.46)),
+          big_w - 56, WHITE, True)
+
+    value = min(52, int(half * 0.42))
+    _label(draw, left + 28, y0 + 38, "LEVEL", (168, 170, 205))
+    _text(draw, (left + 28, y0 + half - 22), f"{card.level} · {card.medal}", value,
+          x1 - left - 56, medal, True)
     top = y0 + half + gap
+    span = (card.end - card.start).days + 1
+    active = sum(1 for xp in card.days[-span:] if xp > 0)
     if card.total:
-        _tile(draw, (left, top, right, first - gap), CREAM, "QUESTS TODAY", INK)
-        _text(draw, (left + 26, first - gap - 18), f"{card.done} of {card.total}", big, 240,
-              INK, True)
+        _label(draw, left + 28, top + 38, "QUESTS TODAY", MUTED)
+        _text(draw, (left + 28, first - 22), f"{card.done} of {card.total}", value, 220,
+              VIOLET, True)
         for n in range(min(card.total, 5)):
-            x = right - 40 - (min(card.total, 5) - 1 - n) * 40
-            y = first - gap - 44
-            draw.rectangle((x - 14, y - 14, x + 14, y + 14), outline=INK, width=4,
-                           fill=TEAL if n < card.done else None)
+            x = x1 - 46 - (min(card.total, 5) - 1 - n) * 36
+            draw.ellipse((x - 12, first - 52, x + 12, first - 28),
+                         fill=TEAL if n < card.done else PALE)
     else:
-        span = (card.end - card.start).days + 1
-        active = sum(1 for xp in card.days[-span:] if xp > 0)
-        _tile(draw, (left, top, right, first - gap), CREAM, "ACTIVE DAYS", INK)
-        _text(draw, (left + 26, first - gap - 18), f"{active} of {span}", big, right - left - 52,
-              INK, True)
+        _label(draw, left + 28, top + 38, "ACTIVE DAYS", MUTED)
+        _text(draw, (left + 28, first - 22), f"{active} of {span}", value, x1 - left - 56,
+              VIOLET, True)
 
-    third = (width - 2 * gap) // 3
-    stats = (("STREAK", str(card.streak), "day" if card.streak == 1 else "days", CORAL),
-             ("DONE", str(card.tasks), "task" if card.tasks == 1 else "tasks", TEAL),
-             ("NEXT LEVEL", f"{card.to_next:.0%}", "", CREAM))
-    for index, (label, value, unit, colour) in enumerate(stats):
-        a = x0 + index * (third + gap)
-        _tile(draw, (a, first, a + third, second - gap), PANEL, label, SOFT)
-        base = second - gap - 24
-        font = _fit(draw, value, 60, third - 120 if unit else third - 52, True)
-        draw.text((a + 26, base), value, font=font, fill=colour, anchor="ls")
-        if unit:
-            _text(draw, (a + 38 + draw.textlength(value, font=font), base), unit, 24, 90, SOFT)
-        else:
-            bar = (a + 26, second - gap - 16, a + third - 26, second - gap - 8)
-            draw.rectangle(bar, fill=NIGHT)
-            draw.rectangle((bar[0], bar[1], bar[0] + (bar[2] - bar[0]) * card.to_next, bar[3]),
-                           fill=GOLD)
+    # Four small ones
+    week = sum(1 for xp in card.days[-7:] if xp > 0)
+    stats = (("STREAK", f"{card.streak}d"), ("TASKS", str(card.tasks)),
+             ("DAYS / WEEK", f"{week}/7"), ("NEXT LEVEL", f"{card.to_next:.0%}"))
+    small = (width - 3 * gap) // 4
+    for index, (label, number) in enumerate(stats):
+        a = x0 + index * (small + gap)
+        _panel(image, (a, first + gap, a + small, second), WHITE, 22)
+        draw = ImageDraw.Draw(image)
+        _label(draw, a + 22, first + gap + 36, label, MUTED, 17, small - 40)
+        _text(draw, (a + 22, second - 22), number, min(56, int((second - first) * 0.36)),
+              small - 40, VIOLET, True)
 
+    # What was learned
     words = card.learned or motto
-    _tile(draw, (x0, second, x1, y1), CREAM, "LEARNED" if card.learned else "NOTE TO SELF", INK)
-    size = 40
-    lines = _wrap(draw, words, _font(size, text=words), width - 52)
-    while len(lines) > 2 and size > 24:
+    _panel(image, (x0, second + gap, x1, y1), WHITE)
+    draw = ImageDraw.Draw(image)
+    _label(draw, x0 + 28, second + gap + 40, "LEARNED" if card.learned else "NOTE TO SELF", MUTED)
+    size = 36
+    lines = _wrap(draw, words, _font(size, text=words), width - 56)
+    while len(lines) > 2 and size > 22:
         size -= 2
-        lines = _wrap(draw, words, _font(size, text=words), width - 52)
-    middle_y = (second + 52 + y1 - 12) / 2
-    for n, line in enumerate(lines[:2]):
-        y = middle_y + (n - (len(lines[:2]) - 1) / 2) * size * 1.35
-        draw.text((x0 + 26, y), line, font=_fit(draw, line, size, width - 52, like=words),
-                  fill=INK, anchor="lm")
+        lines = _wrap(draw, words, _font(size, text=words), width - 56)
+    lines = lines[:2]
+    centre = (second + gap + 50 + y1 - 10) / 2
+    for n, line in enumerate(lines):
+        y = centre + (n - (len(lines) - 1) / 2) * size * 1.3
+        draw.text((x0 + 28, y), line, font=_fit(draw, line, size, width - 56, like=words),
+                  fill=VIOLET, anchor="lm")
 
 
-def _chart(draw: ImageDraw.ImageDraw, card: Card, box: tuple) -> None:
-    """XP for each recent day, the last one highlighted."""
+def _chart(image: Image.Image, card: Card, box: tuple) -> None:
+    """XP for each recent day, the last one highlighted, and the streak under it."""
     x0, y0, x1, y1 = box
     count = len(card.days)
     if not count:
         return
+    draw = ImageDraw.Draw(image)
     step = (x1 - x0) / count
-    gap = 14 if count <= 7 else 6
+    gap = 18 if count <= 7 else 7
     most = max(card.days) or 1
-    floor = y1 - 38
+    floor = y1 - 70
     for n, xp in enumerate(card.days):
-        a, b = x0 + n * step + gap / 2, x0 + (n + 1) * step - gap / 2
-        tall = max(8, (floor - y0) * xp / most)
-        colour = GOLD if n == count - 1 else TEAL if xp else PANEL
-        draw.rectangle((a, floor - tall, b, floor), fill=colour)
+        a = round(x0 + n * step + gap / 2)
+        wide = round(step - gap)
+        tall = max(14, round((floor - y0) * xp / most))
+        colour = VIOLET if n == count - 1 else PALE_BAR if xp else (226, 226, 240)
+        image.paste(colour, (a, floor - tall), _mask(wide, tall, min(12, wide // 2, tall // 2)))
         day = card.end - timedelta(days=count - 1 - n)
         label = f"{day:%a}"[0] if count <= 7 else (
             str(day.day) if (count - 1 - n) % 5 == 0 else "")
         if label:
-            draw.text(((a + b) / 2, y1 - 8), label, font=_font(22, True),
-                      fill=GOLD if n == count - 1 else SOFT, anchor="ms")
+            draw.text((a + wide / 2, floor + 30), label, font=_font(19, True),
+                      fill=VIOLET if n == count - 1 else MUTED, anchor="ms")
+    streak = f"{card.streak}-DAY STREAK" if card.streak else "XP BY DAY"
+    length = sum(draw.textlength(c, font=_font(18, True)) + 18 * 0.14 for c in streak)
+    _label(draw, (x0 + x1 - length) / 2, y1 - 6, streak, MUTED, 18)
 
 
-def _header(draw: ImageDraw.ImageDraw, card: Card, x: int, y: int, width: int,
-            size: int) -> None:
-    """The small line, the headline and who and when; `y` is the top."""
+def _header(image: Image.Image, card: Card, x: int, y: int, width: int, size: int) -> None:
+    """The small line, the headline and, when given, the name; `y` is the top."""
+    draw = ImageDraw.Draw(image)
     plain, accent, _ = _headline(card)
-    _text(draw, (x, y + 26), "D E V Q U E S T", 30, width, GOLD, True)
-    base = y + 40 + size
+    _pip(draw, x, y + 3, 2, DEEP_TEAL, WHITE, DEEP_TEAL, DEEP_TEAL)
+    span = f"{card.end:%d %b %Y}" if card.period == "day" else (
+        f"{card.start:%d %b} - {card.end:%d %b}")
+    _label(draw, x + 42, y + 24, f"DEVQUEST · {span.upper()}", DEEP_TEAL, 21)
+    if card.name:  # "Sam's week.", "Sam's quest complete.", "Sam's day."
+        rest = "" if plain == "My " else plain[:1].lower() + plain[1:]
+        accent = "day." if accent == "Today." else accent
+        plain = f"{card.name}'s {rest}"
+    base = y + 46 + size
     font = _fit(draw, plain + accent, size, width, True)
-    draw.text((x, base), plain, font=font, fill=CREAM, anchor="ls")
-    draw.text((x + draw.textlength(plain, font=font), base), accent, font=font, fill=GOLD,
+    draw.text((x, base), plain, font=font, fill=INK, anchor="ls")
+    draw.text((x + draw.textlength(plain, font=font), base), accent, font=font, fill=VIOLET,
               anchor="ls")
-    span = f"{card.end:%d %B %Y}" if card.period == "day" else (
-        f"{card.start:%d %b} to {card.end:%d %b %Y}")
-    who = f"{card.name}   ·   {span}" if card.name else span
-    _text(draw, (x, base + 56), who, 30, width, SOFT)
 
 
 def render(card: Card, path: Path, shape: str = "square") -> None:
     width, height = SHAPES[shape]
-    party = bool(card.total) and card.done >= card.total
-    header = {"square": (40, 40, 800, 250), "story": (50, 130, 1030, 390),
-              "wide": (60, 70, 800, 300)}[shape]
-    chart = {"square": (40, 870, 1040, 1070), "story": (50, 1340, 1030, 1610),
-             "wide": (60, 770, 800, 1010)}[shape]
-    image = _backdrop(width, height, card.end.toordinal(), party, (header, chart))
-    draw = ImageDraw.Draw(image)
-    flag = _blend(MEDAL_COLOURS[card.medal][0], CREAM, 0.2)
+    image = _backdrop(width, height)
     motto = _headline(card)[2]
 
     if shape == "square":
-        _header(draw, card, 60, 52, 700, 88)
-        _pip(draw, 806, 62, 12, flag)
-        _tiles(draw, card, (60, 268, 1010, 848), motto)
-        _chart(draw, card, (60, 892, 1020, 1052))
+        _address(image, 1020, 0, 34)
+        _header(image, card, 60, 66, 960, 76)
+        _tiles(image, card, (60, 224, 1020, 844), motto)
+        _chart(image, card, (60, 878, 1020, 1056))
     elif shape == "story":
-        _header(draw, card, 70, 150, 930, 120)
-        _tiles(draw, card, (70, 460, 1000, 1300), motto)
-        _chart(draw, card, (70, 1360, 1010, 1600))
-        _pip(draw, 470, 1650, 14, flag)
+        _header(image, card, 70, 170, 940, 92)
+        _tiles(image, card, (70, 390, 1010, 1270), motto)
+        _chart(image, card, (70, 1340, 1010, 1640))
+        ask = "PLAY IT YOURSELF"
+        draw = ImageDraw.Draw(image)
+        length = sum(draw.textlength(c, font=_font(22, True)) + 22 * 0.14 for c in ask)
+        _label(draw, (width - length) / 2, 1738, ask, MUTED, 22)
+        host = HOMEPAGE.split("//")[1].strip("/")
+        _address(image, None, int((width - draw.textlength(host, font=_font(25)) - 108) / 2),
+                 1766)
     else:
-        _header(draw, card, 80, 90, 700, 100)
-        _pip(draw, 250, 370, 24, flag)
-        _chart(draw, card, (80, 790, 780, 1000))
-        _tiles(draw, card, (860, 80, 1830, 990), motto)
+        _header(image, card, 80, 110, 700, 84)
+        _chart(image, card, (80, 430, 780, 800))
+        _address(image, None, 80, 930)
+        _tiles(image, card, (860, 80, 1840, 1000), motto)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, "PNG")
