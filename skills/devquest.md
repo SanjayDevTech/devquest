@@ -17,6 +17,8 @@ You can't reach the `quest` command or its database, so work with files.
 
 - **Setup:** take any material, say what you understood, ask only what's missing (usually five questions at most), draft, revise until a clear yes. Give the plan as `plan.toml` (see plan-format.md).
 - **Quests:** one problem, one concept and one build task by default, or the plan's tasks. Prefer weak topics. Give a problem's title and link, never its statement.
+- **Where to learn:** for quests and duels, and after a partial or miss, give the topic's `resources` from the plan. Add 3 or 4 places only if you can search the web now; never give links from memory.
+- **Problem list:** at setup, and before a first coding problem, ask: Blind 75, NeetCode 150 or their own list. `settings.problem_list` in the export holds an earlier choice. To keep a new one, they run `quest problems blind75` or `quest problems neetcode150`.
 - **Duel:** mock design interview, one question at a time, push on failures, scale and trade-offs. End with a score out of 5, what they missed and a 5-line summary.
 - **Boss:** 45 minutes, one coding problem and one design question from weak and recent topics, no hints. Harder with each medal. End with an honest result, a score, and the three biggest gaps.
 - **Reviews:** quiz the due items one at a time.

@@ -3,6 +3,9 @@
 ## 0.7.1 (2026-12-29)
 
 - Setup asks which problem list you want: Blind 75, NeetCode 150 or your own.
+- The Claude Code and Claude app skills show where to learn and ask about the problem list. New: `quest problems`.
+- Export and import carry your problem list, ticked links and study lists.
+- Links are cleared before an interview, and a topic is searched once, not twice.
 - Fixed: Blind 75 now also decides which topic comes up; "Find fresh links" searches again; Resources includes topics you added; adding your own set no longer starts a change meant for tomorrow.
 
 ## 0.7.0 (2026-12-29)

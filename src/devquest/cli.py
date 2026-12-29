@@ -31,6 +31,7 @@ from . import (
     notes,
     paths,
     rules,
+    study,
     today,
     transfer,
     ui,
@@ -337,7 +338,13 @@ def today_cmd(as_json: Json = False) -> None:
             boss = attempts.boss_info(conn, plan, day)
             check = checks.next_due(conn, day)
             account = bool(leetcode.username(conn))
+        for quest in quests:
+            quest["resources"] = study.resources(plan, quest["topic"], quest["topic_title"])
+        with db.session() as conn:
+            listed = {"name": today.problem_list(conn, plan),
+                      "chosen": bool(db.get_meta(conn, "problem_list"))}
         ui.emit_json({"date": day, "phase": phase.name if phase else None, "quests": quests,
+                      "problem_list": listed,
                       "reviews_due": len(reviews), "boss": boss,
                       "check_due": check is not None and check <= day,
                       "leetcode_account": account})
@@ -831,6 +838,33 @@ def undo(
         attempts.undo(conn, entry["id"])
         after = attempts.progress(conn)
     ui.say(f"Removed. {after.xp} XP total, level {after.level}. {ui.UNDO_NOTE}")
+
+
+@app.command("problems")
+def problems_cmd(
+    name: Annotated[str, typer.Argument(help="blind75, neetcode150 or own.")] = "",
+    links: Annotated[list[str] | None, typer.Argument(help="For own: the problems' links.")] = None,
+) -> None:
+    """Show or choose which problem list comes first."""
+    day = now().date()
+    with db.session() as conn:
+        plan, _ = need_plan(conn, day)
+        if name:
+            if name not in today.LISTS:
+                raise DevQuestError("The list is blind75, neetcode150 or own.")
+            if name == "own":
+                slugs = [found for link in links or [] if (found := leetcode.slug(link))]
+                if not slugs:
+                    raise DevQuestError("Give the LeetCode links of your own set.")
+                missing = set(slugs) - {leetcode.slug(p.url) for t in plan.topics
+                                        for p in t.problems}
+                if missing:
+                    raise DevQuestError("Add these to your plan first: "
+                                        + ", ".join(sorted(missing)))
+                today.set_own_set(conn, plan, slugs, day)
+            else:
+                today.set_problem_list(conn, plan, name, day)
+        ui.say(f"Problem list: {today.problem_list(conn, plan)}")
 
 
 @app.command("share")

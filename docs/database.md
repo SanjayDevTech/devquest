@@ -21,6 +21,8 @@ message_history(category, message_id, shown_at)
 
 No new tables on the player's computer. `meta` keeps `board_user`, `board_handle`, `board_device`, `board_sent` and `board_tried_at`, none of which are exported. The sign-in is in `board.token`, outside the database.
 
+`meta` also keeps the learning choices: `problem_list`, `own_set` and `links_read`. These, and the study lists in the `study` folder, are in an export as `settings` and `study`; an import keeps what is already on the machine.
+
 The server's own database is defined in `server/migrations/`: `users`, `devices`, `web_access`, `days`, `weeks`, `groups`, `members`, `snapshots` and `limits` (rate-limit counters).
 
 ## Saved with every attempt

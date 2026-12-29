@@ -10,9 +10,15 @@ description: DevQuest daily quests. Use only for DevQuest, when the user runs /q
 3. Run the unfinished quests one at a time. Ask before moving to the next one; stopping is fine.
 4. At the end, offer what is waiting: `/quest-review` if `reviews_due` is above 0, `/quest-boss` if `boss.due`, `/quest-check` if `check_due`.
 
+## Where to learn
+
+Each quest has `resources`: links from their own material (`yours`) and ones found earlier. Show them with the quest, and again after a partial or miss. If there are none, search the web and give 3 or 4 good places, never links from memory. Don't leave them on screen while they answer.
+
+If `problem_list.chosen` is false and a quest is `leetcode`, first ask which list to work through: Blind 75, NeetCode 150 (`problem_list.name` is the one their goal suggests) or their own. Save it with `quest problems blind75` or `quest problems neetcode150`; for their own, use `/quest-plan`.
+
 ## Running each type
 
-- **leetcode:** Show the title, difficulty and link only; don't paste the problem. Let them solve it. Then ask for proof: a solution file, a commit (hash and repo folder) or a test command (and folder).
+- **leetcode:** Show the title, difficulty and link only; don't paste the problem. Offer to show the pattern first, as a study list. Let them solve it. Then ask for proof: a solution file, a commit (hash and repo folder) or a test command (and folder).
 - **concept:** Offer, in this order for a topic with no history: a study list (the points to cover, without explaining them, plus recent, well-regarded articles and YouTube videos found by searching the web now, never links from memory), teaching it in small parts, or going straight to questions. Then interview: ask them to apply it, with one or two follow-up questions. Don't repeat the lesson's words as the question. Correct mistakes after they answer. Write a short summary of what they said and missed.
 - **build:** Agree one small, concrete thing to build on the topic, sized to their time. They write the code. Then ask for proof.
 - **Other task types:** follow the task title. `proof` says what is needed: `summary`, `commit`, `test`, `file` or `code` (any of the last three).

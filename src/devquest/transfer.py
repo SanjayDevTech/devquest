@@ -5,6 +5,7 @@ can't invent points.
 """
 
 import json
+import re
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -23,6 +24,8 @@ ATTEMPT_FIELDS = ("id", "day", "created_at", "task_type", "topic_id", "area", "i
                   "source")
 TOPIC_FIELDS = ("id", "title", "area", "source", "created_on", "archived_on")
 CHECK_FIELDS = ("id", "day", "kind", "status", "minutes", "postponed_to")
+SETTINGS = ("problem_list", "own_set", "links_read")  # the player's learning choices
+STUDY_FILE = re.compile(r"[a-z0-9][a-z0-9-]{0,200}\.md")  # a name only, never a path
 
 
 def _rows(conn: sqlite3.Connection, sql: str, *args) -> list[dict]:
@@ -53,6 +56,9 @@ def export_data(conn: sqlite3.Connection, now: datetime) -> dict:
     progress = attempts.progress(conn)
     return {
         "notes": notes.everything(),
+        "settings": {key: value for key in SETTINGS if (value := db.get_meta(conn, key))},
+        "study": {file.name: paths.read_text(file)
+                  for file in sorted((paths.home() / "study").glob("*.md"))},
         "format": FORMAT,
         "version": VERSION,
         "exported_at": now.isoformat(timespec="seconds"),
@@ -185,6 +191,7 @@ def import_data(conn: sqlite3.Connection, data: dict, today: date) -> int:
             _add_check(conn, saved)
         for topic_id, text in data.get("notes", {}).items():
             notes.merge(topic_id, text)
+        _add_learning(conn, data.get("settings", {}), data.get("study", {}))
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise DevQuestError(f"The file is damaged or incomplete ({error}).") from None
 
@@ -198,6 +205,21 @@ def import_data(conn: sqlite3.Connection, data: dict, today: date) -> int:
         paths.write_text(paths.backups() / f"plan-{stamp}.toml", paths.read_text(target))
     paths.write_text(target, newest_text)
     return added
+
+
+def _add_learning(conn: sqlite3.Connection, settings: dict, study: dict) -> None:
+    """Choices and study lists from the other machine. What is already here stays."""
+    for key in ("problem_list", "own_set"):
+        if settings.get(key) and not db.get_meta(conn, key):
+            db.set_meta(conn, key, str(settings[key]))
+    read_links = set(json.loads(settings.get("links_read") or "[]"))
+    if read_links:
+        read_links |= set(json.loads(db.get_meta(conn, "links_read", "[]")))
+        db.set_meta(conn, "links_read", json.dumps(sorted(read_links)))
+    for name, text in study.items():
+        file = paths.home() / "study" / name
+        if STUDY_FILE.fullmatch(name) and not file.exists():
+            paths.write_text(file, text)
 
 
 def _add_check(conn: sqlite3.Connection, check: dict) -> None:

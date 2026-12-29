@@ -14,7 +14,7 @@ Read [plan-format.md](plan-format.md) before writing a plan file.
 5. **Ask only what's missing**, one question at a time, usually no more than five, and only if the answer would change the plan: time per day, deadline, priorities, topics to skip. "Not sure" is always fine.
 6. **Draft the plan** and show a short readable summary with the reason for each main choice, not raw TOML.
 7. **Revise** until they clearly say yes.
-8. **Save.** Write the plan to `plan-draft.toml` in the data folder (`quest plan path --json`), then run `quest plan apply PATH --yes --today`. If it's rejected, fix the named problem and apply again. Then offer a baseline progress check with `/quest-check` (it can be skipped), and the first quest with `/quest`.
+8. **Save.** Write the plan to `plan-draft.toml` in the data folder (`quest plan path --json`), then run `quest plan apply PATH --yes --today`. If it's rejected, fix the named problem and apply again. If the plan has LeetCode problems, ask which list to work through, Blind 75, NeetCode 150 or their own, and save it with `quest problems blind75`, `quest problems neetcode150` or, once their problems are in the plan, `quest problems own LINK LINK`. Then offer a baseline progress check with `/quest-check` (it can be skipped), and the first quest with `/quest`.
 
 ## Problem lists
 
@@ -25,6 +25,8 @@ For a named list (such as Blind 75 or NeetCode 150) or their own list in a link,
 - Ask whether it replaces the current problems or adds to them.
 - If `leetcode` MCP tools are available, use them only to read: look up each problem's difficulty and link. Never create notes or change lists with them.
 - Say how many problems you read and how many the list claims. Name anything missing or guessed, such as a difficulty the source doesn't give.
+
+When they share links for learning a topic, add them to that topic's `resources`.
 
 ## The plan
 

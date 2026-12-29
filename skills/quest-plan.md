@@ -25,6 +25,8 @@ For a named list (such as Blind 75 or NeetCode 150) or their own list in a link,
 - If `leetcode` MCP tools are available, use them only to read: look up each problem's difficulty and link. Never create notes or change lists with them.
 - Say how many problems you read and how many the list claims. Name anything missing or guessed, such as a difficulty the source doesn't give.
 
+- To change which list comes first: `quest problems blind75`, `quest problems neetcode150`, or `quest problems own LINK LINK` for problems already in the plan.
+
 ## Notes
 
 - Removed topics are archived and can come back with their history. Nothing loses XP or streaks.

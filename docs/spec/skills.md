@@ -19,6 +19,8 @@ Install these to `~/.claude/skills`, so they work in every repo.
 
 In these skills, "me" means whoever is using DevQuest. Read their name, level and goal from the plan.
 
+The skills show where to learn each topic and ask which problem list to work through, as the game does. `quest today --json` gives each quest's `resources` and the `problem_list`.
+
 Rules for every skill:
 
 - In every skill except `/quest-setup` and `/quest-plan`, I answer first. Never give the full answer before I try.

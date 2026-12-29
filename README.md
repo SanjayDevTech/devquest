@@ -144,6 +144,7 @@ You only need `quest`. The rest are shortcuts, or are used by DevQuest and its s
 | `quest plan show` / `quest plan path` | Shows the plan, or where its file is. |
 | `quest plan apply FILE [--yes] [--today]` | Checks a changed plan, shows the changes, applies it. |
 | `quest topic add TITLE --area AREA` / `quest topic list` | Manages topics. |
+| `quest problems blind75\|neetcode150` | Chooses the problem list that comes first. |
 | `quest check save --file FILE` / `quest check skip` / `quest check postpone [--days N]` | Progress checks. |
 | `quest progress` | Compares your progress checks. |
 | `quest report --period week\|month\|all [--save FILE.md]` | Progress report. |

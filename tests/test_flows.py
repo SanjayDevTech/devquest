@@ -594,6 +594,26 @@ def test_the_list_picks_the_topic_and_waiting_changes_stay_waiting():
     assert len(today_plan.topic("graphs").problems) == len(later.topic("graphs").problems) == 2
 
 
+def test_learning_choices_move_to_another_machine(game, tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from devquest import study
+    from devquest.cli import app
+
+    monkeypatch.setattr("devquest.cli.now", lambda: game.now)
+    assert CliRunner().invoke(app, ["problems", "blind75"]).exit_code == 0
+    paths.write_text(study.links_file("Caching"), "- A\n  https://example.com/a\n")
+    with db.session() as conn:
+        data = transfer.export_data(conn, game.now)
+    data["study"]["../escape.md"] = "no"
+    monkeypatch.setenv("DEVQUEST_HOME", str(tmp_path / "other"))
+    with db.session(create=True) as conn:
+        transfer.import_data(conn, data, game.now.date())
+        assert db.get_meta(conn, "problem_list") == "blind75"
+    assert study.saved_links("Caching") == [("A", "https://example.com/a")]
+    assert not (tmp_path / "other" / "escape.md").exists()
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

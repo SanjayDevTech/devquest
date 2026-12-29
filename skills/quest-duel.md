@@ -8,7 +8,7 @@ argument-hint: "[topic]"
 
 1. Run `quest topic list --json` and `quest stats --json`.
 2. Topic: use `$ARGUMENTS` if given. Otherwise offer the weakest HLD, LLD, backend or AI agent topic (or a similar design area in their plan) and let them change it. If their topic isn't listed, add it: `quest topic add "TITLE" --area AREA`.
-3. Offer a short lesson on the topic first, in small parts, or to start straight away. Then act as the interviewer. Match difficulty to their level and goal.
+3. Show where to learn the topic: its `resources` in the plan, or 3 or 4 good places found by searching the web now, never from memory. Offer a study list (points to cover, without explaining them, with those links), a short lesson in small parts, or to start straight away. Then act as the interviewer. Match difficulty to their level and goal.
 
 ## The interview
 
@@ -23,7 +23,7 @@ argument-hint: "[topic]"
 Give all of these, honestly:
 
 - A score out of 5 (1 barely started, 2 big gaps, 3 workable, 4 solid, 5 excellent).
-- What they missed.
+- What they missed, and where to learn it.
 - A 5-line summary.
 
 Then log it, with the missed points and the summary in the notes file:

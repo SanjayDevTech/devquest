@@ -123,6 +123,26 @@ def listed(text: str) -> list[tuple[str, str]]:
     return found
 
 
+def subject_of(plan_: "plan.Plan", topic_id: str, title: str) -> str:
+    """What to search for. A coding topic is learned as a pattern."""
+    planned = plan_.topic(topic_id)
+    return f"The {title} pattern for coding interviews" if planned and planned.problems else title
+
+
+def resources(plan_: "plan.Plan", topic_id: str, title: str) -> list[dict]:
+    """Where to learn a topic: the plan's own links, then any already found."""
+    planned = plan_.topic(topic_id)
+    own = [{"title": t, "url": u, "yours": True} for t, u in planned.resources] if planned else []
+    found = saved_links(subject_of(plan_, topic_id, title))
+    return own + [{"title": t, "url": u, "yours": False} for t, u in found]
+
+
+def searched_today(subject: str, day: date) -> bool:
+    """A search that found nothing isn't repeated the same day."""
+    file = links_file(subject)
+    return file.exists() and date.fromtimestamp(file.stat().st_mtime) == day
+
+
 def saved_links(subject: str) -> list[tuple[str, str]]:
     """Links already found for a subject: the short search's, or else the study list's."""
     for file in (links_file(subject), saved(subject)):
@@ -143,8 +163,7 @@ def find_links(subject: str, goal: str, day: date, model: str, meter=None,
     for item in found:
         about = ", ".join(p for p in (item["by"], item["published"]) if p)
         lines += [f"- {item['title']}" + (f" ({about})" if about else ""), f"  {item['url']}"]
-    if found:
-        paths.write_text(links_file(subject), "\n".join(lines) + "\n")
+    paths.write_text(links_file(subject), "\n".join(lines) + "\n")  # even when empty
     return listed("\n".join(lines))
 
 

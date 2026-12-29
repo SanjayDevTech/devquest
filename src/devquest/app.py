@@ -401,20 +401,15 @@ def study_list(chat: Chat, subject: str, goal: str, then: str = "be interviewed"
         text = ""
 
 
-def _subject(plan, topic_id: str, title: str) -> str:
-    """What to search for. A coding topic is learned as a pattern."""
-    planned = plan.topic(topic_id)
-    return f"The {title} pattern for coding interviews" if planned and planned.problems else title
-
-
 def where_to_learn(chat: Chat, plan, topic_id: str, title: str,
-                   heading: str = "Where to learn it", fresh: bool = False) -> None:
+                   heading: str = "Where to learn it", fresh: bool = False,
+                   search: bool = True) -> None:
     """The player's own links for a topic, and ones Pip found, searched for the first time."""
     planned = plan.topic(topic_id)
     own = list(planned.resources) if planned else []
-    subject = _subject(plan, topic_id, title)
+    subject = study.subject_of(plan, topic_id, title)
     found = [] if fresh else study.saved_links(subject)
-    if not found:
+    if not found and search and (fresh or not study.searched_today(subject, _now().date())):
         try:
             with mascot.Loading("Pip is finding good places to learn this", chat.fun) as loading:
                 found = study.find_links(subject, plan.goal, _now().date(),
@@ -430,7 +425,7 @@ def where_to_learn(chat: Chat, plan, topic_id: str, title: str,
         ui.say(f"  {name}\n    {url}")
 
 
-def lesson(chat: Chat, subject: str, seen: bool, goal: str = "") -> str:
+def lesson(chat: Chat, subject: str, seen: bool, goal: str = "", before_teaching=None) -> str:
     """Teach the topic before the interview, unless the player wants to go straight in.
 
     Returns what to tell Claude when the interview opens.
@@ -442,6 +437,8 @@ def lesson(chat: Chat, subject: str, seen: bool, goal: str = "") -> str:
     if picked is None:
         raise Leave
     if picked == test:
+        ui.console().clear()  # any links go off screen, so the answers come from memory
+        title(f"INTERVIEW: {subject}", "boss", "Straight in. Show me.", "magenta")
         return ""
     if picked == links:
         covered = study_list(chat, subject, goal).split("\n## ")[1]
@@ -449,6 +446,8 @@ def lesson(chat: Chat, subject: str, seen: bool, goal: str = "") -> str:
         title(f"INTERVIEW: {subject}", "boss", "Books closed. Now show me.", "magenta")
         return (f"I studied this on my own from these points:\n{covered}\nInterview me across "
                 "them: ask me to apply them to a new situation. ")
+    if before_teaching:
+        before_teaching()
     chat.say(f"Teach me {subject} before interviewing me. Give a first short part: what it is, "
              "why it matters and one concrete example, in under 12 lines. No quiz yet. End by "
              "asking if that's clear.")
@@ -477,14 +476,15 @@ def concept(plan, sha, quest: dict) -> None:
                 "In the interview, have them explain and apply it, then push on the weakest part. "
                 "If asked to teach first, teach clearly in small parts.",
                 plan.fun, "concept")
-    where_to_learn(chat, plan, quest["topic"], subject)
-    opening = lesson(chat, subject, _seen(quest["topic"]), plan.goal)
+    where_to_learn(chat, plan, quest["topic"], subject, search=False)
+    opening = lesson(chat, subject, _seen(quest["topic"]), plan.goal,
+                     lambda: where_to_learn(chat, plan, quest["topic"], subject))
     started = time.monotonic()
     given, hints = chat.rounds(opening + "Ask your first question.", answers=2)
     verdict = chat.data(f"My last answer: {given[-1]}\n\nNow give the verdict.", VERDICT)
     show_verdict(verdict)
-    if verdict["result"] != "pass":
-        where_to_learn(chat, plan, quest["topic"], subject, "To learn what you missed")
+    where_to_learn(chat, plan, quest["topic"], subject,
+                   "To go further" if verdict["result"] == "pass" else "To learn what you missed")
     save(plan, sha, attempts.Entry(quest["type"], verdict["result"], topic=quest["topic"],
                                    hints=hints, minutes=_minutes(started),
                                    notes=verdict["summary"]))
@@ -543,16 +543,15 @@ def code(plan, sha, quest: dict) -> None:
         reply = read("you (ok, or say what to change)")
         if reply.lower() not in ("ok", "yes", "y", ""):
             chat.say(reply + "\nAgree the thing to build, briefly.")
-    if quest["topic_title"]:
+    learn = "Show me the pattern first (fresh blogs and videos)"
+    if quest["type"] == "leetcode" and quest["topic_title"] and home.choose(
+            "Open the link and solve it there.", ["I'm solving it", learn]) == learn:
+        study_list(chat, f"The {quest['topic_title']} pattern for coding interviews",
+                   plan.goal, "solve it")
+        ui.console().clear()
+        _heading(quest)
+    elif quest["topic_title"]:
         where_to_learn(chat, plan, quest["topic"], quest["topic_title"])
-    if quest["type"] == "leetcode" and quest["topic_title"]:
-        learn = "Show me the pattern first (fresh blogs and videos)"
-        if home.choose("Open the link and solve it there.",
-                       ["I'm solving it", learn]) == learn:
-            study_list(chat, f"The {quest['topic_title']} pattern for coding interviews",
-                       plan.goal, "solve it")
-            ui.console().clear()
-            _heading(quest)
     ui.say("\nGo and solve it. Come back here when you're done.", style="bold")
     with db.session() as conn:
         account = attempts.account_problem(conn, plan, quest["type"], quest["topic"],
@@ -710,6 +709,7 @@ def own_set(plan) -> None:
     ui.say("What do you want to practise? Companies, topics, how hard, how many. "
            "/attach FILE OR LINK shares a list. Leave empty to go back.", style="dim")
     coding = [f"{t.id} ({t.title})" for t in plan.topics if t.problems]
+    chat = Chat("Collect practice problems.", plan.fun, "plan")
     while True:
         wanted = _with_material(read())
         if not wanted.strip():
@@ -717,7 +717,8 @@ def own_set(plan) -> None:
         try:
             with mascot.Loading("Pip is collecting your problems", plan.fun) as loading:
                 found = study.find_problems(wanted, coding, _now().date(),
-                                            engine.for_task("plan"), None, loading.step)
+                                            engine.for_task("plan"), chat.meter, loading.step)
+            chat.usage()
         except DevQuestError as error:
             ui.say(str(error), style="red")
             return
@@ -789,7 +790,7 @@ def learning_resources() -> None:
             rows = attempts.topics(conn)  # the plan's, and ones added along the way
         for row in rows:
             topic = plan.topic(row["id"]) or plans.Topic(row["id"], row["title"], row["area"])
-            subject = _subject(plan, topic.id, topic.title)
+            subject = study.subject_of(plan, topic.id, topic.title)
             if topic.resources or study.saved(subject).exists() or study.saved_links(subject):
                 topics[f"{topic.title}  ({topic.area})"] = (topic, subject)
         if not topics:
@@ -847,7 +848,7 @@ def reviews() -> None:
                                        minutes=_minutes(started), notes=verdict["summary"]))
         if verdict["result"] != "pass":
             where_to_learn(chat, plan, item["topic"], item["title"], "To learn what you missed")
-        kept = study.saved(_subject(plan, item["topic"], item["title"]))
+        kept = study.saved(study.subject_of(plan, item["topic"], item["title"]))
         if kept.exists():
             picked = home.choose("You have a study list for this.",
                                  ["Carry on", "Open my study list"])
@@ -891,8 +892,9 @@ def duel() -> None:
                 f"of 50, goal: {plan.goal or 'not stated'}. Start with requirements, then design, "
                 "then push on failures, scale and trade-offs. Challenge vague answers. Don't teach "
                 "during the interview; a lesson beforehand is fine if asked.", plan.fun, "duel")
-    where_to_learn(chat, plan, row["id"], row["title"])
-    opening = lesson(chat, row["title"], row["id"] in results, plan.goal)
+    where_to_learn(chat, plan, row["id"], row["title"], search=False)
+    opening = lesson(chat, row["title"], row["id"] in results, plan.goal,
+                     lambda: where_to_learn(chat, plan, row["id"], row["title"]))
     started = time.monotonic()
     given, hints = chat.rounds(opening + "Open the interview.", answers=20,
                                limit_minutes=30)
@@ -903,8 +905,8 @@ def duel() -> None:
     score = _score(verdict["score"])
     result = "pass" if score >= 4 else "partial" if score >= 3 else "miss"
     show_verdict({"result": result, "feedback": f"Score {score:g}/5\n\n{verdict['feedback']}"})
-    if result != "pass":
-        where_to_learn(chat, plan, row["id"], row["title"], "To learn what you missed")
+    where_to_learn(chat, plan, row["id"], row["title"],
+                   "To go further" if result == "pass" else "To learn what you missed")
     save(plan, sha, attempts.Entry("duel", result, topic=row["id"], score=score, hints=hints,
                                    minutes=_minutes(started),
                                    notes=f"{verdict['summary']}\nMissed: {verdict['feedback']}"))
