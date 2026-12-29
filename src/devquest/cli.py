@@ -855,6 +855,10 @@ def share_cmd(
     ui.say()
     for file in files:
         ui.say(f"Image saved to {file}")
+    if sys.stdin.isatty() and sys.stdout.isatty():  # only the player can pick where it goes
+        from . import app
+
+        app.post_card(card, files)
 
 
 def run() -> None:

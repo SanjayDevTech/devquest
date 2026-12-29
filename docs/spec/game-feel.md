@@ -37,7 +37,7 @@ It should feel alive and a little playful, like Claude Code, but never slow me d
 
 ## Share cards
 
-`quest share --period day|week|month` makes an image in three shapes and a short caption that the user can post themselves.
+`quest share --period day|week|month` makes an image in three shapes and a short caption that the user can post themselves. In a terminal it then asks where to share it (LinkedIn, X, WhatsApp or somewhere else): the picture is copied to the clipboard and a new post opens with the caption filled in, so the user pastes the picture and presses post. DevQuest itself posts nothing.
 
 - The game offers the day's card when about 70% of today's quests are done (the user can finish first) and again at 100%. The art is drawn by the code, with Pip and all text in the image.
 - The caption ends with where to get DevQuest, and the image shows the same address. The landing page is the static site in `site/`.

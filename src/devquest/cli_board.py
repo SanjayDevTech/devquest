@@ -58,12 +58,12 @@ def _sync_now() -> None:
         ui.say(f"Not uploaded: {error}", style="yellow")
 
 
-def _open(address: str) -> None:
-    """Open the browser. Every caller has already shown the address."""
+def open_page(address: str) -> bool:
+    """Open the browser. False when it wasn't opened, so the address still needs showing."""
     desktop = os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
     if stage.active and sys.platform.startswith("linux") and not desktop:
-        return  # a text browser would draw over the screen
-    webbrowser.open(address)
+        return False  # a text browser would draw over the screen
+    return webbrowser.open(address)
 
 
 # --- Signing in ---------------------------------------------------------------
@@ -94,7 +94,7 @@ def sign_in() -> None:
         ui.say(f"\nOpen {address} and enter this code: {board.clean(start['user_code'])}",
                style="bold")
         ui.say("Only enter a code you asked for yourself. Ctrl+C cancels.", style="dim")
-        _open(address)
+        open_page(address)
         wait = max(5, int(start.get("interval") or 5))
         deadline = time.monotonic() + int(start.get("expires_in") or 900)
         while time.monotonic() < deadline:
@@ -228,7 +228,7 @@ def web() -> None:
     link = f"{board.site()}/me.html#{quote(str(code), safe='-_')}"
     ui.say("Your page. The link works once, for 5 minutes. Don't share it:")
     ui.say(link)
-    _open(link)
+    open_page(link)
 
 
 def turn_off() -> None:

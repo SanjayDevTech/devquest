@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.5 (2026-12-29)
+
+- After a share card is made, pick LinkedIn, X or WhatsApp: a new post opens with the caption filled in and the picture is copied, ready to paste.
+
 ## 0.6.4 (2026-12-29)
 
 - An answer that starts with "/", such as an API path, is no longer refused as an unknown command.

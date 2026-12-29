@@ -4,6 +4,7 @@ Claude only talks and judges. It has no tools: this module reads files, checks p
 and saves results, so every number and rule stays with `quest`.
 """
 
+import sys
 import time
 from contextlib import contextmanager
 from datetime import date, datetime
@@ -553,8 +554,36 @@ def share_card() -> None:
     header("Your card is ready!", "happy")
     ui.say(share.caption(card))
     ui.say(f"Saved square, story and wide pictures in {files[0].parent}", style="bright_black")
-    ui.say("Nothing is posted. Share it yourself if you like.", style="dim")
-    share.show(files[0])
+    post_card(card, files)
+
+
+def post_card(card: share.Card, files: list) -> None:
+    """Start a post where the player picks. They paste the picture and press post themselves."""
+    later, other = "Not now, just show me the picture", "Somewhere else"
+    where = home.choose("Share it where? Nothing is posted until you post it.",
+                        [*share.POSTS, other, later])
+    if where not in (*share.POSTS, other):
+        share.show(files[0])
+        return
+    paste = "Cmd+V" if sys.platform == "darwin" else "Ctrl+V"
+    shaped = dict(zip(share.SHAPES, files, strict=True))
+    picture = shaped[share.POSTS[where][1] if where in share.POSTS else "square"]
+    words = share.caption(card)
+    if where == other:
+        stage.copy_text(words)
+        ui.say(f"The caption is copied. Paste it with {paste}.", style="bold")
+        pause("Press Enter to copy the picture next")
+    copied = share.copy_picture(picture)
+    if where in share.POSTS:
+        address = share.post_address(where, words)
+        if not cli_board.open_page(address):
+            ui.say(f"Open this to start the post:\n{address}")
+    if copied:
+        ui.say(f"The picture is copied. Press {paste} in your post to add it, check it, then "
+               "post.", style="bold green")
+    else:
+        ui.say(f"Couldn't copy the picture. Drag it into your post: {picture}", style="yellow")
+        share.show(picture.parent)
 
 
 def offer_card(done: int, total: int) -> None:

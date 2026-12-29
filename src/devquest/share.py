@@ -10,6 +10,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import urllib.parse
 from dataclasses import dataclass
 from datetime import date, timedelta
 from importlib import resources
@@ -23,6 +24,13 @@ from . import attempts, paths, rules
 HOMEPAGE = "https://devquest-claude.pages.dev/"
 PERIODS = {"day": 1, "week": 7, "month": 30}
 TITLES = {"day": "Today", "week": "My week", "month": "My month"}
+# Where a new post opens with the caption filled in. None of these can take a picture from a link,
+# so the player pastes it. LinkedIn's address is not one it documents.
+POSTS = {
+    "LinkedIn": ("https://www.linkedin.com/feed/?shareActive=true&text=", "wide"),
+    "X": ("https://x.com/intent/post?text=", "wide"),
+    "WhatsApp": ("https://wa.me/?text=", "square"),
+}
 # Width and height of each shape.
 SHAPES = {"square": (1080, 1080), "story": (1080, 1920), "wide": (1920, 1080)}
 MEDAL_COLOURS = {
@@ -441,5 +449,41 @@ def show(path: Path) -> bool:
         else:
             return False
     except OSError:
+        return False
+    return True
+
+
+def post_address(where: str, words: str) -> str:
+    return POSTS[where][0] + urllib.parse.quote(words, safe="")
+
+
+def copy_picture(path: Path) -> bool:
+    """Put the picture on the clipboard, ready to paste. False when that can't be done."""
+    given = None
+    if os.name == "nt":
+        # The path goes in a variable, so nothing in it is read as part of the script.
+        script = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing; "
+                  "$picture = [Drawing.Image]::FromFile($env:DEVQUEST_CARD); "
+                  "[Windows.Forms.Clipboard]::SetImage($picture); $picture.Dispose()")
+        command = [shutil.which("powershell"), "-NoProfile", "-STA", "-Command", script]
+    elif sys.platform == "darwin":
+        command = [shutil.which("osascript"), "-e", "on run argv", "-e",
+                   "set the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)",
+                   "-e", "end run", str(path)]
+    elif os.environ.get("WAYLAND_DISPLAY"):
+        command = [shutil.which("wl-copy"), "--type", "image/png"]
+        given = path.read_bytes()
+    elif os.environ.get("DISPLAY"):
+        command = [shutil.which("xclip"), "-selection", "clipboard", "-t", "image/png", "-i",
+                   str(path)]
+    else:
+        return False
+    if not command[0]:
+        return False
+    try:
+        subprocess.run(command, input=given, stdin=subprocess.DEVNULL if given is None else None,
+                       env={**os.environ, "DEVQUEST_CARD": str(path)}, check=True, timeout=30,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
         return False
     return True

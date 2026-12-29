@@ -45,6 +45,7 @@ from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.layout.menus import CompletionsMenu
 from prompt_toolkit.layout.processors import AfterInput, BeforeInput, ConditionalProcessor
 from prompt_toolkit.mouse_events import MouseButton, MouseEventType
+from prompt_toolkit.output.defaults import create_output
 from prompt_toolkit.styles import Style
 from rich.console import Console
 from rich.markdown import Markdown
@@ -287,6 +288,11 @@ def copy(text: str, output) -> None:
     # Ask the terminal itself (OSC 52). This also works over SSH, where the terminal allows it.
     output.write_raw(f"\x1b]52;c;{base64.b64encode(text.encode('utf-8')).decode()}\x07")
     output.flush()
+
+
+def copy_text(text: str) -> None:
+    """Copy from either display."""
+    copy(text, active.app.output if active else create_output())
 
 
 def _marked(line: list, first: int, last: int) -> list:

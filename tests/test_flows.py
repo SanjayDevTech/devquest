@@ -488,6 +488,21 @@ def test_an_answer_may_start_with_a_slash(monkeypatch):
     assert app.read("you") == "/todos"
 
 
+def test_sharing_opens_a_filled_in_post_and_copies_the_picture(monkeypatch, tmp_path):
+    from datetime import date
+
+    from devquest import app, share
+
+    card = share.Card("day", date(2031, 3, 5), date(2031, 3, 5), 3, 40, 2, "Bronze", 2)
+    opened, copied = [], []
+    monkeypatch.setattr(app.home, "choose", lambda question, options: "X")
+    monkeypatch.setattr(app.cli_board, "open_page", lambda address: opened.append(address) or True)
+    monkeypatch.setattr(share, "copy_picture", lambda path: copied.append(path.name) or True)
+    app.post_card(card, [tmp_path / f"{shape}.png" for shape in share.SHAPES])
+    assert opened[0].startswith("https://x.com/intent/post?text=My%20day%20on%20DevQuest")
+    assert "\n" not in opened[0] and copied == ["wide.png"]
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 
