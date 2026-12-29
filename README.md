@@ -91,6 +91,8 @@ Your MCP servers and connectors load into every chat and take up context. `quest
 
 Every reply shows the model, context use and your 5-hour and weekly limits. `DEVQUEST_MODEL=sonnet` forces one model.
 
+Before a concept quest or duel you can get a study list: what to cover, with blogs and videos searched for at that moment. Dead links are dropped and lists are saved in the `study` folder of your data folder. Searching uses more of your plan than a normal reply.
+
 Not in `quest chat`: IDE integration, image pasting, rewinding, and Claude Code's settings and sign-in screens. Use `claude` for those, or `quest play --classic`.
 
 Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers building products on Claude Code's SDK to use API keys rather than route requests through people's plan logins. A shared app using `claude -p` may fall under that, and its billing could change.

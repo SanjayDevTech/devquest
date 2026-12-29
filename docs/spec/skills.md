@@ -8,7 +8,7 @@ Install these to `~/.claude/skills`, so they work in every repo.
 
 - `/quest-setup`: makes the first plan, as described above. If a plan already exists, it asks before starting over and keeps all history.
 - `/quest-menu`: the home screen inside Claude Code, with stats and an arrow-key menu of every action. `quest play` opens on it.
-- `/quest`: runs today's tasks one at a time and logs each result. Concept quests and duels offer a short lesson before the interview.
+- `/quest`: runs today's tasks one at a time and logs each result. Concept quests and duels first offer a study list (points to cover, with articles and videos searched for on demand) or a short lesson.
 - `/quest-duel [topic]`: a mock HLD, LLD, backend or AI agent interview. Asks one question at a time and challenges failures, scale and trade-offs. Ends with a score out of 5, what I missed and a 5-line summary, then logs it.
 - `/quest-review`: quizzes me on due items one at a time and logs each result.
 - `/quest-boss`: a 45-minute mock interview, once a week by default. Mixes one coding problem with one design question, chosen from weak and recent topics. No hints. Ends with an honest result, the three biggest gaps, and reviews added for them.

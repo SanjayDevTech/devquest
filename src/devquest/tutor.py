@@ -1,7 +1,7 @@
 """Talk to the user's own Claude Code with `claude -p`, billed to their Claude plan.
 
-API key variables are removed, so it can never bill API credits. All tools and
-customisations are off: the tutor can only talk.
+API key variables are removed, so it can never bill API credits. Customisations are off, and
+so are all tools, except web search and fetch for study lists.
 """
 
 import json
@@ -25,7 +25,8 @@ def environment() -> dict[str, str]:
 class Tutor:
     """One conversation. Each turn resumes the same Claude Code session."""
 
-    def __init__(self, instructions: str, model: str = "sonnet", meter=None):
+    def __init__(self, instructions: str, model: str = "sonnet", meter=None,
+                 tools: str = ""):
         self.claude = shutil.which("claude")
         if not self.claude:
             raise DevQuestError("Claude Code isn't installed, or 'claude' isn't on PATH.")
@@ -36,13 +37,16 @@ class Tutor:
         self.last_text = ""
         self.model = model
         self.meter = meter
+        self.tools = tools
 
     def ask(self, message: str, on_text: Callable[[str], None] | None = None,
             schema: dict | None = None) -> dict:
         """Send one message. Streams the reply to `on_text` and returns the final result."""
-        command = [self.claude, "-p", "--safe-mode", "--tools", "", "--output-format",
+        command = [self.claude, "-p", "--safe-mode", "--tools", self.tools, "--output-format",
                    "stream-json", "--verbose", "--include-partial-messages",
                    "--system-prompt-file", str(self.prompt_file), "--model", self.model]
+        if self.tools:
+            command += ["--allowedTools", self.tools]
         if self.session:
             command += ["--resume", self.session]
         if schema:

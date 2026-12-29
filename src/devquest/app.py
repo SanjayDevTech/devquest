@@ -27,6 +27,7 @@ from . import (
     report,
     rules,
     sources,
+    study,
     today,
     ui,
 )
@@ -221,17 +222,47 @@ def _score(value: object) -> float:
 # --- Activities --------------------------------------------------------------
 
 
-def lesson(chat: Chat, subject: str, seen: bool) -> str:
+def study_list(chat: Chat, subject: str, goal: str) -> str:
+    """Show what to cover and where to learn it, and wait while the player studies."""
+    file = study.saved(subject)
+    text = paths.read_text(file) if file.exists() else ""
+    while True:
+        if not text:
+            with mascot.Loading("Pip is searching the web (about a minute)", chat.fun):
+                text = study.fetch(subject, goal, _now().date(), chat.model, chat.meter)
+            chat.usage()
+        ui.say()
+        for line in text.splitlines():
+            ui.say(line.lstrip("# "), style="bold cyan" if line.startswith("#") else None)
+        ui.say(f"\nSaved to {file}", style="bright_black")
+        ui.say("Study at your own pace. /quit leaves; the list is kept for next time.")
+        reply = read("you (ready to be interviewed, or refresh)")
+        while reply.lower() not in ("ready", "refresh"):
+            reply = read("you (ready or refresh)")
+        if reply.lower() == "ready":
+            return text
+        text = ""
+
+
+def lesson(chat: Chat, subject: str, seen: bool, goal: str = "") -> str:
     """Teach the topic before the interview, unless the player wants to go straight in.
 
     Returns what to tell Claude when the interview opens.
     """
-    teach, test = "Teach me first, then interview me", "I know it, interview me now"
-    picked = home.choose("How do you want to start?", [test, teach] if seen else [teach, test])
+    links = "Topic list with fresh blogs and videos"
+    teach, test = "Pip teaches me first", "I know it, interview me now"
+    choices = [test, links, teach] if seen else [links, teach, test]
+    picked = home.choose("How do you want to start?", choices)
     if picked is None:
         raise Leave
     if picked == test:
         return ""
+    if picked == links:
+        covered = study_list(chat, subject, goal).split("\n## ")[1]
+        ui.console().clear()  # the list goes off screen, so the answers come from memory
+        title(f"INTERVIEW: {subject}", "boss", "Books closed. Now show me.", "magenta")
+        return (f"I studied this on my own from these points:\n{covered}\nInterview me across "
+                "them: ask me to apply them to a new situation. ")
     chat.say(f"Teach me {subject} before interviewing me. Give a first short part: what it is, "
              "why it matters and one concrete example, in under 12 lines. No quiz yet. End by "
              "asking if that's clear.")
@@ -260,7 +291,7 @@ def concept(plan, sha, quest: dict) -> None:
                 "In the interview, have them explain and apply it, then push on the weakest part. "
                 "If asked to teach first, teach clearly in small parts.",
                 plan.fun, "concept")
-    opening = lesson(chat, subject, _seen(quest["topic"]))
+    opening = lesson(chat, subject, _seen(quest["topic"]), plan.goal)
     started = time.monotonic()
     given, hints = chat.rounds(opening + "Ask your first question.", answers=2)
     verdict = chat.data(f"My last answer: {given[-1]}\n\nNow give the verdict.", VERDICT)
@@ -408,7 +439,7 @@ def duel() -> None:
                 f"of 50, goal: {plan.goal or 'not stated'}. Start with requirements, then design, "
                 "then push on failures, scale and trade-offs. Challenge vague answers. Don't teach "
                 "during the interview; a lesson beforehand is fine if asked.", plan.fun, "duel")
-    opening = lesson(chat, row["title"], row["id"] in results)
+    opening = lesson(chat, row["title"], row["id"] in results, plan.goal)
     started = time.monotonic()
     given, hints = chat.rounds(opening + "Open the interview.", answers=8)
     verdict = chat.data(
