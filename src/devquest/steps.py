@@ -23,6 +23,7 @@ def _tool(name: str, given: dict) -> str:
     if name.startswith("mcp__"):
         app, _, action = name[len("mcp__"):].partition("__")
         app = app.removeprefix("claude_ai_").replace("_", " ")
+        action = action.removeprefix(f"{app.lower()}-")  # "Notion: search", not twice
         about = given.get("query") or given.get("title") or ""
         return f"{app}: {action.replace('-', ' ').replace('_', ' ')} {about}"
     return f"Using {name}"
