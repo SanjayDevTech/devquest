@@ -511,3 +511,11 @@ def test_doctor_knows_the_installed_skills(game, tmp_path, monkeypatch):
     assert "missing" in found["Skills for Claude Code"].detail
     install.install_skills()
     assert {c.name: c for c in doctor.run()}["Skills for Claude Code"].ok
+
+
+def test_card_text_gets_a_font_that_can_show_it():
+    from devquest import share
+
+    assert share._font(20, text="Привет, Ελλάδα").getname()[0] == "Noto Sans"
+    assert share._font(20, text="Plain words").getname()[0] == "Poppins"
+    assert share._font(20, text="नमस्ते").getname()[0] == "Poppins"

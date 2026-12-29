@@ -83,18 +83,31 @@ def caption(card: Card) -> str:
     return f"{text}\nPlay it yourself, free and open source: {HOMEPAGE}"
 
 
-def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    name = "Poppins-Bold.ttf" if bold else "Poppins-Regular.ttf"
+def _family(text: str) -> str:
+    """Poppins, or Noto Sans for the Greek, Cyrillic and accented letters Poppins lacks.
+
+    Noto Sans has no Devanagari, which Poppins does, so such text stays with Poppins.
+    """
+    def has(*ranges) -> bool:
+        return any(low <= ord(char) <= high for char in text for low, high in ranges)
+
+    lacking = has((0x100, 0x24F), (0x370, 0x52F), (0x1E00, 0x1FFF))
+    return "NotoSans" if lacking and not has((0x900, 0x97F)) else "Poppins"
+
+
+def _font(size: int, bold: bool = False, text: str = "") -> ImageFont.FreeTypeFont:
+    name = f"{_family(text)}-{'Bold' if bold else 'Regular'}.ttf"
     with resources.as_file(resources.files("devquest") / "data" / "fonts" / name) as path:
         return ImageFont.truetype(str(path), size)
 
 
 def _fit(draw: ImageDraw.ImageDraw, text: str, size: int, width: int,
-         bold: bool = False) -> ImageFont.FreeTypeFont:
-    font = _font(size, bold)
+         bold: bool = False, like: str = "") -> ImageFont.FreeTypeFont:
+    """`like` picks the font for a line that is part of a longer text."""
+    font = _font(size, bold, like or text)
     while draw.textlength(text, font=font) > width and size > 16:
         size -= 2
-        font = _font(size, bold)
+        font = _font(size, bold, like or text)
     return font
 
 
@@ -236,10 +249,10 @@ def render(card: Card, path: Path) -> None:
         draw.text((x, 966), label, font=_fit(draw, label, 23, 220), fill=MIST, anchor="mm")
 
     words = f"Learned: {card.learned}" if card.learned else motto
-    lines = _wrap(draw, words, _font(27), 940)[:2]
+    lines = _wrap(draw, words, _font(27, text=words), 940)[:2]
     for n, text in enumerate(lines):
         draw.text((540, 1028 - (len(lines) - 1 - n) * 34), text,
-                  font=_fit(draw, text, 27, 960), fill=SOFT, anchor="mm")
+                  font=_fit(draw, text, 27, 960, like=words), fill=SOFT, anchor="mm")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, "PNG")

@@ -21,7 +21,8 @@ SKILLS = ("quest", "quest-boss", "quest-check", "quest-duel", "quest-learn", "qu
           "quest-plan", "quest-report", "quest-review", "quest-setup")
 DATA_FILES = ("messages.toml", "output-style.md", "plan_format.md",
               "templates/interview-prep.toml", "templates/blank.toml",
-              "fonts/Poppins-Regular.ttf", "fonts/Poppins-Bold.ttf")
+              "fonts/Poppins-Regular.ttf", "fonts/Poppins-Bold.ttf",
+              "fonts/NotoSans-Regular.ttf", "fonts/NotoSans-Bold.ttf")
 
 
 @dataclass

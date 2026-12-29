@@ -250,4 +250,4 @@ uv run ruff check .
 
 ## Licence
 
-[MIT](LICENSE). The bundled Poppins font has its own licence, the SIL Open Font License, in `src/devquest/data/fonts/OFL.txt`.
+[MIT](LICENSE). The bundled Poppins and Noto Sans fonts have their own licence, the SIL Open Font License, in `src/devquest/data/fonts/`.
