@@ -48,11 +48,13 @@ class Recorded:
 # --- Reading history ---------------------------------------------------------
 
 
-def earned(conn: sqlite3.Connection) -> list[rules.Earned]:
+def earned(conn: sqlite3.Connection, without: str = "") -> list[rules.Earned]:
+    """What each attempt earned, oldest first. `without` leaves one attempt out."""
     return [
         rules.Earned(date.fromisoformat(r["day"]), r["task_type"], r["result"], r["base_xp"])
         for r in conn.execute(
-            "SELECT day, task_type, result, base_xp FROM attempts ORDER BY created_at, id")
+            "SELECT day, task_type, result, base_xp FROM attempts WHERE id != ? "
+            "ORDER BY created_at, id", (without,))
     ]
 
 
@@ -320,11 +322,7 @@ def prove(conn: sqlite3.Connection, plan_for, attempt_id: str, today: date,
 
     `plan_for` maps a plan sha to the plan that was in force for the attempt.
     """
-    rows = conn.execute("SELECT * FROM attempts WHERE id LIKE ? || '%'",
-                        (attempt_id.replace("%", "").replace("_", ""),)).fetchall()
-    if len(attempt_id) < 4 or len(rows) != 1:
-        raise DevQuestError(f"No single attempt matches '{attempt_id}'. Give more of its id.")
-    row = rows[0]
+    row = _find(conn, attempt_id)
     plan = plan_for(row["plan_sha"])
     task = plan.task(row["task_type"])
     if task is None or task.proof not in rules.CODE_PROOFS:
@@ -352,6 +350,63 @@ def prove(conn: sqlite3.Connection, plan_for, attempt_id: str, today: date,
     db.set_meta(conn, "peak_level", str(after.level))
     return Recorded(row["id"], after.xp - before.xp, before, after, streak_before,
                     streak(conn, today), False, 0)
+
+
+def _find(conn: sqlite3.Connection, attempt_id: str) -> sqlite3.Row:
+    """The one attempt whose id starts with `attempt_id`."""
+    rows = conn.execute("SELECT * FROM attempts WHERE id LIKE ? || '%'",
+                        (attempt_id.replace("%", "").replace("_", ""),)).fetchall()
+    if len(attempt_id) < 4 or len(rows) != 1:
+        raise DevQuestError(f"No single attempt matches '{attempt_id}'. Give more of its id.")
+    return rows[0]
+
+
+# --- Undo --------------------------------------------------------------------
+
+
+def describe(conn: sqlite3.Connection, attempt_id: str = "") -> dict:
+    """One attempt, the latest by default, with the XP that removing it would take away."""
+    if attempt_id:
+        row = _find(conn, attempt_id)
+    else:
+        row = conn.execute(
+            "SELECT * FROM attempts ORDER BY created_at DESC, id DESC LIMIT 1").fetchone()
+        if row is None:
+            raise DevQuestError("Nothing to undo.")
+    named = conn.execute("SELECT title FROM topics WHERE id = ?", (row["topic_id"],)).fetchone()
+    without = rules.progress(earned(conn, without=row["id"])).xp
+    return {
+        "id": row["id"], "day": row["day"], "type": row["task_type"], "topic": row["topic_id"],
+        "topic_title": named["title"] if named else "", "item": row["item_id"],
+        "result": row["result"], "xp": rules.progress(earned(conn)).xp - without,
+    }
+
+
+def history(conn: sqlite3.Connection, limit: int = 10) -> list[dict]:
+    """The latest attempts, newest first."""
+    rows = conn.execute(
+        "SELECT id FROM attempts ORDER BY created_at DESC, id DESC LIMIT ?", (limit,)).fetchall()
+    return [describe(conn, row["id"]) for row in rows]
+
+
+def undo(conn: sqlite3.Connection, attempt_id: str) -> None:
+    """Remove one attempt and its proof. This is the only way a level can drop."""
+    row = _find(conn, attempt_id)
+    for table, column in (("proofs", "attempt_id"), ("attempt_topics", "attempt_id"),
+                          ("attempts", "id")):
+        conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (row["id"],))
+    quest = conn.execute("SELECT * FROM daily_tasks WHERE attempt_id = ?", (row["id"],)).fetchone()
+    if quest:
+        # Another attempt of that day may tick the quest instead.
+        other = conn.execute(
+            "SELECT id FROM attempts WHERE day = ? AND task_type = ? AND id NOT IN "
+            "(SELECT attempt_id FROM daily_tasks WHERE attempt_id IS NOT NULL) "
+            "ORDER BY (topic_id = ?) DESC, (item_id = ?) DESC, created_at LIMIT 1",
+            (quest["day"], quest["task_type"], quest["topic_id"], quest["item_id"])).fetchone()
+        conn.execute("UPDATE daily_tasks SET attempt_id = ? WHERE day = ? AND slot = ?",
+                     (other["id"] if other else None, quest["day"], quest["slot"]))
+    level = rules.progress(earned(conn)).level
+    db.set_meta(conn, "peak_level", str(min(int(db.get_meta(conn, "peak_level", "1")), level)))
 
 
 def _finish_slot(conn: sqlite3.Connection, day: str, entry: Entry, attempt_id: str) -> None:

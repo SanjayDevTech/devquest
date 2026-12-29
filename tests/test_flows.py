@@ -467,3 +467,25 @@ def test_version_is_printed():
 
     done = CliRunner().invoke(cli.app, ["--version"])
     assert done.exit_code == 0 and done.output.strip() == f"DevQuest {update.current()}"
+
+
+def test_undo_takes_back_xp_level_quest_and_proof(game, tmp_path):
+    game.quests()
+    solution = tmp_path / "two_sum.py"
+    solution.write_text("def two_sum(): ...\n")
+    solved = game.log("leetcode", topic="arrays", item="two-sum", file=str(solution))
+    assert game.progress().level == 2
+    with db.session() as conn:
+        assert attempts.describe(conn)["xp"] == 30
+        attempts.undo(conn, solved.id[:8])
+        with pytest.raises(DevQuestError, match="Nothing to undo"):
+            attempts.describe(conn)
+    assert (game.progress().xp, game.progress().level) == (0, 1)
+    assert [q["done"] for q in game.quests()] == [False, False]
+    assert game.log("leetcode", topic="arrays", item="two-sum", file=str(solution)).xp == 30
+
+    first = game.log("concept", topic="caching", notes="First go")
+    game.log("concept", topic="queues", notes="Second go")
+    with db.session() as conn:
+        attempts.undo(conn, first.id)
+    assert game.quests()[1]["done"]  # the other concept ticks the quest instead

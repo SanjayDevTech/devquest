@@ -118,6 +118,7 @@ You only need `quest`. The rest are shortcuts, or are used by DevQuest and its s
 | `quest today` / `quest due` / `quest stats` | Today's tasks, due reviews, your numbers. |
 | `quest log --type T --result pass\|partial\|miss ...` | Saves an attempt. The skills do this for you. |
 | `quest prove ATTEMPT_ID ...` | Adds proof to a pass saved without it. |
+| `quest undo [ID]` | Removes an entry saved by mistake, with its XP. `--list` shows ids. Also in the game menu. |
 | `quest plan show` / `quest plan path` | Shows the plan, or where its file is. |
 | `quest plan apply FILE [--yes] [--today]` | Checks a changed plan, shows the changes, applies it. |
 | `quest topic add TITLE --area AREA` / `quest topic list` | Manages topics. |

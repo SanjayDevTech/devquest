@@ -691,6 +691,40 @@ def prove(
     announce(saved, line, fun)
 
 
+@app.command()
+def undo(
+    attempt_id: Annotated[str, typer.Argument(
+        help="Which one, from --list. Leave out for the latest.")] = "",
+    listing: Annotated[bool, typer.Option(
+        "--list", help="Show the last 10 with their ids.")] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="Don't ask for confirmation.")] = False,
+    as_json: Json = False,
+) -> None:
+    """Remove a saved attempt, along with its proof and XP."""
+    with db.session() as conn:
+        if listing:
+            found = attempts.history(conn)
+        else:
+            entry = attempts.describe(conn, attempt_id)
+    if listing:
+        if as_json:
+            ui.emit_json({"attempts": found})
+            return
+        for item in found:
+            ui.say(ui.attempt_line(item))
+        if not found:
+            ui.say("Nothing saved yet.")
+        return
+    ui.say(ui.attempt_line(entry))
+    if not yes and not typer.confirm("Remove this?", default=False):
+        ui.say("Nothing was removed.")
+        return
+    with db.session() as conn:
+        attempts.undo(conn, entry["id"])
+        after = attempts.progress(conn)
+    ui.say(f"Removed. {after.xp} XP total, level {after.level}. {ui.UNDO_NOTE}")
+
+
 @app.command("share")
 def share_cmd(
     period: Annotated[str, typer.Option(help="day, week or month.")] = "week",

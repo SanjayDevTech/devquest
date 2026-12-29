@@ -34,6 +34,7 @@
 - **Medal gates:** moving up to levels 10, 20, 35 and 50 also needs a boss passed after reaching the level just before. XP earned while waiting is kept and counts as soon as the boss is passed. Gates start in phase 2, when bosses exist.
 - Bosses get harder with each medal. The level 50 boss covers topics from the whole plan.
 - Levels, XP and medals never go down, even after missed days or a plan change.
+- The one exception is `quest undo`: a removed attempt takes its XP, level, reviews and ticked quest with it, and its proof can be used again. Progress checks are not touched.
 - At level 50, show a special ending with the full journey: days active, problems solved, bosses passed and strongest topics. After that, XP and streaks still count, but there are no more levels and no reset.
 - Keep the level rules in one place in the code and show the XP needed for the next level in `quest stats`.
 

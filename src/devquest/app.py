@@ -655,6 +655,18 @@ def learned() -> None:
                                    minutes=_minutes(started), notes=verdict["summary"]))
 
 
+def undo_last() -> None:
+    with db.session() as conn:
+        entry = attempts.describe(conn)
+    ui.say(ui.attempt_line(entry))
+    if not confirm("Remove this, with its XP?"):
+        return
+    with db.session() as conn:
+        attempts.undo(conn, entry["id"])
+        after = attempts.progress(conn)
+    ui.say(f"Removed. {after.xp} XP total, level {after.level}. {ui.UNDO_NOTE}")
+
+
 def check() -> None:
     plan, _ = _plan()
     day = _now().date()
@@ -932,6 +944,7 @@ def _menu() -> dict:
         "Progress report": progress_report,
         "Change my plan": change_plan,
         "Share card": share_card,
+        "Undo last entry": undo_last,
         "Ask Pip anything (files, web, tools)": _chat,
         **extra,
         "Exit": None,

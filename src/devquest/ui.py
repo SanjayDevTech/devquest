@@ -137,3 +137,13 @@ def reply(text: str) -> None:
     if ask:
         screen.print(Panel(Text(ask, style="bold"), title="Your turn", title_align="left",
                            border_style="bright_yellow", padding=(0, 2)), width=width)
+
+
+UNDO_NOTE = "Importing an export made before this would bring it back."
+
+
+def attempt_line(entry: dict) -> str:
+    """One saved attempt, as shown before it is removed."""
+    subject = " - ".join(p for p in (entry["topic_title"] or entry["topic"], entry["item"]) if p)
+    return (f"{entry['id'][:8]}  {entry['day']}  {entry['type']:<9} {entry['result']:<7} "
+            f"{entry['xp']:>3} XP  {subject}").rstrip()

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (2026-12-29)
+
+- `quest undo`, and "Undo last entry" in the menu: remove an entry saved by mistake, with its proof and XP.
+
 ## 0.2.4 (2026-12-29)
 
 - `quest --version`, and the version on the home screen.
