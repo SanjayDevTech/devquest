@@ -3,7 +3,8 @@
 ## 0.2.3 (2026-12-29)
 
 - Pip's replies are spaced out, with the question in its own box.
-- A tip on how to answer shows as grey text inside the input line; Tab types it in.
+- A tip on how to answer shows as grey text inside the input line. Up to three replies are offered: the arrows
+  switch between them and Tab types one in.
 
 ## 0.2.2 (2026-12-29)
 

@@ -50,10 +50,11 @@ RULES = """You are Pip, the small mascot and game master of DevQuest, a learning
   for lists.
 - End with the one thing the player must answer or do, on its own line starting "ASK:".
 - Tips and examples of how to answer never go in the question. When the player could start from a
-  ready reply, put it last on its own line starting "HINT:": a short reply in their own words that
-  they could send as it is, such as "Only exercises so far", under 60 characters. It is grey text
-  in the input field and Tab types it in. Leave it out for quiz and interview questions, and never
-  invent facts about the player that they are unlikely to share.
+  ready reply, put it last on its own line starting "HINT:": one to three different replies in
+  their own words that they could send as they are, separated by " | ", each under 60 characters,
+  such as "HINT: Only exercises so far | A small script for work | A web app with a database".
+  They show as grey text in the input field, one at a time. Leave the line out for quiz and
+  interview questions.
 - One question at a time, then wait. The player answers first; never give the answer before it.
 - Hints only when asked, smallest first.
 - Be honest. No empty praise. After a miss, be kind and say what to fix.
@@ -107,28 +108,45 @@ def _plan() -> tuple[plans.Plan, str]:
 # --- Talking -----------------------------------------------------------------
 
 
-def tab_fills(hint: str) -> KeyBindings:
-    """Tab on an empty line types the grey hint in, to edit or send."""
+def suggestions(hint: str) -> tuple:
+    """Grey replies for an empty line: the arrows switch between them, Tab types one in.
+
+    Returns `(placeholder, key bindings)` for the prompt.
+    """
+    offered = [text.strip() for text in hint.split("|") if text.strip()]
+    shown = 0
     keys = KeyBindings()
-    empty = Condition(lambda: bool(hint) and not get_app().current_buffer.text)
+    empty = Condition(lambda: bool(offered) and not get_app().current_buffer.text)
+
+    def placeholder() -> FormattedText:
+        if not offered:
+            return FormattedText([])
+        more = f" · arrows {shown + 1}/{len(offered)}" if len(offered) > 1 else ""
+        return FormattedText([("ansibrightblack", f"{offered[shown]}   (Tab{more})")])
+
+    def turn(event, step: int) -> None:
+        nonlocal shown
+        shown = (shown + step) % len(offered)
+        event.app.invalidate()
+
+    for key, step in (("down", 1), ("right", 1), ("up", -1), ("left", -1)):
+        keys.add(key, filter=empty)(lambda event, step=step: turn(event, step))
 
     @keys.add("tab", filter=empty)
     def fill(event) -> None:
-        event.current_buffer.insert_text(hint)
+        event.current_buffer.insert_text(offered[shown])
 
-    return keys
+    return placeholder, keys
 
 
 def read(label: str = "you") -> str:
     """One line, or a whole paste. /quit, /exit and Ctrl+C leave the activity."""
-    hint = ui.take_hint()
-    grey = f"{hint}   (Tab)" if hint else ""
+    placeholder, keys = suggestions(ui.take_hint())
     while True:
         try:
             answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
                             completer=GAME_COMMANDS, complete_while_typing=True,
-                            placeholder=FormattedText([("ansibrightblack", grey)]),
-                            key_bindings=tab_fills(hint)).strip()
+                            placeholder=placeholder, key_bindings=keys).strip()
         except (EOFError, KeyboardInterrupt):
             raise Leave from None
         if answer in ("/quit", "/exit"):

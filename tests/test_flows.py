@@ -386,6 +386,9 @@ def test_tab_types_the_grey_hint(monkeypatch):
     with create_pipe_input() as keyboard:
         session = PromptSession(input=keyboard, output=DummyOutput())
         monkeypatch.setattr(app, "prompt", session.prompt)
-        ui.reply("ASK: What have you built?\nHINT: Only exercises so far")
-        keyboard.send_text("\t, in Python\r")
-        assert app.read() == "Only exercises so far, in Python"
+        offer = "ASK: What have you built?\nHINT: Only exercises | A script | A web app"
+        for keys, typed in (("\t, in Python", "Only exercises, in Python"),
+                            ("\x1b[B\t", "A script"), ("\x1b[A\t", "A web app")):
+            ui.reply(offer)
+            keyboard.send_text(keys + "\r")
+            assert app.read() == typed
