@@ -1,5 +1,3 @@
-# Private notes, kept local.
-devquest-prompt.md
 .venv/
 __pycache__/
 dist/

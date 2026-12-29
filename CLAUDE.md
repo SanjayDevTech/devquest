@@ -26,7 +26,6 @@ At the start of a phase, read every file in `docs/spec/`.
 ## Which file wins
 
 - `docs/spec/` is the spec. Edit it there when the spec changes.
-- `devquest-prompt.md`, if present, is a private local file. Don't read it for work and don't commit it.
 - The approved decisions in `docs/design.md` and `docs/report-plan.md` add to the spec.
 
 ## Always
