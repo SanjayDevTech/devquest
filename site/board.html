@@ -8,15 +8,59 @@
 <title>Leaderboard - DevQuest</title>
 <link rel="stylesheet" href="pages.css">
 </head>
-<body>
-<main>
-<div class="top"><a class="brand" href="./">DEVQUEST</a><nav><a href="board.html">Leaderboard</a><a href="privacy.html">Privacy</a></nav></div>
-<h1>Global leaderboard</h1>
-<p>Only people who chose to be public are listed. Ranked by active days, then points. The top 100 is shown.</p>
-<p class="note">Please don&#39;t cheat. DevQuest is just for fun and learning. Scores are self-reported and there are no prizes.</p>
-<div class="row"><button data-period="week" aria-pressed="true">This week</button><button data-period="last" aria-pressed="false">Last week</button></div>
-<div id="board" aria-live="polite"><p class="quiet">Loading...</p></div>
-<p class="quiet">Want to be on it? Run <code>quest board on</code>, then <code>quest board private off</code>. Friends&#39; groups are only shown to their members, in <code>quest</code>.</p>
+<body class="board">
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="./">DEVQUEST</a>
+  <span class="links"><a href="board.html" aria-current="page">Leaderboard</a><a href="privacy.html">Privacy</a><a href="./#install">Install</a></span>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="tag">Global leaderboard</div>
+    <h1>Who showed up <em id="when">this week?</em></h1>
+    <p class="lead">Ranked by active days first, then points. Turning up beats cramming.</p>
+    <div class="controls">
+      <div class="toggle" role="group" aria-label="Week"><button data-period="week" aria-pressed="true">This week</button><button data-period="last" aria-pressed="false">Last week</button></div>
+      <p class="week" id="week"></p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="board" aria-live="polite"><p class="quiet">Loading...</p></div>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+
+  <section class="cards">
+    <article class="card">
+      <h2>Get on the board</h2>
+      <ol class="steps">
+        <li><code>quest board on</code><span>Sign in with GitHub. No permissions are asked for.</span></li>
+        <li><code>quest board private off</code><span>You start private. This puts your name, days and points here.</span></li>
+      </ol>
+    </article>
+    <article class="card">
+      <h2>Play with friends</h2>
+      <p>Groups are private. Only members see them, in <code>quest</code>, and you can stay off this page.</p>
+      <ol class="steps">
+        <li><code>quest group create NAME</code><span>Prints a code to send them.</span></li>
+        <li><code>quest group join CODE</code><span>What they run.</span></li>
+      </ol>
+    </article>
+    <article class="card">
+      <h2>How points work</h2>
+      <dl class="points">
+        <dt>Boss passed</dt><dd>150</dd>
+        <dt>Duel, build task</dt><dd>40</dd>
+        <dt>LeetCode (with hints: 15)</dt><dd>30</dd>
+        <dt>Concept, your own task types</dt><dd>20</dd>
+        <dt>Something you learned (once a day)</dt><dd>15</dd>
+        <dt>Review</dt><dd>10</dd>
+      </dl>
+      <p class="quiet">A day counts up to 250, plus the boss. A week closes on Thursday (UTC).</p>
+    </article>
+  </section>
+
+  <p class="note">Please don&#39;t cheat. DevQuest is just for fun and learning. Scores are self-reported and there are no prizes.</p>
 </main>
 <script src="common.js"></script>
 <script src="board.js"></script>
