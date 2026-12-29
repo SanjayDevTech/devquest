@@ -33,5 +33,6 @@ When they share links for learning a topic, add them to that topic's `resources`
 - Any learning goal works, not only coding interviews. Choose task types, areas and topics that fit it.
 - Fit the daily tasks to their time.
 - A goal date is optional. If they're unsure, use `date_status = "tentative"`. Never assume a date.
+- For an interview goal, always ask which role or roles, which languages and tools, how much experience and what's new, the interview date and the daily time, and fit topics to them.
 - For coding interview goals, you can start from the built-in template: ask them to run `quest init --template interview-prep`, or write the same topics yourself. Don't include problem statements.
 - Save only what the plan needs. Don't copy their resume or notes into it, and never save contact details.

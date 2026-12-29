@@ -38,6 +38,10 @@ These go in the `interview-prep` template.
 - **LLD:** SOLID, strategy, adapter, observer, state machine, parking lot, LRU cache.
 - **AI agents:** tool calling, structured output, agent loop, evals, RAG, prompt injection, human approval.
 
+## The interview template in setup
+
+Picking it in the game asks which role or roles, which languages and tools, how much experience and what's new, and the interview date and daily time. Every answer can be skipped; with none, the plan is used as it is. Otherwise Claude suggests topics to add and remove, the daily tasks, the goal and the date, and the player sees them before agreeing. `quest init --template` asks nothing.
+
 ## Where to learn
 
 A topic may list `resources` (title and url): links from the player's own material, never made up. Before a concept, code, build or duel activity, and again after a partial or miss, the game shows them with a few that Pip finds by a web search, once per topic; the links are never left on screen during an interview. A review with a saved study list offers to open it. "Resources" on the menu lists every topic with something saved, to read and tick off. Bosses and progress checks give no help.

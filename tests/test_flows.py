@@ -568,6 +568,7 @@ def test_setup_asks_which_problem_list(monkeypatch):
         return "Coding interview template" if "start" in question else options[0]
 
     monkeypatch.setattr(app.home, "choose", choose)
+    monkeypatch.setattr(app, "read", lambda *a, **k: "")  # skip the questions
     app.setup()
     assert "problem list" in asked[-1]
     with db.session() as conn:
@@ -665,6 +666,24 @@ def test_a_file_named_in_a_message_is_found(tmp_path):
     assert sources.mentioned(said) == [resume, notes_file]
     assert sources.mentioned(f"here is '{resume}'") == [resume]
     assert not sources.mentioned("I can't use e.g. the docs.md file")
+
+
+def test_the_template_can_be_fitted_and_still_takes_your_own_problems():
+    from importlib import resources
+
+    text = (resources.files("devquest") / "data" / "templates" / "interview-prep.toml").read_text(
+        encoding="utf-8")
+    fitted = plan.tailor(text, [{"title": "React rendering", "area": "Frontend"}], ["logging"],
+                         ["leetcode", "concept"], 'Frontend "senior" roles', None)
+    new = plan.parse(fitted)
+    assert new.topic("react-rendering") and not new.topic("logging")
+    assert [t.id for t in new.tasks] == ["leetcode", "concept"]
+    assert "Frontend" in new.task("concept").areas
+    added = plan.parse(plan.add_problems(fitted, [
+        {"topic": "arrays-hashing", "title": "Extra", "difficulty": "easy",
+         "url": "https://leetcode.com/problems/extra/"}]))
+    before = new.topic("arrays-hashing").problems
+    assert added.topic("arrays-hashing").problems[:-1] == before
 
 
 def test_version_is_printed():

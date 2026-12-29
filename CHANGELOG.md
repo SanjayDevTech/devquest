@@ -2,6 +2,8 @@
 
 ## 0.8.0 (2026-12-29)
 
+- The interview template asks your roles, stack, experience and time, and fits the plan to them.
+- Fixed: adding your own problem set to a template plan failed.
 - A new pattern starts with a worked example.
 - When planning, a message can name a file along with what you want, such as your resume and your goal.
 - After three problems of a pattern, its name is hidden until you've answered.

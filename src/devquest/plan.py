@@ -521,30 +521,92 @@ def add_problems(text: str, found: list[dict]) -> str:
                 and slugify(item["title"]) not in {slugify(a["title"]) for a in added}:
             added.append(item)
 
-    def quoted(value: str) -> str:
-        return json.dumps(value.replace("\x7f", ""), ensure_ascii=False)
-
-    def tables(items: list[dict]) -> list[str]:
-        return [line for item in items for line in (
-            "[[topics.problems]]", f"title = {quoted(item['title'])}",
-            f"difficulty = {quoted(item['difficulty'])}", f"url = {quoted(item['url'])}", "")]
-
-    lines = text.replace("\r\n", "\n").split("\n")
-    starts = [i for i, line in enumerate(lines) if line.strip() == "[[topics]]"]
-    for start in reversed(starts):  # from the end, so earlier places don't move
-        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")
-                    and not lines[i].startswith(("[[topics.", "[topics."))), len(lines))
-        block = tomllib.loads("\n".join(lines[start:end]))["topics"][0]
-        added = new.pop(block.get("id"), [])
+    head, blocks = _sections(text)
+    for index, block in enumerate(blocks):
+        if not block.startswith("[[topics]]"):
+            continue
+        topic_id = tomllib.loads(block)["topics"][0].get("id")
+        added = new.pop(topic_id, [])
         if not added:
             continue
-        if "problems" not in block:  # keep the built-in ones the topic was given
-            added = [{"title": p.title, "difficulty": p.difficulty, "url": p.url}
-                     for p in plan.topic(block["id"]).problems] + added
-        lines[end:end] = ["", *tables(added)]
-    for topic, added in new.items():
+        # Written out whole: the problems may have been a list on one line, or built in.
+        topic = plan.topic(topic_id)
+        kept = [{"title": p.title, "difficulty": p.difficulty, "url": p.url}
+                for p in topic.problems]
+        blocks[index] = _topic_block(topic.id, topic.title, topic.area, kept + added,
+                                     topic.resources)
+    for topic_id, added in new.items():
         if added:
-            title = topic.replace("-", " ").capitalize()
-            lines += ["", "[[topics]]", f"id = {quoted(topic)}", f"title = {quoted(title)}",
-                      f"area = {quoted(area)}", *tables(added)]
-    return "\n".join(lines).rstrip("\n") + "\n"
+            name = topic_id.replace("-", " ").capitalize()
+            blocks.append(_topic_block(topic_id, name, area, added))
+    return _joined(head, blocks)
+
+
+def tailor(text: str, add: list[dict], remove: list[str], tasks: list[str], goal: str,
+           day: date | None) -> str:
+    """A template fitted to one person: topics in and out, daily tasks, goal and date."""
+    head, blocks = _sections(text)
+    have = {t.id for t in parse(text).topics}
+    fresh = {}
+    for item in add:
+        topic_id = slugify(str(item.get("title", "")))
+        name, area = (" ".join(str(item.get(k, "")).split())[:80] for k in ("title", "area"))
+        if name and area and topic_id not in have:
+            fresh[topic_id] = _topic_block(topic_id, name, area)
+    areas = {tomllib.loads(b)["topics"][0]["area"] for b in fresh.values()} - {"LeetCode"}
+    offered = [tomllib.loads(b)["tasks"][0]["id"] for b in blocks if b.startswith("[[tasks]]")]
+    tasks = [t for t in offered if t in tasks] or offered  # never leave a day empty
+    kept = []
+    for block in blocks:
+        if block.startswith("[[topics]]"):
+            if tomllib.loads(block)["topics"][0]["id"] in remove:
+                continue
+        elif block.startswith("[[tasks]]"):
+            task = tomllib.loads(block)["tasks"][0]
+            if task["id"] not in tasks:
+                continue
+            if areas and task["id"] != "leetcode" and task.get("areas"):
+                line = json.dumps([*task["areas"], *sorted(areas - set(task["areas"]))],
+                                  ensure_ascii=False)
+                block = re.sub(r"(?m)^areas = .*$", lambda _, x=line: f"areas = {x}", block)
+        elif block.startswith("[goal]"):
+            old = tomllib.loads(block)["goal"]
+            words = " ".join(goal.split())[:300] or old.get("text", "")
+            when = day or old.get("date")
+            block = "\n".join(["[goal]", f"text = {_quoted(words)}",
+                                *([f'date = "{when}"', 'date_status = "tentative"'] if when
+                                  else ['date_status = "none"']), ""])
+        kept.append(block)
+    return _joined(head, [*kept, *fresh.values()])
+
+
+def _quoted(value: str) -> str:
+    return json.dumps(value.replace("\x7f", ""), ensure_ascii=False)
+
+
+def _sections(text: str) -> tuple[str, list[str]]:
+    """What comes before the first table, then each table with its own sub-tables."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("[")
+              and not re.match(r"\[\[?(topics|tasks)\.", line)]
+    if not starts:
+        return "\n".join(lines), []
+    ends = [*starts[1:], len(lines)]
+    return ("\n".join(lines[:starts[0]]),
+            ["\n".join(lines[a:b]) for a, b in zip(starts, ends, strict=True)])
+
+
+def _joined(head: str, blocks: list[str]) -> str:
+    return "\n\n".join(part.strip("\n") for part in (head, *blocks) if part.strip()) + "\n"
+
+
+def _topic_block(topic_id: str, title: str, area: str, problems: list[dict] | tuple = (),
+                 resources: tuple = ()) -> str:
+    lines = ["[[topics]]", f"id = {_quoted(topic_id)}", f"title = {_quoted(title)}",
+             f"area = {_quoted(area)}"]
+    for item in problems:
+        lines += ["[[topics.problems]]", f"title = {_quoted(item['title'])}",
+                  f"difficulty = {_quoted(item['difficulty'])}", f"url = {_quoted(item['url'])}"]
+    for name, url in resources:
+        lines += ["[[topics.resources]]", f"title = {_quoted(name)}", f"url = {_quoted(url)}"]
+    return "\n".join(lines)

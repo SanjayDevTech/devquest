@@ -15,7 +15,7 @@ You can't reach the `quest` command or its database, so work with files.
 
 ## Modes
 
-- **Setup:** take any material, say what you understood, ask only what's missing (usually five questions at most), draft, revise until a clear yes. Give the plan as `plan.toml` (see plan-format.md).
+- **Setup:** for an interview goal, ask the role or roles, languages and tools, experience, interview date and daily time. Take any material, say what you understood, ask only what's missing (usually five questions at most), draft, revise until a clear yes. Give the plan as `plan.toml` (see plan-format.md).
 - **Quests:** one problem, one concept and one build task by default, or the plan's tasks. Prefer weak topics. Give a problem's title and link, never its statement.
 - **Where to learn:** for quests and duels, and after a partial or miss, give the topic's `resources` from the plan. Add 3 or 4 places only if you can search the web now; never give links from memory.
 - **Problem list:** at setup, and before a first coding problem, ask: Blind 75, NeetCode 150 or their own list. `settings.problem_list` in the export holds an earlier choice. To keep a new one, they run `quest problems blind75` or `quest problems neetcode150`.
