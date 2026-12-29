@@ -1149,7 +1149,8 @@ def _offered(value: str, key: str = "board_offered") -> None:
 
 def turn_on_reminder() -> None:
     """Say what changes, and add the reminder only on a yes."""
-    ui.say("A one-line reminder when you start Claude Code, once a day, while quests are left. "
+    ui.say("A one-line reminder when you start, resume or clear Claude Code, once a day, while "
+           "quests are left. "
            f"It adds one hook to {nudge.settings_file()}, after backing that file up. "
            "Turn it off any time: quest nudge off")
     if not confirm("Turn it on?"):

@@ -84,7 +84,7 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 
 `install.py` installs the command and copies the skills to `~/.claude/skills`. It is safe to run twice and never overwrites a skill it didn't create. It doesn't change your Claude Code settings: DevQuest's spinner texts and status line live in an `arena` folder that `quest play --classic` uses. The one exception is the optional reminder below.
 
-Want a nudge while you work on other things? `quest nudge on` adds a one-line reminder when you start Claude Code, once a day, while quests are left. `quest nudge off` removes it.
+Want a nudge while you work on other things? `quest nudge on` adds a one-line reminder when you start or resume Claude Code, or `/clear`, once a day, while quests are left. `quest nudge off` removes it.
 
 ## DevQuest's own screen
 

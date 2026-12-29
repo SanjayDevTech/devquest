@@ -22,6 +22,7 @@ def hook() -> dict:
     return {"type": "command", "shell": shell, "command": command, "timeout": 10}
 
 
+WHEN = "startup|resume|clear"  # not after compaction, which comes mid-task
 INSIDE = "DEVQUEST_RUNNING"  # set on the Claude that DevQuest itself starts
 
 
@@ -99,7 +100,7 @@ def turn_on(now: datetime) -> None:
         return
     _remove(settings)
     settings.setdefault("hooks", {}).setdefault("SessionStart", []).append(
-        {"matcher": "startup", "hooks": [hook()]})
+        {"matcher": WHEN, "hooks": [hook()]})
     _write(settings, now)
 
 

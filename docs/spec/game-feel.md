@@ -21,7 +21,7 @@ It should feel alive and a little playful, like Claude Code, but never slow me d
 
 **Reminder in Claude Code**
 - Off until the player turns it on (`quest nudge on`, the menu, or a game offer that works like the leaderboard one, one suggestion at a time). Turning it on says which file changes and asks.
-- It is one `SessionStart` hook in their own Claude Code settings, backed up first; turning it off removes only that hook. There is never more than one, and it checks that `quest` exists first, so after an uninstall it does nothing. A settings file that can't be read is never rewritten.
+- It is one `SessionStart` hook (a new session, a resumed one or `/clear`) in their own Claude Code settings, backed up first; turning it off removes only that hook. There is never more than one, and it checks that `quest` exists first, so after an uninstall it does nothing. A settings file that can't be read is never rewritten.
 - One line, once a day, only while quests are left, shown to the player with `systemMessage` so Claude doesn't get it. Silent on any error, inside DevQuest, and with no network.
 
 **In Claude Code**

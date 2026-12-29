@@ -2,7 +2,7 @@
 
 ## 0.9.0 (2026-12-29)
 
-- Optional reminder when you start Claude Code on other work: `quest nudge on`, or from the menu. Off until you say yes.
+- Optional reminder when you start, resume or clear Claude Code on other work: `quest nudge on`, or from the menu. Off until you say yes.
 
 ## 0.8.1 (2026-12-29)
 
