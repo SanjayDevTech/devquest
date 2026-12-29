@@ -483,16 +483,25 @@ def menu_actions() -> dict:
         "Manage a group": _manage,
         "My page on the website": web,
         "Public or private": _go_public_or_private,
-        "Turn off on this computer": turn_off,
+        "Log out on this computer": turn_off,
         "Delete my account": delete_account,
     }
+
+
+def _title() -> str:
+    """The menu's heading, which says who this computer is signed in as."""
+    if not board.token():
+        return "Leaderboards"
+    with db.session() as conn:
+        name = db.get_meta(conn, "board_handle")
+    return f"Leaderboards (signed in as {name})" if name else "Leaderboards"
 
 
 def menu() -> None:
     while True:
         actions = menu_actions()
         ui.say()
-        picked = home.choose("Leaderboards", [*actions, "Back"])
+        picked = home.choose(_title(), [*actions, "Back"])
         if picked not in actions:
             return
         try:

@@ -31,7 +31,7 @@ Optional boards for groups of friends, and one public board. Approved 2026-12-29
 - `quest board [GROUP] [--last | --all] [--json]`, `quest board global [--last]`
 - `quest board on | off | preview | web | delete`, `quest board private [on | off]`
 - `quest group` lists groups. `quest group create NAME | join CODE | leave [GROUP] | delete [GROUP] | code [GROUP] [--reset] | remove HANDLE [GROUP]`. A group is named or numbered; with only one, it can be left out.
-- Game menu: "Leaderboards". Chat: `/board`.
+- Game menu: "Leaderboards". Its heading names who is signed in, and "Log out on this computer" does what `quest board off` does. Chat: `/board`.
 
 ## Where it runs
 
