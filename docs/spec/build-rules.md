@@ -8,6 +8,7 @@
 - Read and write all files as UTF-8.
 - If a terminal can't show a symbol, fall back to plain text instead of crashing.
 - Write `install.py`, run with `uv run install.py`. It installs the CLI with `uv tool install` and copies the skills. Don't use symlinks. It must be safe to run twice and must never overwrite a skill it didn't create.
+- Also installable with `npx github:OWNER/REPO` (a small Node script that runs `install.py`), and by asking Claude Code to follow `INSTALL.md`.
 
 ## Git and line endings
 

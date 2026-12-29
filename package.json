@@ -1,0 +1,20 @@
+{
+  "name": "devquest-installer",
+  "version": "0.1.0",
+  "description": "Installs DevQuest, a terminal learning game.",
+  "private": true,
+  "bin": { "devquest-installer": "bin/install.js" },
+  "files": [
+    "bin",
+    "src/**/*.py",
+    "src/**/*.toml",
+    "src/**/*.ttf",
+    "src/**/*.txt",
+    "skills",
+    "install.py",
+    "build_skills.py",
+    "pyproject.toml",
+    "README.md"
+  ],
+  "engines": { "node": ">=18" }
+}
