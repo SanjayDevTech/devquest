@@ -4,20 +4,15 @@
 
 All four phases are built, plus the optional LeetCode check, the MCP server question and the `npx` install. Automated tests and ruff pass on Windows.
 
-## Leaderboards (built, not live)
+## Leaderboards (live)
 
-See `docs/spec/leaderboard.md`. Built and tried locally with a stand-in for GitHub; nothing is deployed or pushed. To go live, in this order:
-
-1. In the GitHub OAuth app, tick "Enable Device Flow".
-2. From `server/`: `npx wrangler d1 migrations apply devquest --remote`, then `npx wrangler deploy`.
-3. Sign in for real with `quest board on`, make a group, and join it from a second GitHub account.
-4. Push. The website and installed copies update from GitHub.
+See `docs/spec/leaderboard.md`. The tables were created and the Worker deployed on 2026-12-29, and a real GitHub sign-in works. When `server/` changes, deploy it (and apply any new migration) before pushing a release that needs it; a push alone updates only the website and installed copies.
 
 Website: Part A is done, at https://devquest-claude.pages.dev/, deployed by each push to `main`. `vercel.json` only redirects the old Vercel address there, so the Vercel project stays.
 
 ## Not checked yet
 
-- Leaderboards: a real GitHub sign-in, the deployed Worker and its free-plan limits.
+- Leaderboards: a second real person joining a group, and the free-plan limits under use.
 - macOS at all, and Linux, including skipping an animation with a key.
 - A real `quest play` session with the skills, signed in.
 - Asking Claude to follow `INSTALL.md`.
