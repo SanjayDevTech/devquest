@@ -18,6 +18,7 @@ from . import (
     attempts,
     checks,
     db,
+    engine,
     home,
     hud,
     mascot,
@@ -97,9 +98,16 @@ def confirm(question: str) -> bool:
 class Chat:
     """One activity's conversation with Claude."""
 
-    def __init__(self, job: str, fun: bool):
-        self.tutor = Tutor(f"{RULES}\n{job}")
+    def __init__(self, job: str, fun: bool, task: str):
+        self.meter = engine.Meter.load()
+        self.model = engine.for_task(task)
+        self.tutor = Tutor(f"{RULES}\n{job}", self.model, self.meter)
         self.fun = fun
+
+    def usage(self) -> None:
+        """Which model answered, and how much room is left."""
+        line = self.meter.line() if self.meter.model else self.model
+        ui.say(f"[{line}]", style="bright_black")
 
     def say(self, message: str, waiting: str = "Pip is thinking") -> None:
         """Send a message and stream the reply."""
@@ -117,11 +125,13 @@ class Chat:
 
             self.tutor.ask(message, on_text=show)
         console.print()
+        self.usage()
 
     def data(self, message: str, shape: dict, waiting: str = "Pip is judging") -> dict:
         """Send a message and get back fields matching `shape`."""
         with mascot.Loading(waiting, self.fun):
             reply = self.tutor.ask(message, schema=shape)
+        self.usage()
         found = reply.get("structured_output")
         if not isinstance(found, dict) or not all(k in found for k in shape["required"]):
             raise DevQuestError("Claude didn't answer in the expected form. Nothing was saved.")
@@ -217,7 +227,7 @@ def concept(plan, sha, quest: dict) -> None:
     chat = Chat(f"Run one quest. Task: {quest['title']}. Topic: {subject} "
                 f"(area {quest['area'] or 'any'}). The player's goal: {plan.goal or 'not stated'}. "
                 "Ask them to explain it in their own words, then push on the weakest part.",
-                plan.fun)
+                plan.fun, "concept")
     started = time.monotonic()
     given, hints = chat.rounds("Start the quest: ask your first question.", answers=2)
     verdict = chat.data(f"My last answer: {given[-1]}\n\nNow give the verdict.", VERDICT)
@@ -267,7 +277,7 @@ def code(plan, sha, quest: dict) -> None:
     chat = Chat(f"Run one hands-on quest. Task: {quest['title']}. Topic: "
                 f"{subject or 'their choice'}. The player's goal: {plan.goal or 'not stated'}. "
                 "When shown their work, decide whether it is really right: trace a normal case "
-                "and the edge cases.", plan.fun)
+                "and the edge cases.", plan.fun, "code")
     started = time.monotonic()
     if quest["type"] != "leetcode":
         chat.say("Propose one small, concrete thing to build for this, in three lines. "
@@ -331,7 +341,7 @@ def reviews() -> None:
         chat = Chat(f"Quiz one review: {subject} (area {item['area']}). Ask a fresh question that "
                     "tests recall. For a coding problem ask for the approach, key idea and "
                     "complexity. pass is recalled without hints, partial with gaps or hints.",
-                    plan.fun)
+                    plan.fun, "review")
         started = time.monotonic()
         given, hints = chat.rounds("Ask the review question.", answers=1)
         verdict = chat.data(f"My answer: {given[0]}\n\nNow give the verdict.", VERDICT)
@@ -364,7 +374,7 @@ def duel() -> None:
     chat = Chat(f"You are interviewing on {row['title']} ({row['area']}). Player level {level} "
                 f"of 50, goal: {plan.goal or 'not stated'}. Start with requirements, then design, "
                 "then push on failures, scale and trade-offs. Challenge vague answers. Don't teach "
-                "during the interview.", plan.fun)
+                "during the interview.", plan.fun, "duel")
     started = time.monotonic()
     given, hints = chat.rounds("Open the interview.", answers=8)
     verdict = chat.data(
@@ -398,7 +408,7 @@ def boss() -> None:
                 f"two different topics, favouring these: weak {info['weak_topics']}, recent "
                 f"{info['recent_topics']}. Ask one thing at a time, push on weak answers, move to "
                 "the second question halfway. No hints, even if asked. pass only if they would "
-                f"plausibly pass a real interview.\n\nTopics:\n{listed}", plan.fun)
+                f"plausibly pass a real interview.\n\nTopics:\n{listed}", plan.fun, "boss")
     started = time.monotonic()
     given, _ = chat.rounds("Say the challenge and ask the first question.", answers=12,
                            hints_allowed=False, limit_minutes=45)
@@ -430,7 +440,7 @@ def learned() -> None:
         return
     chat = Chat("The player learned something. Correct mistakes and fill gaps briefly and "
                 "specifically, then ask one follow-up question. Never keep company names or "
-                f"internal details.\n\nExisting topics:\n{listed}", plan.fun)
+                f"internal details.\n\nExisting topics:\n{listed}", plan.fun, "learned")
     started = time.monotonic()
     given, _ = chat.rounds(f"What I learned: {what}", answers=1)
     verdict = chat.data(
@@ -473,7 +483,7 @@ def check() -> None:
                 "nothing relevant; 1 recognises terms, mostly wrong; 2 some right ideas, major "
                 "gaps; 3 basics right, misses trade-offs and failures; 4 correct with sound "
                 "trade-offs, small gaps; 5 precise, handles edge cases unprompted. Half points "
-                "are fine. Score what they said, never rounding up.", plan.fun)
+                "are fine. Score what they said, never rounding up.", plan.fun, "check")
     started = time.monotonic()
     wanted = f"these skills: {skills}" if skills else f"3 to 5 of these areas: {areas}"
     made = chat.data(
@@ -515,7 +525,7 @@ def progress_report() -> None:
     chat = Chat("Explain a progress report in a few short plain sentences: what improved, what "
                 "didn't and the evidence. Quote its numbers; never compute or extend them. "
                 "'not enough data yet' means exactly that. Judge by results, not XP or streak. "
-                "Say 'linked with', not 'caused by'.", plan.fun)
+                "Say 'linked with', not 'caused by'.", plan.fun, "report")
     given, _ = chat.rounds("Explain it, then ask me one question about it.\n\n" + "\n".join(lines),
                            answers=1)
     chat.say(f"My answer: {given[0]}\nSuggest one change to my plan. Make no change yet.")
@@ -534,7 +544,8 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
     chat = Chat(f"{job}\nEach reply has two fields. say: what you tell or ask the player. plan: "
                 "empty while you still need something; otherwise the complete plan TOML, with say "
                 "giving a short readable summary and the reason for each main choice. Never invent "
-                "a problem list or a date. Keep existing topic and task ids.\n\n" + fmt, fun)
+                "a problem list or a date. Keep existing topic and task ids.\n\n" + fmt,
+                fun, "plan")
     ui.say("Type /attach followed by a file path or link to share a resume, notes or a problem "
            "list.  /quit leaves.", style="dim")
     message, problems = opening, 0
@@ -635,6 +646,9 @@ def home_screen() -> bool:
     goal = ui.goal_line(plan, day)
     if goal:
         ui.say(goal)
+    limits = engine.Meter.load().limit_parts()
+    if limits:
+        ui.say("Claude usage: " + " | ".join(limits), style="bright_black")
     ui.say("\nTODAY'S QUESTS", style="bold")
     for number, quest in enumerate(found, 1):
         ui.say(ui.quest_line(number, quest), style="green" if quest["done"] else None)
@@ -658,8 +672,15 @@ def _menu() -> dict:
         "Progress check" + (" (due)" if check_due and check_due <= day else ""): check,
         "Progress report": progress_report,
         "Change my plan": change_plan,
+        "Ask Pip anything (files, web, tools)": _chat,
         "Exit": None,
     }
+
+
+def _chat() -> None:
+    from . import chat
+
+    chat.run()
 
 
 def _run(activity) -> None:

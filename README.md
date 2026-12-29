@@ -74,11 +74,26 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 
 `install.py` installs the command and copies the skills to `~/.claude/skills`. It is safe to run twice and never overwrites a skill it didn't create. It doesn't change your Claude Code settings: DevQuest's spinner texts and status line live in an `arena` folder that `quest play` uses.
 
-## `quest app` (experimental)
+## DevQuest's own screen
 
-One concept quest entirely on DevQuest's own screen, with live replies and animations. It drives your signed-in Claude Code with `claude -p`, so it uses your plan's limits, not API credits, and Claude gets no tools.
+`quest play` runs the whole game on DevQuest's screen, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
 
-Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers building products on Claude Code's SDK to use API keys rather than route requests through people's plan logins. A shared app using `claude -p` may fall under that, and its billing could change. Use it at your own judgement; `quest play` runs Claude Code the ordinary way.
+`quest chat` gives you Claude Code's abilities on the same screen: reading and editing files, running commands, web search, MCP servers, skills and sessions. It asks before anything that needs permission, and asks once whether you trust the folder. Type `/help` for commands.
+
+| Work | Model |
+|---|---|
+| Reviews, journal, report | Haiku |
+| Quests, code review, progress check | Sonnet |
+| Duel, boss, planning | Opus (Sonnet once your week is 80% used) |
+| Chat | Chosen per message, moving up only. `/model` overrides it |
+
+Your MCP servers and connectors load into every chat and take up context. `quest chat --light` leaves them out.
+
+Every reply shows the model, context use and your 5-hour and weekly limits. `DEVQUEST_MODEL=sonnet` forces one model.
+
+Not in `quest chat`: IDE integration, image pasting, rewinding, and Claude Code's settings and sign-in screens. Use `claude` for those, or `quest play --classic`.
+
+Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers building products on Claude Code's SDK to use API keys rather than route requests through people's plan logins. A shared app using `claude -p` may fall under that, and its billing could change.
 
 ## Commands
 

@@ -331,6 +331,16 @@ def due(as_json: Json = False) -> None:
         ui.say(ui.review_line(review))
 
 
+@app.command("chat")
+def chat_cmd(light: Annotated[bool, typer.Option(
+        "--light", help="Leave your MCP servers and connectors out, to use fewer tokens.")] = False,
+) -> None:
+    """Chat with Claude Code's full abilities on DevQuest's own screen."""
+    from . import chat
+
+    chat.run(light)
+
+
 @app.command("hud")
 def hud_cmd(hook: Annotated[bool, typer.Option(
         "--hook", help="As a Claude Code session-start message.")] = False) -> None:

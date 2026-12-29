@@ -25,7 +25,7 @@ def environment() -> dict[str, str]:
 class Tutor:
     """One conversation. Each turn resumes the same Claude Code session."""
 
-    def __init__(self, instructions: str):
+    def __init__(self, instructions: str, model: str = "sonnet", meter=None):
         self.claude = shutil.which("claude")
         if not self.claude:
             raise DevQuestError("Claude Code isn't installed, or 'claude' isn't on PATH.")
@@ -34,13 +34,15 @@ class Tutor:
         paths.write_text(self.prompt_file, instructions)
         self.session = ""
         self.last_text = ""
+        self.model = model
+        self.meter = meter
 
     def ask(self, message: str, on_text: Callable[[str], None] | None = None,
             schema: dict | None = None) -> dict:
         """Send one message. Streams the reply to `on_text` and returns the final result."""
         command = [self.claude, "-p", "--safe-mode", "--tools", "", "--output-format",
                    "stream-json", "--verbose", "--include-partial-messages",
-                   "--system-prompt-file", str(self.prompt_file)]
+                   "--system-prompt-file", str(self.prompt_file), "--model", self.model]
         if self.session:
             command += ["--resume", self.session]
         if schema:
@@ -58,6 +60,8 @@ class Tutor:
                 except json.JSONDecodeError:
                     other.append(line.strip())
                     continue
+                if self.meter:
+                    self.meter.see(event)
                 if event.get("type") == "result":
                     result = event
                 elif event.get("type") == "stream_event" and on_text:

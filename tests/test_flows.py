@@ -1,10 +1,9 @@
 import shutil
 import subprocess
 import sys
-
-import pytest
 from pathlib import Path
 
+import pytest
 from conftest import PLAN, Game
 
 from devquest import DevQuestError, attempts, db, paths, plan, transfer

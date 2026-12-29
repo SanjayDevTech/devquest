@@ -16,7 +16,8 @@ Read commands also support `--json`, for the skills to use.
 | `quest progress` | Compares my progress checks over time. |
 | `quest report` | Shows the progress report, described under Progress check (phase 2). |
 | `quest topic add` / `quest topic list` | Manages topics. |
-| `quest app` | Prototype: one concept quest on DevQuest's own screen, through `claude -p`. |
+| `quest chat` | Claude Code's full abilities on DevQuest's own screen. |
+| `quest play --classic` | Plays inside Claude Code. |
 | `quest leetcode connect NAME` / `disconnect` / `status` | Turns the optional LeetCode account check on or off. `quest leetcode session` saves the optional cookie. |
 | `quest export FILE` / `quest import FILE` | Moves my plan and progress between machines as JSON. Phase 3 adds `quest prove`, described below. |
 
