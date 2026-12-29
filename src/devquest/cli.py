@@ -404,6 +404,22 @@ def doctor_cmd(as_json: Json = False) -> None:
         raise typer.Exit(1)
 
 
+@app.command("screen")
+def screen_cmd(choice: Annotated[str, typer.Argument(
+        help="full or plain. Leave out to see which is in use.")] = "") -> None:
+    """Fullscreen display, or the plain one."""
+    from . import stage
+
+    if not choice:
+        ui.say(f"The display is {stage.choice()}. Change it with: quest screen full, or plain")
+        return
+    if choice not in stage.SCREENS:
+        raise DevQuestError("Use: quest screen full, or quest screen plain")
+    with db.session() as conn:
+        db.set_meta(conn, "screen", choice)
+    ui.say(f"The display is now {choice}.")
+
+
 @app.command("chat", hidden=True)
 def chat_cmd(light: Annotated[bool, typer.Option(
         "--light", help="Leave your MCP servers and connectors out, to use fewer tokens.")] = False,

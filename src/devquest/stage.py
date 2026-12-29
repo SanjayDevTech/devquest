@@ -49,7 +49,7 @@ from prompt_toolkit.styles import Style
 from rich.console import Console
 from rich.markdown import Markdown
 
-from . import update
+from . import db, paths, update
 from .keys import newline_keys
 
 SHORTCUTS = "1234567890abcdefghijklmnopqrstuvwxyz"  # the menu keys questionary used
@@ -68,9 +68,23 @@ STYLE = Style.from_dict({
 active: "Stage | None" = None
 
 
+SCREENS = ("full", "plain")
+
+
+def choice() -> str:
+    """The display asked for: this run's variable, then the saved setting, then full."""
+    asked = os.environ.get("DEVQUEST_SCREEN", "").lower()
+    if asked in SCREENS:
+        return asked
+    if not paths.database().exists():
+        return "full"
+    with db.session() as conn:
+        return db.get_meta(conn, "screen", "full")
+
+
 def wanted() -> bool:
     """Whether the game should take the whole screen."""
-    if os.environ.get("TERM") == "dumb":
+    if os.environ.get("TERM") == "dumb" or choice() == "plain":
         return False
     return sys.stdin.isatty() and sys.stdout.isatty()
 
