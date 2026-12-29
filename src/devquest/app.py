@@ -27,6 +27,7 @@ from . import (
     paths,
     report,
     rules,
+    share,
     sources,
     study,
     today,
@@ -389,6 +390,49 @@ def code(plan, sha, quest: dict) -> None:
                 return
 
 
+SHARE_AT = 0.65  # two of three quests counts as "about 70%"
+
+
+def share_card() -> None:
+    """Make today's card, show its caption and open the picture."""
+    with db.session() as conn:
+        card = share.gather(conn, "day", _now().date())
+    if card is None:
+        ui.say("Finish a task first, then there's something to show.")
+        return
+    file = share.target(card)
+    share.render(card, file)
+    mascot.perform("happy", "Your card is ready!")
+    ui.say(share.caption(card))
+    ui.say(f"Saved to {file}", style="bright_black")
+    ui.say("Nothing is posted. Share it yourself if you like.", style="dim")
+    share.show(file)
+
+
+def offer_card(done: int, total: int) -> None:
+    """Offer the card once near the end of the day's quests, and again when all are done."""
+    if not total or done / total < SHARE_AT:
+        return
+    finished = done >= total
+    mark = f"card_offered:{_now().date()}:{'all' if finished else 'most'}"
+    with db.session() as conn:
+        if db.get_meta(conn, mark):
+            return
+        db.set_meta(conn, mark, "yes")
+    keep = "Not now" if finished else f"Finish first, for 100% ({total - done} to go)"
+    words = "All done! Want a share card?" if finished else \
+        f"{done} of {total} done. Card now, or go for 100%?"
+    if home.choose(words, [keep, "Make my share card"]) == "Make my share card":
+        share_card()
+
+
+def _count() -> tuple[int, int]:
+    plan, sha = _plan()
+    with db.session() as conn:
+        found = today.ensure(conn, plan, sha, _now().date())
+    return sum(q["done"] for q in found), len(found)
+
+
 def quests() -> None:
     while True:
         plan, sha = _plan()
@@ -398,6 +442,7 @@ def quests() -> None:
             break
         quest = found[0]
         (code if quest["proof"] in rules.CODE_PROOFS else concept)(plan, sha, quest)
+        offer_card(*_count())
         if len(found) == 1:
             break
         if not confirm("Next quest?"):
@@ -811,6 +856,7 @@ def _menu() -> dict:
         "Progress check" + (" (due)" if check_due and check_due <= day else ""): check,
         "Progress report": progress_report,
         "Change my plan": change_plan,
+        "Share card": share_card,
         "Ask Pip anything (files, web, tools)": _chat,
         **extra,
         "Exit": None,

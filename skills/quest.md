@@ -50,4 +50,6 @@ If it falls short, name the failing case and let them fix it before you log. Aft
 - Be strict about the result. Never log a pass you haven't checked.
 - Use relative or full paths as they gave them.
 
+When two of three (about 70%) or all of today's quests are done, offer a share card once, saying they can finish the rest first. If they want it, run `quest share --period day` and give them the caption and image path. Never post it.
+
 End with what they earned today and one thing to focus on next.

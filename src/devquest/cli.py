@@ -700,7 +700,7 @@ def share_cmd(
     if card is None:
         ui.say(f"Nothing completed in this {period} yet, so there's no card to make.")
         return
-    target = paths.home() / "cards" / f"devquest-{period}-{day}.png"
+    target = share.target(card)
     try:
         share.render(card, target)
     except OSError as error:
