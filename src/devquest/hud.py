@@ -3,7 +3,7 @@
 import sqlite3
 from datetime import date, timedelta
 
-from . import attempts, checks, messages, rules, today, ui
+from . import attempts, checks, messages, rules, today, ui, update
 from . import plan as plans
 
 TITLE = (
@@ -29,7 +29,7 @@ def week(xp_by_day: dict[date, int], day: date) -> str:
 
 
 def text(conn: sqlite3.Connection, day: date) -> str:
-    lines = [*TITLE, ""]
+    lines = [*TITLE, f"v{update.current()}", ""]
     loaded = plans.load_active(conn, day)
     if loaded is None:
         return "\n".join([*lines, "No plan yet. Start with /quest-setup"])

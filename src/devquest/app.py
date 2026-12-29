@@ -863,6 +863,7 @@ def home_screen() -> bool:
     console = ui.console()
     console.clear()
     console.print("\n".join(hud.TITLE), style="bold bright_cyan", markup=False, highlight=False)
+    ui.say(f"v{update.current()}", style="bright_black")
     with db.session() as conn:
         loaded = plans.load_active(conn, day)
         if loaded is None:

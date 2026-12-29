@@ -7,7 +7,7 @@ from datetime import date
 import questionary
 from prompt_toolkit.keys import Keys
 
-from . import attempts, checks, messages, rules, today, ui
+from . import attempts, checks, messages, rules, today, ui, update
 from . import plan as plans
 
 
@@ -42,7 +42,7 @@ def ending_lines(journey: dict) -> list[str]:
 def dashboard(conn, day: date) -> bool:
     """Print the home screen. Returns False when there is no plan yet."""
     loaded = plans.load_active(conn, day)
-    ui.say("DevQuest", style="bold cyan")
+    ui.say(f"DevQuest v{update.current()}", style="bold cyan")
     if loaded is None:
         ui.say("No plan yet. Run: quest")
         return False

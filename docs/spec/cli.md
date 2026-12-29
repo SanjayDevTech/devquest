@@ -8,6 +8,7 @@ Read commands also support `--json`, for the skills to use.
 | `quest init` | Hidden from help; `quest` runs it on first use. Creates the data folder and database, then opens the game if there is no plan yet, or else tells the user to run `quest`. Asks no plan questions; in a terminal it offers the optional LeetCode account check and MCP server once. `--template NAME` starts from a template without Claude. |
 | `quest play` | Same as `quest`. Hidden from help. |
 | `quest plan` | Changes the plan in a conversation, or makes the first one. Chat's `/quest-plan` does the same. |
+| `quest --version` (`-V`) | Prints the version. The home screen shows it under the title. |
 | `quest update [--check] [--auto on\|off]` | Installs the latest version from GitHub. The home screen shows a notice when there is one, checking at most once a day, and sends nothing about the user. |
 | `quest plan show` / `quest plan path` | Shows the current plan, or where its file is. |
 | `quest plan apply FILE` | Checks a changed plan, shows what will change, asks for confirmation, backs up the old plan, then applies it. `--yes` skips the question. |

@@ -458,3 +458,12 @@ def test_quests_can_be_done_in_any_order(monkeypatch):
     assert app.pick_quest(found, False)["title"] == "A"  # one left: straight in
     assert app.pick_quest(found, True)["title"] == "A"
     assert offered == [2, 1]
+
+
+def test_version_is_printed():
+    from typer.testing import CliRunner
+
+    from devquest import cli, update
+
+    done = CliRunner().invoke(cli.app, ["--version"])
+    assert done.exit_code == 0 and done.output.strip() == f"DevQuest {update.current()}"

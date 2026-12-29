@@ -29,6 +29,7 @@ from . import (
     today,
     transfer,
     ui,
+    update,
 )
 from . import plan as plans
 
@@ -57,8 +58,16 @@ def need_plan(conn, day: date) -> tuple[plans.Plan, str]:
     return loaded
 
 
+def print_version(wanted: bool) -> None:
+    if wanted:
+        typer.echo(f"DevQuest {update.current()}")
+        raise typer.Exit
+
+
 @app.callback(invoke_without_command=True)
-def main_screen(context: typer.Context) -> None:
+def main_screen(context: typer.Context, version: Annotated[bool, typer.Option(
+        "--version", "-V", callback=print_version, is_eager=True,
+        help="Show the version and exit.")] = False) -> None:
     """Open the home screen."""
     if context.invoked_subcommand:
         return

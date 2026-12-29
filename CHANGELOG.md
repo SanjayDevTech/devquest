@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4 (2026-12-29)
+
+- `quest --version`, and the version on the home screen.
+
 ## 0.2.3 (2026-12-29)
 
 - Pip's replies are spaced out, with the question in its own box.
