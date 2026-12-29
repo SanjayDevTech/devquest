@@ -106,6 +106,10 @@ Your MCP servers and connectors load into every chat and take up context. To lea
 
 Every reply shows the model, context use and your 5-hour and weekly limits. `DEVQUEST_MODEL=sonnet` forces one model.
 
+Quests and duels show where to learn the topic: links from your own plan material and a few Pip searches for. They come back after a partial or miss, and **Resources** on the menu lets you reread and tick them off.
+
+For coding problems you choose Blind 75, NeetCode 150 or your own set, described in your words or shared with `/attach`. Change it later under **Resources**.
+
 Before a concept quest or duel you can get a study list: what to cover, with blogs and videos searched for at that moment. Dead links are dropped and lists are saved in the `study` folder of your data folder. Searching uses more of your plan than a normal reply.
 
 Not in the chat: IDE integration, image pasting, rewinding, and Claude Code's settings and sign-in screens. Use `claude` for those, or play inside Claude Code with `quest play --classic`.
@@ -258,7 +262,7 @@ Importing the same file twice adds nothing twice. An export contains your notes 
 quest share --period week --learned "How consistent hashing works" --name "Your name"
 ```
 
-This saves three PNGs in the `cards` folder inside your data folder, square (1:1), story (9:16) and wide (16:9), and prints a caption. `--learned` and `--name` are optional. Cards show only your streak, XP (with a chart by day), level and how far to the next one, medal, tasks and quests done, never your goal, weak topics, scores, notes or paths. DevQuest never posts anything.
+This saves three PNGs in the `cards` folder inside your data folder, square (1:1), story (9:16) and wide (16:9), and prints a caption. `--learned` and `--name` are optional. In a terminal it then asks where to share it (LinkedIn, X, WhatsApp or elsewhere): it opens a post with the caption filled in and copies the picture for you to paste. Cards show only your streak, XP (with a chart by day), level and how far to the next one, medal, tasks and quests done, never your goal, weak topics, scores, notes or paths. DevQuest never posts anything.
 
 ## Make it yours
 

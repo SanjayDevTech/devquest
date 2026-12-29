@@ -2,6 +2,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -571,6 +572,26 @@ def test_setup_asks_which_problem_list(monkeypatch):
     assert "problem list" in asked[-1]
     with db.session() as conn:
         assert db.get_meta(conn, "problem_list") == "neetcode150"
+
+
+def test_the_list_picks_the_topic_and_waiting_changes_stay_waiting():
+    from devquest import study
+
+    extra = ('[[topics]]\nid = "graphs"\ntitle = "Graphs"\narea = "LeetCode"\n'
+             '[[topics.problems]]\ntitle = "Clone Graph"\ndifficulty = "medium"\n'
+             'url = "https://leetcode.com/problems/clone-graph/"\n')
+    text = PLAN.replace('text = "Learn things"', 'text = "Finish Blind 75"') + extra
+    game = Game(text)
+    assert game.quests()[0]["item"] == "clone-graph"  # arrays comes first, but holds none
+    game.apply(text.replace('name = "Test plan"', 'name = "Next plan"'))  # from tomorrow
+    found = study.clean_problems([{"topic": "graphs", "title": "Extra", "difficulty": "easy",
+                                   "url": "https://leetcode.com/problems/extra/"}])
+    with db.session() as conn:
+        plan.add_today(conn, found, game.now.date(), game.now)
+        today_plan, _ = plan.load_active(conn, game.now.date())
+        later, _ = plan.load_active(conn, game.now.date() + timedelta(days=1))
+    assert (today_plan.name, later.name) == ("Test plan", "Next plan")
+    assert len(today_plan.topic("graphs").problems) == len(later.topic("graphs").problems) == 2
 
 
 def test_version_is_printed():

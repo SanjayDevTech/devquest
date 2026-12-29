@@ -408,12 +408,12 @@ def _subject(plan, topic_id: str, title: str) -> str:
 
 
 def where_to_learn(chat: Chat, plan, topic_id: str, title: str,
-                   heading: str = "Where to learn it") -> None:
+                   heading: str = "Where to learn it", fresh: bool = False) -> None:
     """The player's own links for a topic, and ones Pip found, searched for the first time."""
     planned = plan.topic(topic_id)
     own = list(planned.resources) if planned else []
     subject = _subject(plan, topic_id, title)
-    found = study.saved_links(subject)
+    found = [] if fresh else study.saved_links(subject)
     if not found:
         try:
             with mascot.Loading("Pip is finding good places to learn this", chat.fun) as loading:
@@ -691,7 +691,7 @@ def choose_problem_list(plan) -> None:
     """Ask which list comes first, with the one the goal suggests at the top."""
     with db.session() as conn:
         assumed = today.problem_list(conn, plan)
-    about = {"blind75": "Blind 75 first (the shorter classic list, then the rest)",
+    about = {"blind75": "Blind 75 first (the classic list's free problems, then the rest)",
              "neetcode150": "NeetCode 150 (the longer list, more practice)",
              "own": "My own set: tell Pip what you want"}
     order = [assumed, *(name for name in today.LISTS if name != assumed)]
@@ -735,8 +735,7 @@ def own_set(plan) -> None:
             return
         moment = _now()
         with db.session() as conn:
-            text = plans.add_problems(plans.latest(conn)["toml"], found)
-            plans.apply(conn, plans.prepare(conn, text, moment.date()), moment.date(), moment, True)
+            plans.add_today(conn, found, moment.date(), moment)
             changed, _ = plans.load_active(conn, moment.date())
             today.set_own_set(conn, changed, [item["slug"] for item in found], moment.date())
         ui.say("Your set is in the plan. Its problems come first.", style="bold green")
@@ -786,7 +785,10 @@ def learning_resources() -> None:
     header("Places to learn.")
     while True:
         topics = {}
-        for topic in plan.topics:
+        with db.session() as conn:
+            rows = attempts.topics(conn)  # the plan's, and ones added along the way
+        for row in rows:
+            topic = plan.topic(row["id"]) or plans.Topic(row["id"], row["title"], row["area"])
             subject = _subject(plan, topic.id, topic.title)
             if topic.resources or study.saved(subject).exists() or study.saved_links(subject):
                 topics[f"{topic.title}  ({topic.area})"] = (topic, subject)
@@ -795,7 +797,8 @@ def learning_resources() -> None:
         with db.session() as conn:
             first = LIST_NAMES[today.problem_list(conn, plan)]
         lists = f"Problem list: {first}"
-        picked = home.choose("Which topic?", [*topics, lists, "Back"])
+        coding = any(leetcode.slug(p.url) for t in plan.topics for p in t.problems)
+        picked = home.choose("Which topic?", [*topics, *([lists] if coding else []), "Back"])
         if picked == lists:
             choose_problem_list(plan)
             plan, _ = _plan()
@@ -818,8 +821,7 @@ def learning_resources() -> None:
             _tick_off(subject)
         elif action == fresh:
             chat = Chat("Find places to learn.", plan.fun, "concept")
-            study.links_file(subject).unlink(missing_ok=True)
-            where_to_learn(chat, plan, topic.id, topic.title)
+            where_to_learn(chat, plan, topic.id, topic.title, fresh=True)
 
 
 def reviews() -> None:

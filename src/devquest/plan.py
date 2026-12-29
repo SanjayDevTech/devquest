@@ -492,6 +492,18 @@ def apply(conn: sqlite3.Connection, change: Change, today: date, now: datetime,
     return start
 
 
+def add_today(conn: sqlite3.Connection, found: list[dict], today: date, now: datetime) -> None:
+    """Add problems to today's plan, and to a change still waiting for tomorrow."""
+    def save(text: str, when: datetime, use_today: bool) -> None:
+        text = add_problems(text, found)
+        apply(conn, Change(parse(text), text, []), today, when, use_today)
+
+    newest, active = latest(conn), active_row(conn, today)
+    save(active["toml"], now, True)
+    if newest["effective_from"] > today.isoformat():
+        save(newest["toml"], now + timedelta(microseconds=1), False)
+
+
 def add_problems(text: str, found: list[dict]) -> str:
     """The plan file with these problems added to their topics, making topics that are missing.
 

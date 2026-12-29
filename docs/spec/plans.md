@@ -42,7 +42,7 @@ These go in the `interview-prep` template.
 
 A topic may list `resources` (title and url): links from the player's own material, never made up. Before a concept, code, build or duel activity, and again after a partial or miss, the game shows them with a few that Pip finds by a web search, once per topic. A review with a saved study list offers to open it. "Resources" on the menu lists every topic with something saved, to read and tick off. Bosses and progress checks give no help.
 
-Setup asks which list to work through once the plan has LeetCode problems (or the first coding quest does, for a plan made earlier): Blind 75 or NeetCode 150, suggesting Blind 75 when the goal names it. With Blind 75, its problems come first, then the rest. The third choice is the player's own set: they describe it or share a list, Pip collects LeetCode links, shows them, and on a yes adds them to the plan's topics. Those problems, and the topics holding them, then come first.
+Setup asks which list to work through once the plan has LeetCode problems (or the first coding quest does, for a plan made earlier): Blind 75 or NeetCode 150, suggesting Blind 75 when the goal names it. With Blind 75, its free problems come first, and so do the topics that still hold one. The third choice is the player's own set: they describe it or share a list, Pip collects LeetCode links, shows them, and on a yes adds them to the plan's topics. Those problems, and the topics holding them, then come first.
 
 ## Problems for coding topics
 

@@ -22,7 +22,9 @@ Website: Part A is done, at https://devquest-claude.pages.dev/, deployed by each
 - The LeetCode account check against a real account, and the MCP server inside Claude Code.
 - Uploading `dist/devquest.zip` to the Claude app.
 - Skipping an animation with a key in a real Windows terminal.
-- The LeetCode links in `interview-prep.toml` haven't been opened on leetcode.com. On 2026-12-29 all 50 matched a public list of problems by address, title and difficulty, none paid-only.
+- The built-in LeetCode links (the template's and `more_problems.toml`) haven't been opened on leetcode.com. On 2026-12-29 they were checked against a public list of problems, none paid-only.
+- Opening a real post on LinkedIn, X or WhatsApp, and copying the card picture on macOS or Linux.
+- The resources, problem list and own-set screens in a real terminal.
 
 ## Try it without touching real data
 

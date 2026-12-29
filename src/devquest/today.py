@@ -70,16 +70,19 @@ def problem_list(conn: sqlite3.Connection, plan: Plan) -> str:
     return "blind75" if "blind" in (plan.goal or "").lower() else "neetcode150"
 
 
-def _own(conn: sqlite3.Connection, plan: Plan) -> frozenset[str]:
-    """The problems of the player's own set, or none when they follow another list."""
-    if problem_list(conn, plan) != "own":
-        return frozenset()
-    return frozenset(json.loads(db.get_meta(conn, "own_set", "[]")))
+def _short(conn: sqlite3.Connection, plan: Plan) -> frozenset[str]:
+    """The problems to do first: Blind 75 or the player's own set. NeetCode 150 has none."""
+    chosen = problem_list(conn, plan)
+    if chosen == "blind75":
+        return catalog.blind75()
+    if chosen == "own":
+        return frozenset(json.loads(db.get_meta(conn, "own_set", "[]")))
+    return frozenset()
 
 
 def _waiting(conn: sqlite3.Connection, plan: Plan) -> frozenset[str]:
-    """Topics that still hold an unsolved problem of the player's own set."""
-    wanted = _own(conn, plan)
+    """Topics that still hold an unsolved problem of the list to do first."""
+    wanted = _short(conn, plan)
     if not wanted:
         return frozenset()
     solved = {(r["topic_id"], r["item_id"]) for r in conn.execute(
@@ -103,7 +106,7 @@ def set_problem_list(conn: sqlite3.Connection, plan: Plan, chosen: str, today: d
                             "task_type = 'leetcode' AND attempt_id IS NULL",
                             (today.isoformat(),)).fetchall():
         topic = row["topic_id"]
-        if waiting and task:  # their set may live in other topics
+        if waiting and task:  # the list's problems may be in other topics
             topic = _pick_topic(plan, task, rows, results, today, chosen_today, waiting)
             chosen_today.add(topic)
         conn.execute("UPDATE daily_tasks SET topic_id = ?, item_id = ? WHERE day = ? AND slot = ?",
@@ -121,7 +124,7 @@ def _pick_problem(conn: sqlite3.Connection, plan: Plan, topic_id: str) -> str:
             "SELECT item_id, MAX(result = 'pass') AS solved, MAX(created_at) AS last "
             "FROM attempts WHERE topic_id = ? GROUP BY item_id", (topic_id,))
     }
-    short = catalog.blind75() if problem_list(conn, plan) == "blind75" else _own(conn, plan)
+    short = _short(conn, plan)
     return min(enumerate(planned.problems),
                key=lambda p: (*history.get(p[1].id, (0, "")),
                               leetcode.slug(p[1].url) not in short, p[0]))[1].id

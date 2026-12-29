@@ -22,6 +22,7 @@ Read commands also support `--json`, for the skills to use.
 | `quest progress` | Compares my progress checks over time. |
 | `quest report` | Shows the progress report, described under Progress check (phase 2). |
 | `quest topic add` / `quest topic list` | Manages topics. |
+| `quest share [--period day\|week\|month]` | Makes a share card, described in `game-feel.md`. `--learned` and `--name` are optional. |
 | `quest undo [ID]` | Removes a saved attempt, the latest by default, with its proof and XP, after asking. `--list` shows the last 10 with ids, `--yes` skips the question. The game menu has "Undo last entry". |
 | `quest chat` | Opens the chat directly. Hidden from help. In the chat, `/note [TOPIC]`, `/undo`, `/share`, `/board`, `/stats`, `/quest-plan` and `/game` are DevQuest's own: they run without Claude and don't clear the conversation (`/game` opens the game screen). |
 | `quest play --classic` | Opens interactive Claude Code in the DevQuest arena folder, on `/quest-menu` or `/quest-setup`. Warns if `ANTHROPIC_API_KEY` is set and asks before continuing. |
