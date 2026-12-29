@@ -5,6 +5,7 @@
   "buildCommand": "",
   "outputDirectory": "site",
   "redirects": [
+    { "source": "/", "destination": "https://devquest-claude.pages.dev/", "permanent": true },
     { "source": "/:path*", "destination": "https://devquest-claude.pages.dev/:path*", "permanent": true }
   ]
 }
