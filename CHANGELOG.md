@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 (2026-12-29)
+
+- Share captions link to https://devquest-claude.vercel.app/
+
 ## 0.2.1 (2026-12-29)
 
 - A new illustrated share card with Pip, offered at about 70% and 100% of today's quests.

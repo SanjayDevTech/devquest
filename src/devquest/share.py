@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 from . import attempts, paths
 
 # Where people get DevQuest, added to every caption.
-HOMEPAGE = "https://github.com/SanjayDevTech/devquest"
+HOMEPAGE = "https://devquest-claude.vercel.app/"
 PERIODS = {"day": 1, "week": 7, "month": 30}
 TITLES = {"day": "Today", "week": "My week", "month": "My month"}
 SIZE = 1080

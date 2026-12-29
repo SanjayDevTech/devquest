@@ -1,5 +1,7 @@
 # DevQuest
 
+**[devquest-claude.vercel.app](https://devquest-claude.vercel.app/)**
+
 A learning game in your terminal. It gives you daily tasks, interviews you, brings back what you got wrong and rewards real work.
 
 The `quest` command keeps your data and applies the rules. Claude Code skills do the teaching. Everything stays on your machine: no accounts, no web UI, no API key.
