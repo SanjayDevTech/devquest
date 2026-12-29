@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import asdict
 from datetime import date, datetime
 from importlib import resources
@@ -17,7 +18,9 @@ from . import (
     animate,
     arena,
     attempts,
+    board,
     checks,
+    cli_board,
     cli_progress,
     db,
     doctor,
@@ -45,6 +48,7 @@ leetcode_app = typer.Typer(help="Optionally check passes against your LeetCode a
                            no_args_is_help=True)
 app.add_typer(leetcode_app, name="leetcode")
 cli_progress.register(app)
+cli_board.register(app)
 
 Json = Annotated[bool, typer.Option("--json", help="Machine-readable output.")]
 
@@ -846,3 +850,7 @@ def run() -> None:
         raise SystemExit(1) from None
     except KeyboardInterrupt:
         raise SystemExit(130) from None
+    except SystemExit as done:
+        if not done.code:  # Typer ends this way after a command that worked
+            board.after_command(sys.argv[1:])
+        raise

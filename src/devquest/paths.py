@@ -29,6 +29,23 @@ def arena() -> Path:
     return home() / "arena"
 
 
+# Sign-ins that Claude Code is never allowed to read.
+SECRET_FILES = ("leetcode.session", "board.token")
+
+
+def secret_read_rules() -> list[str]:
+    return [f"Read(//**/{name})" for name in SECRET_FILES]
+
+
+def write_private(path: Path, text: str) -> None:
+    """Write a file only its owner can read."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Created private on Linux. On Windows the user's own AppData folder protects it.
+    handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+        stream.write(text)
+
+
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")

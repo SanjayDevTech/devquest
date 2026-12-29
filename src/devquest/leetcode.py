@@ -6,7 +6,6 @@ public data, one request per check, and never logs in.
 """
 
 import json
-import os
 import re
 import sqlite3
 import urllib.error
@@ -100,12 +99,7 @@ def clean_session(pasted: str) -> str:
 
 
 def save_session(value: str) -> None:
-    target = session_file()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    # Created private on Linux. On Windows the user's own AppData folder protects it.
-    handle = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(handle, "w", encoding="utf-8") as stream:
-        stream.write(value + "\n")
+    paths.write_private(session_file(), value + "\n")
 
 
 def remove_session() -> None:

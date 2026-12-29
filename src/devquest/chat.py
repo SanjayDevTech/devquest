@@ -31,6 +31,7 @@ COMMANDS = {
     "/undo": "remove the last saved entry",
     "/share": "make a share card",
     "/stats": "level, XP, streak and today's quests",
+    "/board": "leaderboards, if you want them",
     "/exit": "leave",
 }
 MODES = {"ask": "default", "edits": "acceptEdits", "plan": "plan"}
@@ -227,7 +228,7 @@ def trusted(folder: Path) -> bool:
 
 
 def options(resume: str = "", light: bool = False) -> list[str]:
-    secret = {"permissions": {"deny": ["Read(//**/leetcode.session)"]}}
+    secret = {"permissions": {"deny": paths.secret_read_rules()}}
     extra = ["--settings", json.dumps(secret), "--append-system-prompt", VOICE]
     mcp = paths.arena() / ".mcp.json"
     if light:  # your own MCP servers and connectors cost context on every message
@@ -326,6 +327,11 @@ def run(light: bool = False) -> None:
                               "/note": partial(app.my_notes, rest.strip())}[word]
                     with app.keeping_screen():
                         app._run(action)
+                elif word == "/board":
+                    from . import app, cli_board
+
+                    with app.keeping_screen():
+                        app._run(cli_board.menu)
                 elif word == "/stats":
                     from .cli import now
 

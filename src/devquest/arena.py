@@ -116,8 +116,7 @@ def ensure() -> Path:
     paths.write_text(folder / ".claude" / "output-styles" / "devquest.md",
                      style.read_text(encoding="utf-8"))
     deny = permissions.setdefault("deny", [])
-    if "Read(//**/leetcode.session)" not in deny:
-        deny.append("Read(//**/leetcode.session)")
+    deny += [rule for rule in paths.secret_read_rules() if rule not in deny]
     if has_leetcode_mcp():
         add_leetcode_mcp()  # brings an older entry up to date
     paths.write_text(target, json.dumps(settings, indent=2) + "\n")

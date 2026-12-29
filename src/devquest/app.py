@@ -21,7 +21,9 @@ from rich.panel import Panel
 from . import (
     DevQuestError,
     attempts,
+    board,
     checks,
+    cli_board,
     connected,
     db,
     engine,
@@ -763,6 +765,11 @@ def undo_last() -> None:
     ui.say(f"Removed. {after.xp} XP total, level {after.level}. {ui.UNDO_NOTE}")
 
 
+def leaderboards() -> None:
+    header("How's everyone doing?")
+    cli_board.menu()
+
+
 def check() -> None:
     plan, _ = _plan()
     day = _now().date()
@@ -1049,6 +1056,7 @@ def _menu() -> dict:
         "Progress report": progress_report,
         "Change my plan": change_plan,
         "Share card": share_card,
+        "Leaderboards": leaderboards,
         "Undo last entry": undo_last,
         "Ask Pip anything (files, web, tools)": _chat,
         **extra,
@@ -1093,5 +1101,6 @@ def play() -> None:
         _run(actions[picked])
         if actions[picked] is update.install:
             return  # quest has to close to be replaced
+        board.quietly()
         pause()
         home_screen()
