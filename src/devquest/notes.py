@@ -92,13 +92,14 @@ def everything() -> dict[str, str]:
     return {topic: paths.read_text(file(topic)) for topic in counts()}
 
 
-def merge(topic_id: str, text: str) -> None:
-    """Add the notes from another machine that aren't here yet."""
+def merge(topic_id: str, text: str) -> int:
+    """Add the dated notes that aren't here yet, and return how many."""
     target = file(topic_id)
     if not target.exists():
         paths.write_text(target, text)
-        return
+        return len(_entries(text))
     old = paths.read_text(target)
     new = [entry for entry in _entries(text) if entry not in _entries(old)]
     if new:
         paths.write_text(target, "\n\n".join([old.rstrip(), *new]) + "\n")
+    return len(new)

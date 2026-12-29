@@ -224,6 +224,7 @@ def _add_check(conn: sqlite3.Connection, check: dict) -> None:
 class Imported:
     added: int
     need_proof: list[tuple[str, str]]  # (attempt id, what it was)
+    notes: int = 0
 
 
 def _content_id(*parts: object) -> str:
@@ -264,6 +265,12 @@ def import_results(conn: sqlite3.Connection, data: dict, now: datetime) -> Impor
             _import_chat_attempt(conn, plan, plan_sha, raw, order, now, result)
         for check in data.get("checks", []):
             _import_chat_check(conn, check, today)
+        for raw in data.get("topic_notes", []):
+            row = attempts.topic(conn, raw["topic"])
+            day, text = date.fromisoformat(raw["date"]), raw["text"].strip()
+            if day > today or not text:
+                raise DevQuestError(f"A note is empty or dated in the future: {row['id']}")
+            result.notes += notes.merge(row["id"], f"# {row['title']}\n\n## {day}\n{text}\n")
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise DevQuestError(f"The file is damaged or incomplete ({error}).") from None
     db.set_meta(conn, "peak_level", str(attempts.progress(conn).level))

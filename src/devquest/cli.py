@@ -468,6 +468,8 @@ def note(
     text: Annotated[str, typer.Argument(help="The note; leave out to read them.")] = "",
     notes_file: Annotated[Path | None, typer.Option(help="UTF-8 file with the note.")] = None,
     edit: Annotated[bool, typer.Option("--edit", help="Change a topic's saved notes.")] = False,
+    replace: Annotated[bool, typer.Option(
+        "--replace", help="The new text takes the place of the topic's notes.")] = False,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Keep your own notes on a topic. No XP, and Claude isn't involved."""
@@ -481,6 +483,8 @@ def note(
             raise DevQuestError('Use --edit with a topic only: quest note "TOPIC" --edit')
         if not home.interactive():
             raise DevQuestError("Editing needs a terminal.")
+    if replace and not (topic and text):
+        raise DevQuestError('Use --replace with a topic and the new notes.')
     day = now().date()
     with db.session() as conn:
         need_plan(conn, day)
@@ -515,7 +519,7 @@ def note(
         ui.say(f"Saved your notes on {row['title']}.")
         return
     if text:
-        notes.add(row["id"], row["title"], text, day)
+        (notes.replace if replace else notes.add)(row["id"], row["title"], text, day)
     saved = notes.read(row["id"]) if row else ""
     if as_json:
         ui.emit_json({"topic": row["id"] if row else None, "notes": saved})
@@ -739,6 +743,8 @@ def import_(file: Path) -> None:
             after = attempts.progress(conn)
         ui.say(f"Imported {ui.plural(found.added, 'new attempt')}. "
                f"+{after.xp - before} XP, {after.xp} XP total, level {after.level}.")
+        if found.notes:
+            ui.say(f"Added {ui.plural(found.notes, 'note')}.")
         for attempt_id, what in found.need_proof:
             ui.say(f"No XP yet for {what}. Add proof: quest prove {attempt_id[:8]} --file PATH")
         return

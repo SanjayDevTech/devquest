@@ -582,3 +582,14 @@ def test_the_note_editor_takes_new_lines_and_saves_on_ctrl_s():
         assert app.write_note("kept") == "kept more\n\nlast"
         typed.send_text("dropped\x03")
         assert app.write_note() is None
+
+
+def test_notes_from_the_claude_app_are_added_once(game):
+    data = {"format": "devquest-results", "version": 1,
+            "topic_notes": [{"topic": "caching", "date": str(game.now.date()), "text": "Jitter"}]}
+    added = []
+    for _ in range(2):
+        with db.session() as conn:
+            added.append(transfer.import_results(conn, data, game.now).notes)
+    assert added == [1, 0]
+    assert notes.read("caching").endswith("Jitter")

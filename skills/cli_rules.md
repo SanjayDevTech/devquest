@@ -3,3 +3,4 @@
 - For a summary or notes, write a UTF-8 file `notes.md` in the data folder (`quest plan path --json` gives `data_folder`) and pass `--notes-file` with its full path.
 - After `quest log`, show what it printed in a code block, including any level-up or medal banner, then react in one short line.
 - If `quest` reports a problem, say what it said. Don't invent data or retry with made-up values.
+- When they ask to keep a note: run `quest topic list --json` and use the matching topic, or a new name. Write it to `note.md` in the data folder, then run `quest note "TOPIC" --notes-file PATH`, which adds to that topic. To change saved notes, read them with `quest note "TOPIC"`, write the whole new text with its `## date` lines, and add `--replace`. Keep their words unless they ask you to rewrite. No company code, customer data or internal documents.

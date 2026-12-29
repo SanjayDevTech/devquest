@@ -129,7 +129,7 @@ You only need `quest`. The rest are shortcuts, or are used by DevQuest and its s
 | `quest today` / `quest due` / `quest stats` | Today's tasks, due reviews, your numbers. |
 | `quest log --type T --result pass\|partial\|miss ...` | Saves an attempt. The skills do this for you. |
 | `quest prove ATTEMPT_ID ...` | Adds proof to a pass saved without it. |
-| `quest note [TOPIC] [TEXT]` | Keeps your own notes on a topic, or reads them. `--edit` changes saved notes. Also "My notes" in the game menu, with a multiline editor. No XP. |
+| `quest note [TOPIC] [TEXT]` | Keeps your own notes on a topic, or reads them. `--edit` changes saved notes. You can also just ask: in **Ask Pip anything**, Claude Code or the Claude app. Also "My notes" in the game menu, with a multiline editor. No XP. |
 | `quest undo [ID]` | Removes an entry saved by mistake, with its XP. `--list` shows ids. Also in the game menu. |
 | `quest doctor` | Says what is missing or out of date, and how to fix it. |
 | `quest plan show` / `quest plan path` | Shows the plan, or where its file is. |

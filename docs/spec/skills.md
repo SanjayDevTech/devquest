@@ -33,6 +33,7 @@ Also build one skill called `devquest` for the Claude app (web, desktop and phon
 
 - It runs first-time setup, quests, duels, bosses, reviews, things learned, progress checks and plan changes with the same teaching rules.
 - With a `quest export` file attached, it uses my plan, weak topics and due reviews. Without one, it asks for a topic and still works.
+- Notes the user asks it to keep go in the results file's `topic_notes`, and are added on import.
 - At the end it creates a `devquest-results.json` file, which I load with `quest import`. Plan changes come back as a TOML file for `quest plan apply`.
 - LeetCode and build tasks done in chat are saved without XP until I add proof with `quest prove ATTEMPT_ID`. Duels and reviews earn XP from their summary.
 - The CLI checks every imported file and calculates the XP itself. It never trusts XP values in the file.

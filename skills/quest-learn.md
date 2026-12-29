@@ -1,6 +1,6 @@
 ---
 name: quest-learn
-description: DevQuest learning journal that turns something learned today into a reviewed topic. Use only for DevQuest, when the user runs /quest-learn or asks to save what they learned to DevQuest. Not for general explanations or project notes.
+description: DevQuest learning journal that turns something learned today into a reviewed topic. Use only for DevQuest, when the user runs /quest-learn or asks to save what they learned, or a note on a topic, to DevQuest. Not for general explanations or project notes.
 argument-hint: "[what you learned]"
 ---
 
