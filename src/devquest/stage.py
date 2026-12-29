@@ -54,6 +54,9 @@ from .keys import newline_keys
 
 SHORTCUTS = "1234567890abcdefghijklmnopqrstuvwxyz"  # the menu keys questionary used
 WHEEL = 3  # lines for one step of the mouse wheel
+EDGE_WAIT = 0.35  # resting on the first or last line this long, a drag starts to scroll
+PAST_WAIT = 0.05  # past the page it starts at once
+EDGE_STEP = 0.08  # seconds for each further line
 _NOT_TYPED = (Keys.Vt100MouseEvent, Keys.WindowsMouseEvent, Keys.CPRResponse)
 _OSC = re.compile(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)")  # link codes would show as junk
 STYLE = Style.from_dict({
@@ -308,6 +311,43 @@ class Question:
         self.reply: queue.Queue | None = None
 
 
+def _while_dragging(stage: "Stage", event, direction: int) -> bool:
+    """A drag that leaves the page: scroll that way, and still copy on release."""
+    if not stage._dragging:
+        return False
+    if event.event_type == MouseEventType.MOUSE_UP or event.button == MouseButton.NONE:
+        stage.release()
+    elif event.event_type == MouseEventType.MOUSE_MOVE:
+        stage.past(direction, event.position.x)
+    return True
+
+
+class _Words(FormattedTextControl):
+    """Text above (-1) or below (1) the page."""
+
+    def __init__(self, stage: "Stage", direction: int, *args, **how):
+        super().__init__(*args, **how)
+        self.stage, self.direction = stage, direction
+
+    def mouse_handler(self, event):
+        if _while_dragging(self.stage, event, self.direction):
+            return None
+        return super().mouse_handler(event)
+
+
+class _Field(BufferControl):
+    """The input line, which a drag from the page may end on."""
+
+    def __init__(self, stage: "Stage", *args, **how):
+        super().__init__(*args, **how)
+        self.stage = stage
+
+    def mouse_handler(self, event):
+        if _while_dragging(self.stage, event, 1):
+            return None
+        return super().mouse_handler(event)
+
+
 class _Page(UIControl):
     """The lines of the page that fit, from where the player has scrolled to."""
 
@@ -330,7 +370,9 @@ class _Page(UIControl):
             self.stage.press(y, x)
         elif kind == MouseEventType.MOUSE_MOVE and event.button == MouseButton.LEFT:
             self.stage.drag(y, x)
-        elif kind == MouseEventType.MOUSE_UP:
+        elif kind == MouseEventType.MOUSE_UP or (
+                kind == MouseEventType.MOUSE_MOVE and self.stage._dragging):
+            # A move with no button means it was let go outside the window.
             self.stage.release()
         else:
             return NotImplemented
@@ -355,6 +397,8 @@ class Stage:
         self._anchor: tuple[int, int] | None = None  # where a drag began: line and character
         self._head: tuple[int, int] | None = None
         self._dragging = False
+        self._pull, self._column = 0, 0  # which way a drag is scrolling, and where it is
+        self._timer: asyncio.TimerHandle | None = None
         self._note = ""  # shown in the footer for a moment
         self.loop: asyncio.AbstractEventLoop | None = None
         self.app = self._build()
@@ -521,15 +565,44 @@ class Stage:
     def drag(self, row: int, column: int) -> None:
         if not self._dragging:
             return
-        # Reaching an edge doesn't scroll: it ran away with the first and last lines.
-        # The wheel still turns while the button is held, to select more than a screenful.
-        self._head = (self._start + row, column)
+        self._head, self._column = (self._start + row, column), column
+        edge = -1 if row <= 0 else 1 if row >= self._height - 1 else 0
+        self._scroll_towards(edge, EDGE_WAIT)
         self.redraw()
+
+    def past(self, direction: int, column: int) -> None:
+        """The drag is above (-1) or below (1) the page."""
+        self._column = column
+        self._reach(direction)
+        self._scroll_towards(direction, PAST_WAIT)
+        self.redraw()
+
+    def _reach(self, direction: int) -> None:
+        """Select up to the first or last line in view."""
+        last = min(self._height, self._total - self._start) - 1
+        self._head = (self._start + (0 if direction < 0 else last), self._column)
+
+    def _scroll_towards(self, direction: int, wait: float) -> None:
+        """Keep scrolling at a steady pace while the drag stays there; 0 stops."""
+        if direction == self._pull:
+            return  # moving along the edge doesn't speed it up
+        if self._timer:
+            self._timer.cancel()
+        self._pull = direction
+        self._timer = self.loop.call_later(wait, self._scroll_on) if direction else None
+
+    def _scroll_on(self) -> None:
+        if not self._dragging or not self._pull:
+            return
+        self.scroll(self._pull)
+        self._reach(self._pull)
+        self._timer = self.loop.call_later(EDGE_STEP, self._scroll_on)
 
     def release(self) -> None:
         if not self._dragging:
             return
         self._dragging = False
+        self._scroll_towards(0, 0)
         text = self.selected()
         if text:
             copy(text, self.app.output)
@@ -696,9 +769,9 @@ class Stage:
                     picked = number
 
                 bindings.add(key)(jump)
-            control = FormattedTextControl(words, focusable=True, show_cursor=False,
-                                           key_bindings=bindings,
-                                           get_cursor_position=lambda: Point(0, picked + 1))
+            control = _Words(self, 1, words, focusable=True, show_cursor=False,
+                             key_bindings=bindings,
+                             get_cursor_position=lambda: Point(0, picked + 1))
             window = Window(control, wrap_lines=True, dont_extend_height=True, height=height)
             return Question("choose", window, window)
 
@@ -711,8 +784,8 @@ class Stage:
         def make() -> Question:
             bindings = KeyBindings()
             bindings.add("enter")(lambda event: self._answer(None))
-            control = FormattedTextControl([("class:quiet", message)], focusable=True,
-                                           show_cursor=False, key_bindings=bindings)
+            control = _Words(self, 1, [("class:quiet", message)], focusable=True,
+                             show_cursor=False, key_bindings=bindings)
             window = Window(control, height=1)
             return Question("pause", window, window)
 
@@ -751,11 +824,11 @@ class Stage:
         if placeholder:
             empty = Condition(lambda: not buffer.text)
             processors.append(ConditionalProcessor(AfterInput(placeholder), empty))
-        control = BufferControl(buffer, input_processors=processors, key_bindings=keys)
+        control = _Field(self, buffer, input_processors=processors, key_bindings=keys)
         window = Window(control, wrap_lines=True, dont_extend_height=True, height=self._half)
         container = window
         if above:
-            title = Window(FormattedTextControl([("class:label", above)]), height=1)
+            title = Window(_Words(self, 1, [("class:label", above)]), height=1)
             container = HSplit([title, window])
         return Question("text", container, window, buffer=buffer)
 
@@ -823,13 +896,12 @@ class Stage:
 
         scrolled = Condition(lambda: self._top is not None)
         body = HSplit([
-            Window(FormattedTextControl(self._header), height=1),
+            Window(_Words(self, -1, self._header), height=1),
             Window(_Page(self), wrap_lines=False),
-            ConditionalContainer(Window(FormattedTextControl(self._latest_line), height=1),
-                                 scrolled),
-            Window(height=1),
+            ConditionalContainer(Window(_Words(self, 1, self._latest_line), height=1), scrolled),
+            Window(_Words(self, 1, ""), height=1),
             DynamicContainer(lambda: self._current.container),
-            Window(FormattedTextControl(self._footer), height=1),
+            Window(_Words(self, 1, self._footer), height=1),
         ])
         layout = Layout(
             FloatContainer(body, floats=[Float(xcursor=True, ycursor=True,
