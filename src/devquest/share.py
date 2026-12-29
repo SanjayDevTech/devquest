@@ -1,4 +1,4 @@
-"""Share cards: a 1080 x 1080 image and a caption to post yourself. Nothing is sent anywhere.
+"""Share cards: images in three shapes and a caption to post yourself. Nothing is sent anywhere.
 
 A card holds only the fields of `Card`, so goals, topics, scores, notes and
 paths can't reach the image or the caption.
@@ -17,13 +17,14 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import attempts, paths
+from . import attempts, paths, rules
 
 # Where people get DevQuest, added to every caption.
 HOMEPAGE = "https://devquest-claude.vercel.app/"
 PERIODS = {"day": 1, "week": 7, "month": 30}
 TITLES = {"day": "Today", "week": "My week", "month": "My month"}
-SIZE = 1080
+# Width and height of each shape.
+SHAPES = {"square": (1080, 1080), "story": (1080, 1920), "wide": (1920, 1080)}
 MEDAL_COLOURS = {
     "Bronze": ((205, 127, 50), (138, 82, 30)),
     "Silver": ((199, 205, 214), (120, 128, 142)),
@@ -48,6 +49,8 @@ class Card:
     name: str = ""
     done: int = 0  # today's quests, counted only
     total: int = 0
+    days: tuple[int, ...] = ()  # XP per day for the chart, oldest first, ending on `end`
+    to_next: float = 1.0  # how far through the current level
 
 
 def gather(conn: sqlite3.Connection, period: str, today: date, learned: str = "",
@@ -67,9 +70,14 @@ def gather(conn: sqlite3.Connection, period: str, today: date, learned: str = ""
         (today.isoformat(),)).fetchone()
     if period != "day":
         done = total = 0
+    shown = 30 if period == "month" else 7
+    days = tuple(progress.xp_by_day.get(today - timedelta(days=n), 0)
+                 for n in range(shown - 1, -1, -1))
+    floor, ceiling = rules.total_xp_for_level(progress.level), progress.next_level_xp
+    to_next = 1.0 if ceiling is None else (progress.xp - floor) / (ceiling - floor)
     return Card(period, start, today, attempts.streak(conn, today), xp, progress.level,
                 progress.medal, tasks, " ".join(learned.split())[:120],
-                " ".join(name.split())[:40], done, total)
+                " ".join(name.split())[:40], done, total, days, min(1.0, max(0.0, to_next)))
 
 
 def caption(card: Card) -> str:
@@ -124,10 +132,10 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int) -> list[str]:
 
 # --- The artwork: drawn here, so it is original and works offline ---------------
 
-INK, DEEP = (32, 34, 70), (38, 52, 96)
-CREAM, SOFT, MIST = (255, 244, 220), (232, 226, 240), (172, 196, 232)
+NIGHT, PANEL, INK = (20, 23, 58), (38, 43, 92), (32, 34, 70)
+CREAM, SOFT = (255, 244, 220), (195, 198, 232)
 GOLD, CORAL, TEAL = (255, 200, 87), (244, 122, 104), (86, 196, 186)
-SKY, GLOW = (62, 66, 138), (250, 166, 120)
+SHADOW = (10, 12, 34)
 # Pip in pixels: C body, W screen, K face, Y antenna light, "." empty.
 PIP = (
     "......YY......",
@@ -151,115 +159,225 @@ def _blend(top: tuple, bottom: tuple, mix: float) -> tuple:
     return tuple(round(a + (b - a) * mix) for a, b in zip(top, bottom, strict=True))
 
 
-def _headline(card: Card) -> tuple[str, str]:
-    """The words above the picture and the line below it."""
+def _headline(card: Card) -> tuple[str, str, str]:
+    """The headline, its highlighted last word and the line used when nothing was learned."""
     if card.period == "day" and card.total:
-        if card.done >= card.total:
-            return "Quest complete!", "A good day's work. See you tomorrow."
-        return "Almost there!", "One more quest and the day is yours."
-    return {"day": "Today", "week": "My week", "month": "My month"}[card.period], \
-        "Slow and steady."
+        left = card.total - card.done
+        if left <= 0:
+            return "Quest ", "complete.", "A good day's work. See you tomorrow."
+        return "Almost ", "there.", f"{left} to go and the day is yours."
+    if card.period == "day":
+        return "", "Today.", "Slow and steady."
+    return "My ", f"{card.period}.", "Slow and steady."
 
 
-def _sky(y: int) -> tuple:
-    return _blend(SKY, GLOW, min(1.0, y / 700) ** 1.5)
-
-
-def _scene(draw: ImageDraw.ImageDraw, seed: int, party: bool) -> None:
-    """Sunrise over round hills, with sun rays and, for a finished day, confetti."""
-    for y in range(SIZE):
-        draw.line([(0, y), (SIZE, y)], fill=_sky(y))
-    for n in range(0, 24, 2):  # soft rays behind Pip
-        a, b = math.tau * n / 24, math.tau * (n + 1) / 24
-        draw.polygon([(540, 560), (540 + 700 * math.cos(a), 560 + 700 * math.sin(a)),
-                      (540 + 700 * math.cos(b), 560 + 700 * math.sin(b))],
-                     fill=_blend(_sky(470), CREAM, 0.13))
-    for radius, mix in ((230, 0.35), (190, 1.0)):
-        draw.ellipse((540 - radius, 560 - radius, 540 + radius, 560 + radius),
-                     fill=_blend(_sky(470), GOLD, mix))
-    for base, height, length, shift, colour in (
-            (650, 52, 620, 0.6, (116, 108, 172)), (708, 40, 500, 3.4, (70, 112, 150)),
-            (756, 24, 760, 1.9, DEEP)):
-        ridge = [(x, base + height * math.sin(x / length * math.tau + shift))
-                 for x in range(0, SIZE + 12, 12)]
-        draw.polygon([(0, SIZE), *ridge, (SIZE, SIZE)], fill=colour)
-    luck = random.Random(seed)  # the same day draws the same confetti
-    for n in range(70 if party else 24):
-        x = luck.choice((luck.randrange(40, 250), luck.randrange(830, SIZE - 40)))
-        y, r = luck.randrange(50, 640), luck.randrange(6, 12)
-        colour = (GOLD, CORAL, TEAL, CREAM)[n % 4]
-        if n % 3 == 0:
-            draw.ellipse((x - r / 2, y - r / 2, x + r / 2, y + r / 2), fill=colour)
-        else:
-            angle = luck.random() * math.pi
-            dx, dy = r * math.cos(angle), r * math.sin(angle)
-            draw.line([(x - dx, y - dy), (x + dx, y + dy)], fill=colour, width=6)
+def _backdrop(width: int, height: int, seed: int, party: bool, clear: tuple) -> Image.Image:
+    """A night sky with a dawn glow, a grid of pixels and, for a finished day, confetti."""
+    small = Image.new("RGB", (width // 8, height // 8))
+    draw = ImageDraw.Draw(small)
+    reach = math.hypot(*small.size) * 0.75
+    for y in range(small.height):
+        for x in range(small.width):
+            dawn = max(0.0, 1 - math.hypot(x - small.width, y - small.height) / reach)
+            dusk = max(0.0, 1 - math.hypot(x, y) / reach)
+            colour = _blend(NIGHT, (150, 78, 112), dawn ** 1.4)
+            draw.point((x, y), fill=_blend(colour, (66, 70, 160), dusk ** 1.6))
+    image = small.resize((width, height), Image.Resampling.BICUBIC)
+    draw = ImageDraw.Draw(image)
+    for y in range(20, height, 40):
+        for x in range(20, width, 40):
+            draw.rectangle((x, y, x + 3, y + 3), fill=_blend(image.getpixel((x, y)), SOFT, 0.14))
+    if party:
+        luck = random.Random(seed)  # the same day draws the same confetti
+        for n in range(width * height // 16000):
+            x, y = luck.randrange(8, width - 20), luck.randrange(8, height - 20)
+            r = luck.choice((8, 10, 14))
+            if any(a - r < x < c and b - r < y < d for a, b, c, d in clear):
+                continue  # keep it off the words
+            draw.rectangle((x, y, x + r, y + r), fill=(GOLD, CORAL, TEAL, CREAM)[n % 4])
+    return image
 
 
 def _pip(draw: ImageDraw.ImageDraw, x: int, y: int, cell: int, flag: tuple) -> None:
-    """Pip resting on the hill with a small flag; (x, y) is the top left."""
+    """Pip with a small flag; (x, y) is the top left."""
     colours = {"C": TEAL, "W": CREAM, "K": INK, "Y": CORAL}
-    pole = x + 14 * cell + 8
-    draw.line([(pole, y + cell), (pole, y + 14 * cell)], fill=INK, width=8)
-    draw.polygon([(pole, y + cell), (pole + 110, y + 3 * cell), (pole, y + 5 * cell)],
-                 fill=flag, outline=INK, width=4)
-    for shadow in (7, 0):
+    pole = x + 14 * cell + cell // 2
+    draw.line([(pole, y + cell), (pole, y + 14 * cell)], fill=CREAM, width=max(4, cell // 3))
+    draw.polygon([(pole, y + cell), (pole + 6 * cell, y + 3 * cell), (pole, y + 5 * cell)],
+                 fill=flag)
+    for shadow in (cell // 2, 0):
         for row, line in enumerate(PIP):
             for column, key in enumerate(line):
                 if key != ".":
                     left, top = x + column * cell + shadow, y + row * cell + shadow
                     draw.rectangle((left, top, left + cell - 1, top + cell - 1),
-                                   fill=INK if shadow else colours[key])
+                                   fill=SHADOW if shadow else colours[key])
 
 
-def render(card: Card, path: Path) -> None:
-    image = Image.new("RGB", (SIZE, SIZE))
-    draw = ImageDraw.Draw(image)
-    medal, _ = MEDAL_COLOURS[card.medal]
-    soft_medal = _blend(medal, CREAM, 0.2)
-    headline, motto = _headline(card)
-    _scene(draw, card.end.toordinal(), bool(card.total) and card.done >= card.total)
+def _text(draw, xy, text: str, size: int, width: float, fill, bold: bool = False,
+          anchor: str = "ls") -> None:
+    draw.text(xy, text, font=_fit(draw, text, size, int(width), bold), fill=fill, anchor=anchor)
 
-    draw.text((540, 88), "D E V Q U E S T", font=_font(30, True), fill=GOLD, anchor="mm")
-    font = _fit(draw, headline, 94, 920, True)
-    draw.text((540, 180), headline, font=font, fill=INK, anchor="mm")
-    draw.text((540, 173), headline, font=font, fill=CREAM, anchor="mm")
+
+def _tile(draw: ImageDraw.ImageDraw, box: tuple, fill: tuple, label: str,
+          ink: tuple) -> None:
+    """A square-cornered tile with a hard shadow and a small label."""
+    x0, y0, x1, y1 = box
+    draw.rounded_rectangle((x0 + 10, y0 + 10, x1 + 10, y1 + 10), radius=14, fill=SHADOW)
+    draw.rounded_rectangle(box, radius=14, fill=fill)
+    _text(draw, (x0 + 26, y0 + 40), label, 22, x1 - x0 - 52, ink, True)
+
+
+def _tiles(draw: ImageDraw.ImageDraw, card: Card, box: tuple, motto: str) -> None:
+    """The numbers, as a block of tiles filling `box`."""
+    x0, y0, x1, y1 = box
+    gap, width, height = 24, x1 - x0, y1 - y0
+    first, second = y0 + int(height * 0.46), y0 + int(height * 0.72)
+    middle = x0 + width // 2
+    medal = _blend(MEDAL_COLOURS[card.medal][0], CREAM, 0.15)
+
+    _tile(draw, (x0, y0, middle - gap // 2, first - gap), GOLD, "XP EARNED", INK)
+    _text(draw, (x0 + 26, first - gap - 34), f"+{card.xp}",
+          min(150, int(height * 0.24)), width // 2 - 64, INK, True)
+
+    half = (first - gap - y0 - gap) // 2
+    left, right = middle + gap // 2, x1
+    _tile(draw, (left, y0, right, y0 + half), PANEL, "LEVEL", SOFT)
+    big = min(58, int(half * 0.42))
+    _text(draw, (left + 26, y0 + half - 18), f"{card.level} · {card.medal}", big,
+          right - left - 52, medal, True)
+    top = y0 + half + gap
+    if card.total:
+        _tile(draw, (left, top, right, first - gap), CREAM, "QUESTS TODAY", INK)
+        _text(draw, (left + 26, first - gap - 18), f"{card.done} of {card.total}", big, 240,
+              INK, True)
+        for n in range(min(card.total, 5)):
+            x = right - 40 - (min(card.total, 5) - 1 - n) * 40
+            y = first - gap - 44
+            draw.rectangle((x - 14, y - 14, x + 14, y + 14), outline=INK, width=4,
+                           fill=TEAL if n < card.done else None)
+    else:
+        span = (card.end - card.start).days + 1
+        active = sum(1 for xp in card.days[-span:] if xp > 0)
+        _tile(draw, (left, top, right, first - gap), CREAM, "ACTIVE DAYS", INK)
+        _text(draw, (left + 26, first - gap - 18), f"{active} of {span}", big, right - left - 52,
+              INK, True)
+
+    third = (width - 2 * gap) // 3
+    stats = (("STREAK", str(card.streak), "day" if card.streak == 1 else "days", CORAL),
+             ("DONE", str(card.tasks), "task" if card.tasks == 1 else "tasks", TEAL),
+             ("NEXT LEVEL", f"{card.to_next:.0%}", "", CREAM))
+    for index, (label, value, unit, colour) in enumerate(stats):
+        a = x0 + index * (third + gap)
+        _tile(draw, (a, first, a + third, second - gap), PANEL, label, SOFT)
+        base = second - gap - 24
+        font = _fit(draw, value, 60, third - 120 if unit else third - 52, True)
+        draw.text((a + 26, base), value, font=font, fill=colour, anchor="ls")
+        if unit:
+            _text(draw, (a + 38 + draw.textlength(value, font=font), base), unit, 24, 90, SOFT)
+        else:
+            bar = (a + 26, second - gap - 16, a + third - 26, second - gap - 8)
+            draw.rectangle(bar, fill=NIGHT)
+            draw.rectangle((bar[0], bar[1], bar[0] + (bar[2] - bar[0]) * card.to_next, bar[3]),
+                           fill=GOLD)
+
+    words = card.learned or motto
+    _tile(draw, (x0, second, x1, y1), CREAM, "LEARNED" if card.learned else "NOTE TO SELF", INK)
+    size = 40
+    lines = _wrap(draw, words, _font(size, text=words), width - 52)
+    while len(lines) > 2 and size > 24:
+        size -= 2
+        lines = _wrap(draw, words, _font(size, text=words), width - 52)
+    middle_y = (second + 52 + y1 - 12) / 2
+    for n, line in enumerate(lines[:2]):
+        y = middle_y + (n - (len(lines[:2]) - 1) / 2) * size * 1.35
+        draw.text((x0 + 26, y), line, font=_fit(draw, line, size, width - 52, like=words),
+                  fill=INK, anchor="lm")
+
+
+def _chart(draw: ImageDraw.ImageDraw, card: Card, box: tuple) -> None:
+    """XP for each recent day, the last one highlighted."""
+    x0, y0, x1, y1 = box
+    count = len(card.days)
+    if not count:
+        return
+    step = (x1 - x0) / count
+    gap = 14 if count <= 7 else 6
+    most = max(card.days) or 1
+    floor = y1 - 38
+    for n, xp in enumerate(card.days):
+        a, b = x0 + n * step + gap / 2, x0 + (n + 1) * step - gap / 2
+        tall = max(8, (floor - y0) * xp / most)
+        colour = GOLD if n == count - 1 else TEAL if xp else PANEL
+        draw.rectangle((a, floor - tall, b, floor), fill=colour)
+        day = card.end - timedelta(days=count - 1 - n)
+        label = f"{day:%a}"[0] if count <= 7 else (
+            str(day.day) if (count - 1 - n) % 5 == 0 else "")
+        if label:
+            draw.text(((a + b) / 2, y1 - 8), label, font=_font(22, True),
+                      fill=GOLD if n == count - 1 else SOFT, anchor="ms")
+
+
+def _header(draw: ImageDraw.ImageDraw, card: Card, x: int, y: int, width: int,
+            size: int) -> None:
+    """The small line, the headline and who and when; `y` is the top."""
+    plain, accent, _ = _headline(card)
+    _text(draw, (x, y + 26), "D E V Q U E S T", 30, width, GOLD, True)
+    base = y + 40 + size
+    font = _fit(draw, plain + accent, size, width, True)
+    draw.text((x, base), plain, font=font, fill=CREAM, anchor="ls")
+    draw.text((x + draw.textlength(plain, font=font), base), accent, font=font, fill=GOLD,
+              anchor="ls")
     span = f"{card.end:%d %B %Y}" if card.period == "day" else (
         f"{card.start:%d %b} to {card.end:%d %b %Y}")
     who = f"{card.name}   ·   {span}" if card.name else span
-    draw.text((540, 268), who, font=_fit(draw, who, 30, 900), fill=SOFT, anchor="mm")
+    _text(draw, (x, base + 56), who, 30, width, SOFT)
 
-    _pip(draw, 540 - 7 * 20, 456, 20, soft_medal)
 
-    if card.total:  # a dot for each of today's quests
-        shown = min(card.total, 10)
-        for n in range(shown):
-            x = 540 + (n - (shown - 1) / 2) * 46
-            draw.ellipse((x - 11, 806, x + 11, 828), outline=CREAM, width=3,
-                         fill=GOLD if n < card.done else None)
-        draw.text((540, 862), f"{card.done} of {card.total} quests", font=_font(26), fill=SOFT,
-                  anchor="mm")
+def render(card: Card, path: Path, shape: str = "square") -> None:
+    width, height = SHAPES[shape]
+    party = bool(card.total) and card.done >= card.total
+    header = {"square": (40, 40, 800, 250), "story": (50, 130, 1030, 390),
+              "wide": (60, 70, 800, 300)}[shape]
+    chart = {"square": (40, 870, 1040, 1070), "story": (50, 1340, 1030, 1610),
+             "wide": (60, 770, 800, 1010)}[shape]
+    image = _backdrop(width, height, card.end.toordinal(), party, (header, chart))
+    draw = ImageDraw.Draw(image)
+    flag = _blend(MEDAL_COLOURS[card.medal][0], CREAM, 0.2)
+    motto = _headline(card)[2]
 
-    stats = ((f"+{card.xp}", "XP"), (str(card.tasks), "tasks done"),
-             (str(card.streak), "day streak"), (str(card.level), f"level · {card.medal}"))
-    for index, (value, label) in enumerate(stats):
-        x = 165 + index * 250
-        draw.text((x, 924), value, font=_fit(draw, value, 52, 200, True),
-                  fill=(GOLD, CREAM, CORAL, soft_medal)[index], anchor="mm")
-        draw.text((x, 966), label, font=_fit(draw, label, 23, 220), fill=MIST, anchor="mm")
-
-    words = f"Learned: {card.learned}" if card.learned else motto
-    lines = _wrap(draw, words, _font(27, text=words), 940)[:2]
-    for n, text in enumerate(lines):
-        draw.text((540, 1028 - (len(lines) - 1 - n) * 34), text,
-                  font=_fit(draw, text, 27, 960, like=words), fill=SOFT, anchor="mm")
+    if shape == "square":
+        _header(draw, card, 60, 52, 700, 88)
+        _pip(draw, 806, 62, 12, flag)
+        _tiles(draw, card, (60, 268, 1010, 848), motto)
+        _chart(draw, card, (60, 892, 1020, 1052))
+    elif shape == "story":
+        _header(draw, card, 70, 150, 930, 120)
+        _tiles(draw, card, (70, 460, 1000, 1300), motto)
+        _chart(draw, card, (70, 1360, 1010, 1600))
+        _pip(draw, 470, 1650, 14, flag)
+    else:
+        _header(draw, card, 80, 90, 700, 100)
+        _pip(draw, 250, 370, 24, flag)
+        _chart(draw, card, (80, 790, 780, 1000))
+        _tiles(draw, card, (860, 80, 1830, 990), motto)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, "PNG")
 
 
-def target(card: Card) -> Path:
-    return paths.home() / "cards" / f"devquest-{card.period}-{card.end}.png"
+def target(card: Card, shape: str = "square") -> Path:
+    suffix = "" if shape == "square" else f"-{shape}"
+    return paths.home() / "cards" / f"devquest-{card.period}-{card.end}{suffix}.png"
+
+
+def save_all(card: Card) -> list[Path]:
+    """Every shape, the square first."""
+    found = []
+    for shape in SHAPES:
+        found.append(target(card, shape))
+        render(card, found[-1], shape)
+    return found
 
 
 def show(path: Path) -> bool:

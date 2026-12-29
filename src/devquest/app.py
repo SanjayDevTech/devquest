@@ -450,13 +450,12 @@ def share_card() -> None:
     if card is None:
         ui.say("Finish a task first, then there's something to show.")
         return
-    file = share.target(card)
-    share.render(card, file)
+    files = share.save_all(card)
     mascot.perform("happy", "Your card is ready!")
     ui.say(share.caption(card))
-    ui.say(f"Saved to {file}", style="bright_black")
+    ui.say(f"Saved square, story and wide pictures in {files[0].parent}", style="bright_black")
     ui.say("Nothing is posted. Share it yourself if you like.", style="dim")
-    share.show(file)
+    share.show(files[0])
 
 
 def offer_card(done: int, total: int) -> None:

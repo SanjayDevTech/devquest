@@ -3,169 +3,439 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevQuest - a learning game in your terminal</title>
+<title>DevQuest - your daily study, turned into a quest</title>
 <meta name="description" content="Daily quests, mock interviews and reviews in your terminal, taught by your own Claude Code.">
-<meta property="og:title" content="DevQuest - learn by playing, in your terminal">
+<meta property="og:title" content="DevQuest - your daily study, turned into a quest">
 <meta property="og:description" content="Daily quests, mock interviews and reviews, taught by your own Claude Code.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://devquest-claude.vercel.app/">
-<meta property="og:image" content="https://devquest-claude.vercel.app/card.png">
+<meta property="og:image" content="https://devquest-claude.vercel.app/card-wide.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2356c4ba'/%3E%3Crect x='3' y='3' width='10' height='9' fill='%23fff4dc'/%3E%3Crect x='5' y='5' width='2' height='3' fill='%23202246'/%3E%3Crect x='9' y='5' width='2' height='3' fill='%23202246'/%3E%3Crect x='5' y='10' width='6' height='1' fill='%23202246'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Poppins;src:url(fonts/Poppins-Regular.ttf);font-weight:400;font-display:swap}
 @font-face{font-family:Poppins;src:url(fonts/Poppins-Bold.ttf);font-weight:700;font-display:swap}
-:root{--bg:#14173a;--panel:#1f2450;--line:#353b74;--cream:#fff4dc;--soft:#c3c6e8;--gold:#ffc857;--coral:#f47a68;--teal:#56c4ba;--ink:#202246}
-*{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--soft);font:400 16px/1.65 Poppins,system-ui,sans-serif}
-a{color:var(--teal)}
-.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
-nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0;gap:16px}
-.brand{color:var(--gold);font-weight:700;letter-spacing:.28em}
-nav a{color:var(--soft);text-decoration:none;margin-left:20px;font-size:14px}
-header{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:44px 0 70px}
-h1{color:var(--cream);font-size:clamp(34px,5.4vw,58px);line-height:1.1;margin-bottom:18px}
-h1 em{color:var(--gold);font-style:normal}
-h2{color:var(--cream);font-size:30px;line-height:1.25;margin-bottom:8px}
-h3{color:var(--cream);font-size:18px;margin-bottom:6px}
-header>*,ol.steps>li>*{min-width:0}
-.lead{font-size:18px;max-width:34em}
-.cmd{display:flex;align-items:center;gap:10px;background:#0c0e27;border:1px solid var(--line);border-radius:12px;padding:12px 12px 12px 16px;margin:14px 0}
-.cmd code{flex:1;overflow-x:auto;white-space:nowrap;color:var(--cream);font:14px ui-monospace,Consolas,monospace}
-button{font:700 13px Poppins,sans-serif;background:var(--gold);color:var(--ink);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
-button:hover{filter:brightness(1.08)}
-.note{font-size:13px}
-.pip{width:min(300px,70vw);justify-self:center;animation:bob 2.6s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-12px)}}
-@media (prefers-reduced-motion:reduce){.pip{animation:none}html{scroll-behavior:auto}}
-section{padding:54px 0;border-top:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:26px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
-.card b{display:inline-block;color:var(--gold);font-size:13px;letter-spacing:.1em;margin-bottom:8px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center;margin-top:24px}
-.two>*{min-width:0}
-.two img{width:100%;height:auto;border-radius:18px;display:block}
-pre{background:#0c0e27;border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto;color:var(--cream);font:13px/1.55 ui-monospace,Consolas,monospace}
-pre i{color:var(--teal);font-style:normal} pre u{color:var(--gold);text-decoration:none}
-ol.steps{list-style:none;padding:0;counter-reset:s;margin-top:24px}
-ol.steps>li{counter-increment:s;position:relative;padding:0 0 22px 54px;min-width:0}
-ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--coral);color:var(--ink);font-weight:700;display:grid;place-items:center}
-details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:12px}
-summary{color:var(--cream);cursor:pointer;font-weight:700}
-details p{margin-top:8px}
-footer{border-top:1px solid var(--line);padding:30px 0 46px;font-size:13px}
-@media (max-width:760px){header,.two{grid-template-columns:1fr}header{padding-top:18px}nav a{margin-left:12px}nav a.hide{display:none}}
+:root{--night:#14173a;--deep:#0b0d24;--panel:#262b5c;--cream:#fff4dc;--paper:#fbf6ea;--ink:#202246;--soft:#c3c6e8;--gold:#ffc857;--coral:#f47a68;--teal:#56c4ba;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{background:var(--night);color:var(--soft);font:400 16px/1.65 Poppins,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+img{max-width:100%;height:auto;display:block}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+h1,h2,h3{color:var(--cream);line-height:1.08;letter-spacing:-.02em}
+h1{font-size:clamp(40px,6vw,74px)}
+h2{font-size:clamp(32px,4.6vw,56px)}
+h3{font-size:19px;letter-spacing:0}
+em{font-style:normal;color:var(--gold)}
+.tag{display:inline-flex;align-items:center;gap:10px;font:700 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:16px}
+.tag::before{content:"";width:10px;height:10px;background:currentColor}
+
+.nav{position:sticky;top:12px;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:940px;margin:12px auto 0;padding:8px 8px 8px 18px;background:rgba(11,13,36,.82);backdrop-filter:blur(10px);border:2px solid var(--panel);border-radius:14px}
+.nav .brand{font-weight:700;letter-spacing:.2em;color:var(--gold);text-decoration:none;font-size:14px}
+.nav .links a{text-decoration:none;font-size:14px;margin:0 12px}
+.nav .links a:hover{color:var(--cream)}
+
+.btn{display:inline-block;font:700 14px Poppins,sans-serif;text-decoration:none;border:0;border-radius:10px;padding:11px 18px;cursor:pointer;background:var(--gold);color:var(--ink);box-shadow:4px 4px 0 var(--deep);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--deep)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--deep)}
+.btn.ghost{background:var(--panel);color:var(--cream)}
+.btn.small{padding:8px 14px;font-size:13px;box-shadow:none}
+
+.hero{position:relative;margin-top:-72px;padding:150px 0 90px;background:radial-gradient(900px 620px at 92% 8%,#7d4670 0,transparent 62%),radial-gradient(700px 500px at 0 0,#3f44a0 0,transparent 60%),var(--night)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(195,198,232,.16) 2px,transparent 2px) 0 0/28px 28px;pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.hero .wrap>*{min-width:0}
+.badge{display:inline-flex;gap:10px;align-items:center;background:var(--panel);color:var(--cream);border-radius:8px;padding:6px 12px;font:700 12px var(--mono);margin-bottom:22px}
+.lead{font-size:18px;max-width:32em;margin:22px 0}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--deep);border:2px solid var(--panel);border-radius:12px;padding:8px 8px 8px 16px;margin:14px 0;max-width:100%}
+.cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;color:var(--cream);font:14px var(--mono)}
+.cmd code::before{content:"$ ";color:var(--coral)}
+.row{display:flex;flex-wrap:wrap;gap:14px;margin:22px 0 18px}
+.fine{font:12px var(--mono);opacity:.75}
+
+.fan{position:relative;height:560px}
+.fan>*{position:absolute;border-radius:16px}
+.fan img{box-shadow:12px 14px 0 rgba(0,0,0,.35)}
+.fan .back1{width:44%;right:0;top:0;transform:rotate(7deg)}
+.fan .back2{width:54%;left:0;bottom:0;transform:rotate(-7deg)}
+.term{background:var(--deep);border:2px solid var(--panel);box-shadow:12px 14px 0 rgba(0,0,0,.35);color:var(--cream);font:13px/1.6 var(--mono);overflow:hidden}
+.term .bar{display:flex;gap:6px;padding:10px 14px;border-bottom:2px solid var(--panel)}
+.term .bar i{width:9px;height:9px;background:var(--coral)}
+.term .bar i:nth-child(2){background:var(--gold)}
+.term .bar i:nth-child(3){background:var(--teal)}
+.term pre{padding:16px 18px;font:inherit;white-space:pre;overflow-x:auto}
+pre b{color:var(--gold)} pre i{color:var(--teal);font-style:normal} pre u{color:var(--coral);text-decoration:none} pre s{opacity:.55;text-decoration:none}
+.fan .term{left:14%;right:12%;top:86px;animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+
+section{padding:100px 0}
+.light{background:var(--paper);color:#4a4c6e}
+.light h2,.light h3{color:var(--ink)}
+.light em{color:#d9573f}
+.light .tag{color:#2b8c83}
+.head{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:end}
+
+.reel{overflow:hidden;margin-top:52px;padding-bottom:14px}
+.track{display:flex;gap:22px;width:max-content;animation:slide 60s linear infinite}
+.reel+.reel{margin-top:12px}
+.reel.back .track{animation-direction:reverse}
+.reel:hover .track{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(calc(-50% - 11px))}}
+.screen{width:250px;height:250px;flex:none;border-radius:16px;padding:20px;background:var(--ink);color:var(--soft);box-shadow:8px 8px 0 rgba(32,34,70,.18);font-size:13px;line-height:1.55;overflow:hidden}
+.screen span{display:block;font:700 10px var(--mono);letter-spacing:.16em;color:var(--teal);margin-bottom:10px}
+.screen strong{display:block;font-size:22px;line-height:1.2;color:var(--cream);margin-bottom:10px}
+.screen mark{display:block;background:var(--panel);color:var(--cream);border-radius:8px;padding:7px 10px;margin-top:8px;font:12px var(--mono)}
+.screen.gold{background:var(--gold);color:var(--ink)}
+.screen.gold strong,.screen.gold span{color:var(--ink)}
+.screen.teal{background:var(--teal);color:var(--ink)}
+.screen.teal strong,.screen.teal span{color:var(--ink)}
+.screen.coral{background:var(--coral);color:var(--ink)}
+.screen.coral strong,.screen.coral span{color:var(--ink)}
+
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:40px}
+.acts>*{min-width:0}
+.stage{display:none}
+.act{padding:30px 0}
+.act b{font:700 14px var(--mono);color:#d9573f}
+.act h3{font-size:clamp(26px,3vw,38px);margin:6px 0 10px}
+.act .term{margin-top:18px;border-radius:14px}
+.js .stage{display:block;position:sticky;top:120px;align-self:start;height:430px}
+.js .stage .term{height:100%;border-radius:16px}
+.js .act{min-height:62vh;display:flex;flex-direction:column;justify-content:center;opacity:.28;transition:opacity .3s}
+.js .act.on{opacity:1}
+.js .act .term{display:none}
+
+.band{background:var(--gold);color:var(--ink);padding:64px 0}
+.band .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.band b{display:block;font-size:clamp(56px,8vw,104px);line-height:1;letter-spacing:-.04em}
+.band p{font:700 13px var(--mono)}
+
+.share{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center}
+.share>*{min-width:0}
+.shape{display:flex;justify-content:space-between;gap:12px;background:var(--panel);border-radius:10px;padding:14px 18px;margin-top:10px;color:var(--cream);font-weight:700}
+.shape small{font:12px var(--mono);color:var(--soft);align-self:center}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.cards img{border-radius:14px;box-shadow:10px 10px 0 var(--deep)}
+.cards .wide{grid-column:1/-1}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;margin-top:44px}
+.tile{background:#fff;border-radius:16px;padding:26px;box-shadow:8px 8px 0 rgba(32,34,70,.12)}
+.tile i{display:block;width:28px;height:28px;margin-bottom:20px;background:var(--teal);box-shadow:8px 8px 0 var(--gold)}
+.tile h3{margin-bottom:8px}
+
+.install{display:grid;grid-template-columns:.75fr 1.25fr;gap:56px;align-items:start}
+.install>*{min-width:0}
+.panel{background:var(--deep);border:2px solid var(--panel);border-radius:18px;padding:12px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;font:700 13px Poppins,sans-serif;background:none;color:var(--soft);border:0;border-radius:10px;padding:11px 6px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--cream);color:var(--ink)}
+.tab{padding:18px 10px 6px}
+.tab p{margin:10px 0}
+.tab a{color:var(--teal)}
+
+details{border-bottom:2px solid rgba(32,34,70,.12);padding:18px 0}
+summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:18px}
+details p{margin-top:10px;max-width:46em}
+.light a{color:#22756d}
+footer{padding:44px 0;font-size:13px;border-top:2px solid var(--panel)}
+footer a{color:var(--teal)}
+
+@media (max-width:900px){
+.hero .wrap,.head,.acts,.share,.install{grid-template-columns:1fr}
+.hero{padding-top:120px}
+.fan{height:460px}
+.fan .term{left:4%;right:4%}
+.js .stage{display:none}
+.js .act{min-height:0;opacity:1}
+.js .act .term{display:block}
+.band .wrap{grid-template-columns:1fr 1fr}
+section{padding:70px 0}
+.nav{margin-left:12px;margin-right:12px}
+.nav .links{display:none}
+}
+@media (max-width:520px){.term{font-size:11px}.cards{grid-template-columns:1fr}.fan{height:420px}.fan .term{top:60px}}
+@media (prefers-reduced-motion:reduce){
+html{scroll-behavior:auto}
+.track,.fan .term{animation:none}
+.reel{overflow-x:auto}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-<nav>
-  <span class="brand">DEVQUEST</span>
-  <span><a class="hide" href="#how">How it works</a><a href="#install">Install</a><a href="https://github.com/SanjayDevTech/devquest">GitHub</a></span>
+
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="#top">DEVQUEST</a>
+  <span class="links"><a href="#screens">The game</a><a href="#day">A day</a><a href="#share">Share</a><a href="#private">Privacy</a><a href="#install">Install</a></span>
+  <a class="btn small" href="https://github.com/SanjayDevTech/devquest">GitHub</a>
 </nav>
 
-<header>
-  <div>
-    <h1>Learn something <em>every day</em>. In your terminal.</h1>
-    <p class="lead">DevQuest gives you daily quests, interviews you, brings back what you got wrong and rewards real work. Pip is your guide. Your own Claude Code does the teaching.</p>
-    <div class="cmd"><code>npx --yes github:SanjayDevTech/devquest</code><button data-copy>Copy</button></div>
-    <p class="note">Needs Node.js 18+, uv and a signed-in Claude Code. <a href="#install">Full steps</a></p>
-  </div>
-  <svg class="pip" viewBox="0 0 14 14" shape-rendering="crispEdges" role="img" aria-label="Pip, the DevQuest robot">
-    <path fill="#f47a68" d="M6 0h2v1H6z"/>
-    <path fill="#56c4ba" d="M6 1h2v1H6zM2 2h10v8H2zM0 10h2v1H0zM12 10h2v1h-2zM4 10h6v1H4zM0 11h14v1H0zM4 12h6v1H4zM3 13h3v1H3zM8 13h3v1H8z"/>
-    <path fill="#fff4dc" d="M3 3h8v6H3z"/>
-    <path fill="#202246" d="M4 4h1v2H4zM9 4h1v2H9zM4 7h1v1H4zM9 7h1v1H9zM5 8h4v1H5z"/>
-  </svg>
-</header>
-
-<section id="how">
-  <h2>A game that makes you do the work</h2>
-  <p>You answer first. Hints only when you ask. XP only for work that can be checked.</p>
-  <div class="grid">
-    <div class="card"><b>QUESTS</b><h3>Three things a day</h3><p>A coding problem, a concept and something to build, picked from your weakest topics.</p></div>
-    <div class="card"><b>LEARN</b><h3>Study, then get asked</h3><p>A topic checklist with blogs and videos searched for on the spot, or a short lesson. Then an interview.</p></div>
-    <div class="card"><b>DUELS AND BOSSES</b><h3>Mock interviews</h3><p>An interviewer that pushes on weak answers, and a timed boss battle with no hints.</p></div>
-    <div class="card"><b>MEMORY</b><h3>Mistakes come back</h3><p>Spaced reviews return what you missed until you can recall it.</p></div>
-    <div class="card"><b>PROGRESS</b><h3>Levels, streaks, honest reports</h3><p>50 levels, medals, and progress checks that say plainly when you aren't improving.</p></div>
-    <div class="card"><b>ASK PIP</b><h3>Help with real work</h3><p>Chat that can read files, run commands and search the web, and asks you first when it needs permission.</p></div>
-  </div>
-</section>
-
-<section>
-  <h2>What it looks like</h2>
-  <div class="two">
-<pre aria-label="Example DevQuest home screen">     <u>█</u>
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <div class="badge">A free learning game for Claude Code users</div>
+      <h1>Your daily study, turned into a <em>quest.</em></h1>
+      <p class="lead">Quests, mock interviews and reviews in your terminal. Pip keeps score, your own Claude Code does the teaching, and XP only comes from work you really did.</p>
+      <div class="cmd"><code>npx --yes github:SanjayDevTech/devquest</code><button class="btn small" data-copy>Copy</button></div>
+      <div class="row"><a class="btn" href="#install">Install it</a><a class="btn ghost" href="https://github.com/SanjayDevTech/devquest">Star on GitHub</a></div>
+      <p class="fine">Free &middot; Open source (MIT) &middot; Windows and Linux</p>
+    </div>
+    <div class="fan" aria-label="The DevQuest home screen and two share cards">
+      <img class="back1" src="card-story.png" width="1080" height="1920" alt="">
+      <img class="back2" src="card-month.png" width="1080" height="1080" alt="">
+      <div class="term">
+<div class="bar"><i></i><i></i><i></i></div><pre>     <u>█</u>
  <i>▄▄▄▄█▄▄▄▄</i>   Ready when you are.
  <i>█</i> O   O <i>█</i>
  <i>█</i> \___/ <i>█</i>
  <i>▀▀█▀▀▀█▀▀</i>
 
-LEVEL 7  SILVER    STREAK 12 days
-<u>████████████████</u>······  72%
+LEVEL 7  BRONZE    STREAK 12 days
+<b>████████████████</b><s>······</s>  72%
 
 TODAY'S QUESTS
- <i>✔</i> 1. LeetCode: Two Sum   [30 XP]
- <i>✔</i> 2. Concept: Caching    [20 XP]
- ○ 3. Build: Indexes      [40 XP]
+ <i>✔</i> 1. LeetCode: Two Sum   30 XP
+ <i>✔</i> 2. Concept: Caching    20 XP
+ ○ 3. Build: Indexes      40 XP</pre>
+      </div>
+    </div>
+  </div>
+</header>
 
-What next?
- » Today's quests (1 left)
-   Reviews (2 due)
-   Duel: mock interview</pre>
+<section class="light" id="screens">
+  <div class="wrap head">
+    <h2>One game. <em>Every way to learn.</em></h2>
+    <p>You answer first. Hints only when you ask. Get something wrong and it comes back until you can recall it.</p>
+  </div>
+  <div class="reel"><div class="track">
+    <div class="screen"><span>DAILY QUESTS</span><strong>Three things a day.</strong>A problem, a concept and something to build, picked from your weakest topics.<mark>○ Two Sum · 30 XP</mark></div>
+    <div class="screen gold"><span>STUDY LIST</span><strong>What to cover, and where.</strong>Blogs and videos searched for on the spot, saved as your checklist. Then you get asked.</div>
+    <div class="screen"><span>DUEL</span><strong>A mock interview.</strong>An interviewer that pushes on weak answers.<mark>What happens when a cache node dies?</mark></div>
+    <div class="screen teal"><span>VERDICT</span><strong>Partial. Honest, not harsh.</strong>Right idea on eviction. You missed the stampede when a hot key expires.</div>
+    <div class="screen"><span>REVIEW</span><strong>Due again today.</strong>Spaced reviews at 1, 3, 7 and 14 days. A miss starts over.<mark>2 reviews due</mark></div>
+    <div class="screen coral"><span>BOSS BATTLE</span><strong>45 minutes. No hints.</strong>Pass one to earn your next medal.</div>
+  </div></div>
+  <div class="reel back"><div class="track">
+    <div class="screen gold"><span>LEVELS</span><strong>50 levels, 5 medals.</strong>Bronze to Diamond. Missed days never take a level away.</div>
+    <div class="screen"><span>PROOF</span><strong>XP you can trust.</strong>Code earns XP with a file, a commit or a passing test.<mark>✔ test passed · +30 XP</mark></div>
+    <div class="screen teal"><span>PROGRESS</span><strong>Are you improving?</strong>Checks and reports compare you with yourself, and say so when the data isn't enough.</div>
+    <div class="screen"><span>ASK PIP</span><strong>Help with real work.</strong>Chat that reads files, searches the web and asks before it changes anything.</div>
+    <div class="screen coral"><span>I LEARNED SOMETHING</span><strong>Say it in your words.</strong>Pip fills the gaps and brings it back later.</div>
+    <div class="screen"><span>PLAN</span><strong>Any goal, your pace.</strong>Say it in plain words. Pip asks only what changes the plan.<mark>I want to learn system design</mark></div>
+  </div></div>
+</section>
+
+<section class="light" id="day">
+  <div class="wrap">
+    <div class="tag">A day with Pip</div>
+    <h2>Played in five moves.</h2>
+    <div class="acts">
+      <div class="stage" aria-hidden="true"></div>
+      <div>
+        <div class="act">
+          <b>01</b><h3>Say where you're going</h3>
+          <p>Tell Pip your goal, or start from a template. You see the plan and agree to it before anything is saved.</p>
+          <div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><i>Pip</i>
+What do you want to achieve?
+
+<b>you ></b> Get ready for backend interviews
+
+<i>Pip</i>
+How much time do you have a day?
+
+<b>you ></b> <s>About an hour   (Tab)</s></pre></div>
+        </div>
+        <div class="act">
+          <b>02</b><h3>Take today's quests</h3>
+          <p>Chosen from your weakest topics, and fixed for the day. Do them in any order.</p>
+          <div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><b>TODAY'S QUESTS</b>
+ ○ 1. LeetCode: Two Sum   30 XP
+ ○ 2. Concept: Caching    20 XP
+ ○ 3. Build: Indexes      40 XP
+
+Which quest?
+ <u>»</u> 2. Concept: Caching
+   1. LeetCode: Two Sum
+   3. Build: Indexes</pre></div>
+        </div>
+        <div class="act">
+          <b>03</b><h3>Learn it, then close the book</h3>
+          <p>Get a study list or a short lesson. Then it leaves the screen, so you answer from memory.</p>
+          <div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><u>── INTERVIEW: Caching ──</u>
+Lesson closed. Now show me.
+
+<i>Pip</i>
+Your product page gets 100x the
+usual traffic.
+
+<b>Your turn</b>
+What do you cache, and for how long?</pre></div>
+        </div>
+        <div class="act">
+          <b>04</b><h3>Get a straight answer</h3>
+          <p>Pass, partial or miss, with what you missed. Code quests need proof before they pay out.</p>
+          <div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><b>╭─ PARTIAL ───────────────────╮</b>
+  Good: you picked the right data
+  and a sensible expiry.
+
+  Missed: what happens when that
+  hot key expires under load.
+<b>╰─────────────────────────────╯</b>
+
+Saved. <i>+20 XP</i></pre></div>
+        </div>
+        <div class="act">
+          <b>05</b><h3>Come back stronger</h3>
+          <p>Reviews return what slipped, the streak keeps count, and a share card is waiting when you finish.</p>
+          <div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><b>Level up! You are now level 8.</b>
+7-day streak!
+
+Reviews due tomorrow:
+ ○ Caching
+
+All done! Want a share card?
+ <u>»</u> Not now
+   Make my share card</pre></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="band">
+  <div class="wrap">
+    <div><b>50</b><p>levels to climb</p></div>
+    <div><b>3</b><p>quests a day to start</p></div>
+    <div><b>3</b><p>card shapes to share</p></div>
+    <div><b>0</b><p>API keys needed</p></div>
+  </div>
+</div>
+
+<section id="share">
+  <div class="wrap share">
     <div>
-      <img src="card.png" width="1080" height="1080" alt="Example share card: Quest complete, 3 of 3 quests, 12 day streak">
-      <p class="note">Example share card. Made on your machine; posting it is up to you.</p>
+      <div class="tag">Share cards</div>
+      <h2>Show your <em>streak.</em></h2>
+      <p class="lead">Finish your quests and DevQuest draws the card on your computer, in three shapes, with a caption to go with it. Posting it is up to you.</p>
+      <div class="shape">Square 1:1 <small>most feeds</small></div>
+      <div class="shape">Story 9:16 <small>Instagram, WhatsApp</small></div>
+      <div class="shape">Wide 16:9 <small>LinkedIn, X</small></div>
+      <div class="cmd"><code>quest share --period week</code><button class="btn small" data-copy>Copy</button></div>
+      <p class="fine">Sample cards with made-up numbers.</p>
+    </div>
+    <div class="cards">
+      <img class="wide" src="card-wide.png" width="1920" height="1080" loading="lazy" alt="Wide share card: Quest complete, plus 90 XP, level 7 Bronze, 12 day streak">
+      <img src="card.png" width="1080" height="1080" loading="lazy" alt="Square share card: Quest complete">
+      <img src="card-almost.png" width="1080" height="1080" loading="lazy" alt="Square share card: Almost there, 2 of 3 quests">
+    </div>
+  </div>
+</section>
+
+<section class="light" id="private">
+  <div class="wrap">
+    <div class="tag">Privacy</div>
+    <h2>Yours stays yours.</h2>
+    <div class="tiles">
+      <div class="tile"><i></i><h3>Files on your computer</h3><p>Your plan and progress live in a folder you can export. DevQuest has no accounts and no servers.</p></div>
+      <div class="tile"><i></i><h3>Your own Claude</h3><p>What you type, and files you ask Pip to read, go to Claude through your own account. DevQuest keeps no copy elsewhere.</p></div>
+      <div class="tile"><i></i><h3>Cards show numbers</h3><p>Never your goal, weak topics, notes or file paths. Your name appears only if you pass it.</p></div>
+      <div class="tile"><i></i><h3>Nothing is posted</h3><p>You share it yourself. The daily check for a new version can be turned off.</p></div>
     </div>
   </div>
 </section>
 
 <section id="install">
-  <h2>Install in three steps</h2>
-  <ol class="steps">
-    <li>
-      <h3>Get the tools</h3>
-      <p>You need <a href="https://nodejs.org/">Node.js 18+</a>, <a href="https://docs.astral.sh/uv/">uv</a>, git and <a href="https://code.claude.com/docs/en/setup">Claude Code</a> signed in with your own Claude plan.</p>
-      <p>uv on Windows:</p>
-      <div class="cmd"><code>winget install --id astral-sh.uv -e</code><button data-copy>Copy</button></div>
-      <p>uv on Linux:</p>
-      <div class="cmd"><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code><button data-copy>Copy</button></div>
-    </li>
-    <li>
-      <h3>Install DevQuest</h3>
-      <p>Open a new terminal and run:</p>
-      <div class="cmd"><code>npx --yes github:SanjayDevTech/devquest</code><button data-copy>Copy</button></div>
-      <p class="note">PowerShell says running scripts is disabled? Use <code>npx.cmd</code> in place of <code>npx</code>. Or ask Claude Code: "Install DevQuest from https://github.com/SanjayDevTech/devquest by following its INSTALL.md".</p>
-    </li>
-    <li>
-      <h3>Play</h3>
-      <div class="cmd"><code>quest</code><button data-copy>Copy</button></div>
-      <p>The first run helps you make a plan. Say your goal, or pick a template. Later, <code>quest update</code> gets new versions and <code>quest plan</code> changes your plan.</p>
-    </li>
-  </ol>
+  <div class="wrap install">
+    <div>
+      <div class="tag">Install</div>
+      <h2>Playing in a <em>few minutes.</em></h2>
+      <p class="lead">You need <a href="https://nodejs.org/">Node.js 18+</a>, <a href="https://docs.astral.sh/uv/">uv</a>, git and <a href="https://code.claude.com/docs/en/setup">Claude Code</a>, signed in with your own Claude plan.</p>
+    </div>
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="terminal">Terminal</button>
+        <button role="tab" aria-selected="false" data-tab="ask">Ask Claude</button>
+        <button role="tab" aria-selected="false" data-tab="uv">Need uv?</button>
+      </div>
+      <div class="tab" id="tab-terminal" role="tabpanel">
+        <p>Install it:</p>
+        <div class="cmd"><code>npx --yes github:SanjayDevTech/devquest</code><button class="btn small" data-copy>Copy</button></div>
+        <p>Then open a new terminal and play. The first run helps you make a plan.</p>
+        <div class="cmd"><code>quest</code><button class="btn small" data-copy>Copy</button></div>
+        <p>PowerShell says running scripts is disabled? Use <b>npx.cmd</b> in place of <b>npx</b>. Something off later? Run <b>quest doctor</b>.</p>
+      </div>
+      <div class="tab" id="tab-ask" role="tabpanel" hidden>
+        <p>Paste this into Claude Code:</p>
+        <div class="cmd"><code>Install DevQuest from https://github.com/SanjayDevTech/devquest by following its INSTALL.md</code><button class="btn small" data-copy>Copy</button></div>
+        <p>Then run <b>quest</b> in your terminal.</p>
+      </div>
+      <div class="tab" id="tab-uv" role="tabpanel" hidden>
+        <p>Windows:</p>
+        <div class="cmd"><code>winget install --id astral-sh.uv -e</code><button class="btn small" data-copy>Copy</button></div>
+        <p>Linux:</p>
+        <div class="cmd"><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code><button class="btn small" data-copy>Copy</button></div>
+      </div>
+    </div>
+  </div>
 </section>
 
-<section>
-  <h2>Good to know</h2>
-  <details><summary>Does it cost extra?</summary><p>No API key or API credits. It uses your Claude plan's limits, and every reply shows how much of them you have used.</p><p>DevQuest drives your Claude Code with <code>claude -p</code>. Anthropic's <a href="https://code.claude.com/docs/en/legal-and-compliance">rules</a> tell developers building products on Claude Code's SDK to use API keys, so this could be restricted or billed differently later. <code>quest play --classic</code> plays inside Claude Code itself.</p></details>
-  <details><summary>Where does my data go?</summary><p>Your plan and progress are files on your computer. What you type, and any file you ask Pip to read, goes to Claude through your own account. DevQuest has no accounts or servers. It reads its version number from GitHub once a day; <code>quest update --auto off</code> stops that.</p></details>
-  <details><summary>Is it only for coding?</summary><p>No. Coding interview prep is one template. Describe any learning goal and Pip builds a plan for it.</p></details>
-  <details><summary>What about LeetCode?</summary><p>Checking your account is optional and off unless you agree. LeetCode's terms forbid automated access, so your account could be restricted or banned.</p></details>
+<section class="light">
+  <div class="wrap">
+    <h2>Questions.</h2>
+    <details><summary>Does it cost extra?</summary><p>No API key or API credits. It uses your Claude plan's limits, and every reply shows how much of them you have used.</p><p>DevQuest drives your Claude Code with <code>claude -p</code>. Anthropic's <a href="https://code.claude.com/docs/en/legal-and-compliance">rules</a> tell developers building products on Claude Code's SDK to use API keys, so this could be restricted or billed differently later. <code>quest play --classic</code> plays inside Claude Code itself.</p></details>
+    <details><summary>Is it only for coding?</summary><p>No. Coding interview prep is one template. Describe any learning goal and Pip builds a plan for it.</p></details>
+    <details><summary>I logged something by mistake.</summary><p><code>quest undo</code> removes the latest entry, or any recent one, with its XP.</p></details>
+    <details><summary>What about LeetCode?</summary><p>Checking your account is optional and off unless you agree. LeetCode's terms forbid automated access, so your account could be restricted or banned.</p></details>
+    <details><summary>How do I update?</summary><p>Run <code>quest update</code>. Your plan and progress stay.</p></details>
+  </div>
 </section>
 
-<footer>DevQuest is free and open source under the MIT licence. Not made or endorsed by Anthropic or LeetCode. Font: Poppins (<a href="fonts/OFL.txt">OFL</a>).</footer>
-</div>
+<footer>
+  <div class="wrap">DevQuest is free and open source under the MIT licence. Not made or endorsed by Anthropic or LeetCode. Screens shown are samples. Font: Poppins (<a href="fonts/OFL.txt">OFL</a>).</div>
+</footer>
+
 <script>
 document.querySelectorAll("[data-copy]").forEach(function (button) {
   button.addEventListener("click", function () {
-    var text = button.previousElementSibling.textContent;
-    navigator.clipboard.writeText(text).then(function () {
+    navigator.clipboard.writeText(button.previousElementSibling.textContent).then(function () {
       button.textContent = "Copied";
       setTimeout(function () { button.textContent = "Copy"; }, 1500);
     });
   });
 });
+
+document.querySelectorAll("[data-tab]").forEach(function (tab) {
+  tab.addEventListener("click", function () {
+    document.querySelectorAll("[data-tab]").forEach(function (other) {
+      other.setAttribute("aria-selected", other === tab);
+      document.getElementById("tab-" + other.dataset.tab).hidden = other !== tab;
+    });
+  });
+});
+
+// The reel repeats its screens once, so it can loop without a gap.
+document.querySelectorAll(".track").forEach(function (track) {
+  Array.from(track.children).forEach(function (screen) {
+    var copy = screen.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    track.appendChild(copy);
+  });
+});
+
+// On wide screens one terminal stays put and shows the step being read.
+if ("IntersectionObserver" in window) {
+  document.documentElement.classList.add("js");
+  var stage = document.querySelector(".stage");
+  var acts = document.querySelectorAll(".act");
+  var show = function (act) {
+    acts.forEach(function (other) { other.classList.toggle("on", other === act); });
+    stage.replaceChildren(act.querySelector(".term").cloneNode(true));
+  };
+  show(acts[0]);
+  var watch = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) { if (entry.isIntersecting) show(entry.target); });
+  }, {rootMargin: "-45% 0px -45% 0px"});
+  acts.forEach(function (act) { watch.observe(act); });
+}
 </script>
 </body>
 </html>

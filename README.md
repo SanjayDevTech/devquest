@@ -218,7 +218,7 @@ Importing the same file twice adds nothing twice. An export contains your notes 
 quest share --period week --learned "How consistent hashing works" --name "Your name"
 ```
 
-This saves a 1080 x 1080 PNG in the `cards` folder inside your data folder and prints a caption. `--learned` and `--name` are optional. Cards show only your streak, XP, level, medal and tasks done, never your goal, weak topics, scores, notes or paths. DevQuest never posts anything.
+This saves three PNGs in the `cards` folder inside your data folder, square (1:1), story (9:16) and wide (16:9), and prints a caption. `--learned` and `--name` are optional. Cards show only your streak, XP (with a chart by day), level and how far to the next one, medal, tasks and quests done, never your goal, weak topics, scores, notes or paths. DevQuest never posts anything.
 
 ## Make it yours
 

@@ -757,14 +757,14 @@ def share_cmd(
     if card is None:
         ui.say(f"Nothing completed in this {period} yet, so there's no card to make.")
         return
-    target = share.target(card)
     try:
-        share.render(card, target)
+        files = share.save_all(card)
     except OSError as error:
         raise DevQuestError(f"Couldn't save the card: {error}") from None
     ui.say(share.caption(card))
     ui.say()
-    ui.say(f"Image saved to {target}")
+    for file in files:
+        ui.say(f"Image saved to {file}")
 
 
 def run() -> None:
