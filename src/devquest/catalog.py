@@ -39,6 +39,11 @@ def blind75() -> frozenset[str]:
     return frozenset(tomllib.loads(text)["blind75"])
 
 
+def known() -> dict[str, dict]:
+    """Every built-in problem, by its name in the link."""
+    return {p["url"].rstrip("/").split("/")[-1]: p for group in _lists().values() for p in group}
+
+
 def _key(words: str) -> str:
     return "-".join(re.findall(r"[a-z0-9]+", words.lower().replace("&", " and ")))
 

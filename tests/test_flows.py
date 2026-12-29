@@ -535,6 +535,26 @@ def test_a_topic_shows_your_links_and_new_ones(game, monkeypatch):
     assert study.listed(saved) == [("A (x)", "https://example.com/a")]
 
 
+def test_your_own_problem_set_comes_first(game):
+    from devquest import study, today
+
+    found = study.clean_problems([
+        {"topic": "graphs", "title": "Course Schedule", "difficulty": "easy",
+         "url": "https://leetcode.com/problems/course-schedule"},
+        {"topic": "arrays", "title": "Bad", "difficulty": "easy", "url": "https://example.com/x"}])
+    assert [(p["slug"], p["difficulty"]) for p in found] == [("course-schedule", "medium")]
+    game.quests()
+    with db.session() as conn:
+        text = plan.add_problems(plan.latest(conn)["toml"], found)
+    game.apply(text, use_today=True)
+    with db.session() as conn:
+        active, _ = plan.load_active(conn, game.now.date())
+        today.set_own_set(conn, active, ["course-schedule"], game.now.date())
+    first = game.quests()[0]
+    assert (first["topic"], first["item_title"]) == ("graphs", "Course Schedule")
+    assert [p.title for p in active.topic("arrays").problems] == ["Two Sum"]
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

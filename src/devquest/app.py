@@ -684,7 +684,7 @@ def quests() -> None:
         "happy", "All of today's quests are done!")
 
 
-LIST_NAMES = {"blind75": "Blind 75", "neetcode150": "NeetCode 150"}
+LIST_NAMES = {"blind75": "Blind 75", "neetcode150": "NeetCode 150", "own": "your own set"}
 
 
 def choose_problem_list(plan) -> None:
@@ -692,14 +692,55 @@ def choose_problem_list(plan) -> None:
     with db.session() as conn:
         assumed = today.problem_list(conn, plan)
     about = {"blind75": "Blind 75 first (the shorter classic list, then the rest)",
-             "neetcode150": "NeetCode 150 (the longer list, more practice)"}
+             "neetcode150": "NeetCode 150 (the longer list, more practice)",
+             "own": "My own set: tell Pip what you want"}
     order = [assumed, *(name for name in today.LISTS if name != assumed)]
     picked = home.choose("Which problem list do you want to work through?",
                          [about[name] for name in order])
     chosen = next((name for name in order if about[name] == picked), None)
-    if chosen:
+    if chosen == "own":
+        own_set(plan)
+    elif chosen:
         with db.session() as conn:
             today.set_problem_list(conn, plan, chosen, _now().date())
+
+
+def own_set(plan) -> None:
+    """Build a problem set from the player's words or list, and add it to the plan."""
+    ui.say("What do you want to practise? Companies, topics, how hard, how many. "
+           "/attach FILE OR LINK shares a list. Leave empty to go back.", style="dim")
+    coding = [f"{t.id} ({t.title})" for t in plan.topics if t.problems]
+    while True:
+        wanted = _with_material(read())
+        if not wanted.strip():
+            return
+        try:
+            with mascot.Loading("Pip is collecting your problems", plan.fun) as loading:
+                found = study.find_problems(wanted, coding, _now().date(),
+                                            engine.for_task("plan"), None, loading.step)
+        except DevQuestError as error:
+            ui.say(str(error), style="red")
+            return
+        if not found:
+            ui.say("Couldn't find problems for that. Say it another way.", style="yellow")
+            continue
+        for item in found:
+            mark = "" if item["checked"] else "  (new to DevQuest: check the link)"
+            ui.say(f"  {item['title']}  [{item['difficulty']}, {item['topic']}]{mark}")
+        use, again = f"Use these {len(found)}: they come first", "Ask for something else"
+        picked = home.choose("Add this set to your plan?", [use, again, "Cancel"])
+        if picked == again:
+            continue
+        if picked != use:
+            return
+        moment = _now()
+        with db.session() as conn:
+            text = plans.add_problems(plans.latest(conn)["toml"], found)
+            plans.apply(conn, plans.prepare(conn, text, moment.date()), moment.date(), moment, True)
+            changed, _ = plans.load_active(conn, moment.date())
+            today.set_own_set(conn, changed, [item["slug"] for item in found], moment.date())
+        ui.say("Your set is in the plan. Its problems come first.", style="bold green")
+        return
 
 
 def _ask_problem_list(plan, found: list) -> bool:
@@ -757,6 +798,7 @@ def learning_resources() -> None:
         picked = home.choose("Which topic?", [*topics, lists, "Back"])
         if picked == lists:
             choose_problem_list(plan)
+            plan, _ = _plan()
             continue
         if picked not in topics:
             return

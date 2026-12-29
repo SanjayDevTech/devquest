@@ -1,5 +1,6 @@
 """Pick today's quests. Once picked they stay the same all day."""
 
+import json
 import sqlite3
 from datetime import date, timedelta
 
@@ -27,7 +28,7 @@ def _wanted(conn: sqlite3.Connection, plan: Plan, today: date) -> list[Task]:
 
 
 def _pick_topic(plan: Plan, task: Task, rows: list, results: dict, today: date,
-                chosen: set[str]) -> str:
+                chosen: set[str], waiting: frozenset[str] = frozenset()) -> str:
     """The weakest suitable topic that hasn't just been practised."""
     def with_problems(row) -> bool:
         planned = plan.topic(row["id"])
@@ -52,12 +53,13 @@ def _pick_topic(plan: Plan, task: Task, rows: list, results: dict, today: date,
         index, row = pair
         history = results.get(row["id"], [])
         last = history[-1][0] if history else ""
-        return (row["id"] in chosen, last >= recent, attempts.strength(history), last, index)
+        return (row["id"] in chosen, row["id"] not in waiting, last >= recent,
+                attempts.strength(history), last, index)
 
     return min(enumerate(candidates), key=order)[1]["id"]
 
 
-LISTS = ("blind75", "neetcode150")
+LISTS = ("blind75", "neetcode150", "own")
 
 
 def problem_list(conn: sqlite3.Connection, plan: Plan) -> str:
@@ -68,15 +70,44 @@ def problem_list(conn: sqlite3.Connection, plan: Plan) -> str:
     return "blind75" if "blind" in (plan.goal or "").lower() else "neetcode150"
 
 
+def _own(conn: sqlite3.Connection, plan: Plan) -> frozenset[str]:
+    """The problems of the player's own set, or none when they follow another list."""
+    if problem_list(conn, plan) != "own":
+        return frozenset()
+    return frozenset(json.loads(db.get_meta(conn, "own_set", "[]")))
+
+
+def _waiting(conn: sqlite3.Connection, plan: Plan) -> frozenset[str]:
+    """Topics that still hold an unsolved problem of the player's own set."""
+    wanted = _own(conn, plan)
+    if not wanted:
+        return frozenset()
+    solved = {(r["topic_id"], r["item_id"]) for r in conn.execute(
+        "SELECT topic_id, item_id FROM attempts WHERE result = 'pass'")}
+    return frozenset(t.id for t in plan.topics for p in t.problems
+                     if leetcode.slug(p.url) in wanted and (t.id, p.id) not in solved)
+
+
+def set_own_set(conn: sqlite3.Connection, plan: Plan, slugs: list[str], today: date) -> None:
+    db.set_meta(conn, "own_set", json.dumps(slugs))
+    set_problem_list(conn, plan, "own", today)
+
+
 def set_problem_list(conn: sqlite3.Connection, plan: Plan, chosen: str, today: date) -> None:
     """Remember the choice, and pick today's unsolved coding quests again by it."""
     db.set_meta(conn, "problem_list", chosen)
+    waiting, task = _waiting(conn, plan), plan.task("leetcode")
+    rows, results = attempts.topics(conn), attempts.topic_results(conn)
+    chosen_today: set[str] = set()
     for row in conn.execute("SELECT slot, topic_id FROM daily_tasks WHERE day = ? AND "
                             "task_type = 'leetcode' AND attempt_id IS NULL",
                             (today.isoformat(),)).fetchall():
-        conn.execute("UPDATE daily_tasks SET item_id = ? WHERE day = ? AND slot = ?",
-                     (_pick_problem(conn, plan, row["topic_id"]), today.isoformat(),
-                      row["slot"]))
+        topic = row["topic_id"]
+        if waiting and task:  # their set may live in other topics
+            topic = _pick_topic(plan, task, rows, results, today, chosen_today, waiting)
+            chosen_today.add(topic)
+        conn.execute("UPDATE daily_tasks SET topic_id = ?, item_id = ? WHERE day = ? AND slot = ?",
+                     (topic, _pick_problem(conn, plan, topic), today.isoformat(), row["slot"]))
 
 
 def _pick_problem(conn: sqlite3.Connection, plan: Plan, topic_id: str) -> str:
@@ -90,7 +121,7 @@ def _pick_problem(conn: sqlite3.Connection, plan: Plan, topic_id: str) -> str:
             "SELECT item_id, MAX(result = 'pass') AS solved, MAX(created_at) AS last "
             "FROM attempts WHERE topic_id = ? GROUP BY item_id", (topic_id,))
     }
-    short = catalog.blind75() if problem_list(conn, plan) == "blind75" else frozenset()
+    short = catalog.blind75() if problem_list(conn, plan) == "blind75" else _own(conn, plan)
     return min(enumerate(planned.problems),
                key=lambda p: (*history.get(p[1].id, (0, "")),
                               leetcode.slug(p[1].url) not in short, p[0]))[1].id
@@ -111,7 +142,8 @@ def ensure(conn: sqlite3.Connection, plan: Plan, plan_sha: str, today: date) -> 
             if task.id in done:
                 done.remove(task.id)
                 continue
-            topic_id = _pick_topic(plan, task, rows, results, today, chosen)
+            waiting = _waiting(conn, plan) if task.id == "leetcode" else frozenset()
+            topic_id = _pick_topic(plan, task, rows, results, today, chosen, waiting)
             item = _pick_problem(conn, plan, topic_id) if task.id == "leetcode" else ""
             chosen.add(topic_id)
             slot += 1

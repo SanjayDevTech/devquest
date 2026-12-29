@@ -1,6 +1,7 @@
 """Load, check, compare and apply plans."""
 
 import hashlib
+import json
 import re
 import sqlite3
 import tomllib
@@ -489,3 +490,49 @@ def apply(conn: sqlite3.Connection, change: Change, today: date, now: datetime,
         conn.execute("DELETE FROM daily_tasks WHERE day = ? AND attempt_id IS NULL",
                      (today.isoformat(),))
     return start
+
+
+def add_problems(text: str, found: list[dict]) -> str:
+    """The plan file with these problems added to their topics, making topics that are missing.
+
+    Each item holds topic (an id), title, difficulty and url.
+    """
+    plan = parse(text)
+    area = next((t.area for t in plan.topics if t.problems), "LeetCode")
+    new: dict[str, list[dict]] = {}
+    for item in found:
+        planned = plan.topic(item["topic"])
+        taken = planned.problems if planned else ()
+        added = new.setdefault(item["topic"], [])
+        if not any(p.url.rstrip("/") == item["url"].rstrip("/")
+                   or p.id == slugify(item["title"]) for p in taken) \
+                and slugify(item["title"]) not in {slugify(a["title"]) for a in added}:
+            added.append(item)
+
+    def quoted(value: str) -> str:
+        return json.dumps(value.replace("\x7f", ""), ensure_ascii=False)
+
+    def tables(items: list[dict]) -> list[str]:
+        return [line for item in items for line in (
+            "[[topics.problems]]", f"title = {quoted(item['title'])}",
+            f"difficulty = {quoted(item['difficulty'])}", f"url = {quoted(item['url'])}", "")]
+
+    lines = text.replace("\r\n", "\n").split("\n")
+    starts = [i for i, line in enumerate(lines) if line.strip() == "[[topics]]"]
+    for start in reversed(starts):  # from the end, so earlier places don't move
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")
+                    and not lines[i].startswith(("[[topics.", "[topics."))), len(lines))
+        block = tomllib.loads("\n".join(lines[start:end]))["topics"][0]
+        added = new.pop(block.get("id"), [])
+        if not added:
+            continue
+        if "problems" not in block:  # keep the built-in ones the topic was given
+            added = [{"title": p.title, "difficulty": p.difficulty, "url": p.url}
+                     for p in plan.topic(block["id"]).problems] + added
+        lines[end:end] = ["", *tables(added)]
+    for topic, added in new.items():
+        if added:
+            title = topic.replace("-", " ").capitalize()
+            lines += ["", "[[topics]]", f"id = {quoted(topic)}", f"title = {quoted(title)}",
+                      f"area = {quoted(area)}", *tables(added)]
+    return "\n".join(lines).rstrip("\n") + "\n"

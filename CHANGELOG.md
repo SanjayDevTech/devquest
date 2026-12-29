@@ -3,7 +3,7 @@
 ## 0.7.0 (2026-12-29)
 
 - Quests and duels show where to learn the topic: your own links from your plan material, and a few Pip finds. They come back after a partial or miss.
-- Choose Blind 75 or NeetCode 150. A goal that names Blind 75 starts with it.
+- Choose Blind 75, NeetCode 150, or your own set: describe it or share a list, check what Pip collects, and it comes first. A goal that names Blind 75 starts with it.
 - A review offers your saved study list, and Resources on the menu lets you read and tick off what you have.
 
 ## 0.6.5 (2026-12-29)
