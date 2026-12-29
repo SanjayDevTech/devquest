@@ -5,10 +5,12 @@ in one worker thread: it adds Rich renderables to the page and waits when it nee
 """
 
 import asyncio
+import base64
 import io
 import os
 import queue
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -42,7 +44,7 @@ from prompt_toolkit.layout.controls import (
 from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.layout.menus import CompletionsMenu
 from prompt_toolkit.layout.processors import AfterInput, BeforeInput, ConditionalProcessor
-from prompt_toolkit.mouse_events import MouseEventType
+from prompt_toolkit.mouse_events import MouseButton, MouseEventType
 from prompt_toolkit.styles import Style
 from rich.console import Console
 from rich.markdown import Markdown
@@ -234,6 +236,54 @@ class _PageConsole(Console):
         self.stage.clear()
 
 
+# --- Copying ------------------------------------------------------------------
+
+
+def copy_command() -> list[str] | None:
+    """The system's program that puts text on the clipboard, if it has one."""
+    if os.name == "nt":
+        names = [("clip",)]
+    elif sys.platform == "darwin":
+        names = [("pbcopy",)]
+    else:
+        names = [("wl-copy",)] if os.environ.get("WAYLAND_DISPLAY") else []
+        if os.environ.get("DISPLAY"):
+            names.append(("xclip", "-selection", "clipboard"))
+    for name, *options in names:
+        if found := shutil.which(name):
+            return [found, *options]
+    return None
+
+
+def copy(text: str, output) -> None:
+    command = copy_command()
+    if command:
+        # `clip` reads UTF-16 when it starts with a byte order mark; the others read UTF-8.
+        data = text.encode("utf-16" if os.name == "nt" else "utf-8")
+        try:
+            subprocess.run(command, input=data, check=True, timeout=5, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+            return
+        except (OSError, subprocess.SubprocessError):
+            pass
+    # Ask the terminal itself (OSC 52). This also works over SSH, where the terminal allows it.
+    output.write_raw(f"\x1b]52;c;{base64.b64encode(text.encode('utf-8')).decode()}\x07")
+    output.flush()
+
+
+def _marked(line: list, first: int, last: int) -> list:
+    """A line with the characters from `first` to `last` shown as selected."""
+    found, at = [], 0
+    for style, text in line:
+        a, b = max(0, first - at), max(0, min(len(text), last + 1 - at))
+        if a >= b:
+            found.append((style, text))
+        else:
+            found += [(style, text[:a]), (f"{style} reverse", text[a:b]), (style, text[b:])]
+        at += len(text)
+    return found
+
+
 class Question:
     """What the bottom of the screen is asking for."""
 
@@ -256,10 +306,18 @@ class _Page(UIControl):
                          show_cursor=False, cursor_position=Point(0, 0))
 
     def mouse_handler(self, event):
-        if event.event_type == MouseEventType.SCROLL_UP:
+        kind = event.event_type
+        x, y = event.position.x, event.position.y
+        if kind == MouseEventType.SCROLL_UP:
             self.stage.scroll(-WHEEL)
-        elif event.event_type == MouseEventType.SCROLL_DOWN:
+        elif kind == MouseEventType.SCROLL_DOWN:
             self.stage.scroll(WHEEL)
+        elif kind == MouseEventType.MOUSE_DOWN and event.button == MouseButton.LEFT:
+            self.stage.press(y, x)
+        elif kind == MouseEventType.MOUSE_MOVE and event.button == MouseButton.LEFT:
+            self.stage.drag(y, x)
+        elif kind == MouseEventType.MOUSE_UP:
+            self.stage.release()
         else:
             return NotImplemented
         return None
@@ -280,6 +338,10 @@ class Stage:
         self._top: int | None = None  # None follows the newest line
         self._start, self._height, self._total = 0, 1, 0
         self._unseen = 0
+        self._anchor: tuple[int, int] | None = None  # where a drag began: line and character
+        self._head: tuple[int, int] | None = None
+        self._dragging = False
+        self._note = ""  # shown in the footer for a moment
         self.loop: asyncio.AbstractEventLoop | None = None
         self.app = self._build()
         self.width = self.app.output.get_size().columns
@@ -334,7 +396,7 @@ class Stage:
     def clear(self) -> None:
         with self._lock:
             self._blocks.clear()
-            self._slot = None
+            self._slot = self._anchor = self._head = None
             self._top, self._unseen = None, 0
         self.redraw()
 
@@ -348,6 +410,7 @@ class Stage:
         finally:
             with self._lock:
                 self._blocks[:] = before
+                self._anchor = self._head = None
                 self._top, self._unseen = None, 0
                 self.title = title
             self.redraw()
@@ -411,7 +474,15 @@ class Stage:
         if start >= bottom:
             self._top, self._unseen = None, 0
         self._start, self._height, self._total = start, height, len(lines)
-        return lines[start:start + height]
+        shown = lines[start:start + height]
+        chosen = self._selection()
+        if chosen:
+            (top, left), (bottom_line, right) = chosen
+            for number in range(max(top, start), min(bottom_line + 1, start + len(shown))):
+                first = left if number == top else 0
+                last = right if number == bottom_line else width
+                shown[number - start] = _marked(shown[number - start], first, last)
+        return shown
 
     def scroll(self, by: int) -> None:
         bottom = max(0, self._total - self._height)
@@ -424,6 +495,61 @@ class Stage:
 
     def latest(self) -> None:
         self._top, self._unseen = None, 0
+        self.redraw()
+
+    # -- selecting with the mouse ---------------------------------------------
+
+    def press(self, row: int, column: int) -> None:
+        self._anchor = (self._start + row, column)
+        self._head, self._dragging = None, True
+        self.redraw()
+
+    def drag(self, row: int, column: int) -> None:
+        if not self._dragging:
+            return
+        self._head = (self._start + row, column)
+        if row <= 0:  # at the edge, bring more of the page under the mouse
+            self.scroll(-1)
+        elif row >= self._height - 1:
+            self.scroll(1)
+        self.redraw()
+
+    def release(self) -> None:
+        if not self._dragging:
+            return
+        self._dragging = False
+        text = self.selected()
+        if text:
+            copy(text, self.app.output)
+            self._say_for_a_moment("Copied")
+
+    def _selection(self) -> tuple | None:
+        if not self._anchor or not self._head or self._anchor == self._head:
+            return None
+        return tuple(sorted((self._anchor, self._head)))
+
+    def selected(self) -> str:
+        chosen = self._selection()
+        if not chosen:
+            return ""
+        (top, left), (bottom, right) = chosen
+        found = ["".join(text for _, text in line) for line in self.lines(self.width)]
+        found = found[top:bottom + 1]
+        if not found:
+            return ""
+        found[-1] = found[-1][:right + 1]
+        found[0] = found[0][left:]
+        return "\n".join(line.rstrip() for line in found)
+
+    def _say_for_a_moment(self, words: str) -> None:
+        def over() -> None:
+            self._note = ""
+            self.redraw()
+
+        self._note = words
+        timer = threading.Timer(2, over)
+        timer.daemon = True
+        timer.start()
         self.redraw()
 
     # -- asking ---------------------------------------------------------------
@@ -634,7 +760,7 @@ class Stage:
         hints = {"choose": "arrows, Enter  Esc back", "edit": "Ctrl+S save  Ctrl+C leave",
                  "pause": "Enter"}.get(kind, "Ctrl+C stop  PgUp/PgDn scroll")
         width = self.app.output.get_size().columns
-        left = f" {self.meter}"
+        left = f" {self._note or self.meter}"
         if len(left) + len(hints) + 2 > width:
             hints = ""  # the model and limits matter more than the key list
         return [("class:quiet", left.ljust(width - len(hints) - 1)[:width - len(hints) - 1]
