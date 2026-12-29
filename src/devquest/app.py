@@ -32,6 +32,7 @@ from . import (
     ui,
 )
 from . import plan as plans
+from .slash import Slash
 from .tutor import Tutor
 
 RESULT = {"type": "string", "enum": ["pass", "partial", "miss"]}
@@ -47,6 +48,14 @@ RULES = """You are Pip, the small mascot and game master of DevQuest, a learning
   feedback teaches what was missed in a few lines; summary is two lines on what they said and
   missed. Never write their solution or code for them.
 """
+
+
+GAME_COMMANDS = Slash({
+    "/hint": "a small hint",
+    "/done": "end the interview",
+    "/attach": "share a file or link while planning",
+    "/quit": "leave without saving",
+})
 
 
 class Leave(Exception):
@@ -84,7 +93,8 @@ def _plan() -> tuple[plans.Plan, str]:
 def read(label: str = "you") -> str:
     """One line, or a whole paste. /quit and Ctrl+C leave the activity."""
     try:
-        answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")])).strip()
+        answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
+                        completer=GAME_COMMANDS, complete_while_typing=True).strip()
     except (EOFError, KeyboardInterrupt):
         raise Leave from None
     if answer == "/quit":

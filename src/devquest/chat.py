@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 
 from prompt_toolkit import PromptSession
-from prompt_toolkit.completion import WordCompleter
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.history import FileHistory
 from rich.markdown import Markdown
@@ -14,6 +13,7 @@ from rich.panel import Panel
 from rich.text import Text
 
 from . import DevQuestError, arena, db, engine, home, mascot, paths, ui
+from .slash import Slash
 
 COMMANDS = {
     "/help": "this list",
@@ -244,8 +244,10 @@ def run(light: bool = False) -> None:
         return made
 
     session = connect()
-    words = WordCompleter([*COMMANDS, *(f"/{c}" for c in session.commands)], WORD=True,
-                          match_middle=False, sentence=False)
+    listed = dict(COMMANDS)
+    for name in session.commands:  # Claude Code's own commands and your skills
+        listed.setdefault(f"/{name}", "Claude Code")
+    words = Slash(listed, {"/model": ("auto", *engine.MODELS), "/mode": tuple(MODES)})
     keys = PromptSession(history=FileHistory(str(paths.home() / "chat_history")),
                          completer=words, complete_while_typing=True)
     ui.console().print(mascot.with_speech(
