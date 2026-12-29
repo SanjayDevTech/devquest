@@ -1,12 +1,15 @@
 # Changelog
 
+## 0.6.1 (2026-12-29)
+
+- The Leaderboards menu shows who is signed in, and "Turn off on this computer" is now "Log out on this computer".
+
 ## 0.6.0 (2026-12-29)
 
 - `quest` and the chat now use the whole screen, so old screens no longer pile up. Scroll the conversation with the mouse wheel or PgUp and PgDn, drag to copy, and click menus.
 - Your terminal is as it was when you leave.
 - Leaderboards moved up the menu, the game offers them once, and the home screen shows a rotating pro tip.
 - The website's leaderboard has a new look: a podium, a row for each player, how points work and a username lookup.
-- The Leaderboards menu shows who is signed in, and "Turn off on this computer" is now "Log out on this computer".
 - `quest screen plain` (or `DEVQUEST_SCREEN=plain`) keeps the earlier display.
 
 ## 0.5.2 (2026-12-29)
