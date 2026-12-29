@@ -978,6 +978,8 @@ def setup() -> None:
             plans.apply(conn, change, moment.date(), moment, use_today=True)
         ui.say(f"Plan saved: {paths.plan_file()}")
     elif picked == "Tell Pip my goal":
+        if not _in_chat:
+            ui.console().clear()  # the greeting has done its job
         _plan_chat("Help make a learning plan for any goal. Take anything they share, say what "
                    "you understood, and ask only what would change the plan, one question at a "
                    "time, at most five.",
