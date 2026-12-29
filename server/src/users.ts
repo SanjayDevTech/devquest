@@ -57,8 +57,7 @@ async function github(context: Context, url: string, init: RequestInit): Promise
 
 export async function loginStart(context: Context): Promise<unknown> {
   await limit(context, "login", address(context), 10, 3600);
-  const { DB, GITHUB_CLIENT_ID } = context.env;
-  await DB.prepare("DELETE FROM limits WHERE expires_at < ?").bind(context.now.toISOString()).run();
+  const { GITHUB_CLIENT_ID } = context.env;
   const found = await github(context, "https://github.com/login/device/code", {
     method: "POST",
     body: new URLSearchParams({ client_id: GITHUB_CLIENT_ID }), // no scope: no permissions

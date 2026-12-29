@@ -1,0 +1,29 @@
+/* The leaderboard, your own page and the privacy page. Colours match the landing page. */
+@font-face{font-family:Poppins;src:url(fonts/Poppins-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Poppins;src:url(fonts/Poppins-Bold.ttf);font-weight:700;font-display:swap}
+:root{--night:#14173a;--deep:#0b0d24;--panel:#262b5c;--cream:#fff4dc;--ink:#202246;--soft:#c3c6e8;--gold:#ffc857;--teal:#56c4ba;--coral:#f47a68;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--night);color:var(--soft);font:400 16px/1.65 Poppins,system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+h1,h2{color:var(--cream);line-height:1.15;letter-spacing:-.02em}
+h1{font-size:clamp(32px,6vw,52px);margin:24px 0 12px}
+h2{font-size:22px;margin:36px 0 12px}
+a{color:var(--teal)}
+p,ul{margin:10px 0}
+li{margin-left:20px}
+code{font:14px var(--mono);color:var(--cream);background:var(--deep);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.top .brand{font-weight:700;letter-spacing:.2em;color:var(--gold);text-decoration:none}
+.top nav a{margin-left:16px}
+.note{border-left:4px solid var(--gold);background:var(--panel);color:var(--cream);border-radius:8px;padding:10px 14px;margin:18px 0}
+button{font:700 14px Poppins,sans-serif;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--panel);color:var(--cream)}
+button[aria-pressed=true],button.main{background:var(--gold);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--deep);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--panel);vertical-align:top}
+th{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal)}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.quiet{opacity:.8;font-size:14px}
+.error{color:var(--coral)}

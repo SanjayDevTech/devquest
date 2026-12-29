@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "site:dev": "wrangler pages dev ../site",
+    "site:dev": "wrangler pages dev ../site --ip 127.0.0.1 --port 8788",
     "db:local": "wrangler d1 migrations apply devquest --local",
-    "dev": "wrangler dev --ip 127.0.0.1 --port 8787",
+    "dev": "wrangler dev --ip 127.0.0.1 --port 8787 --var SITE_ORIGIN:http://127.0.0.1:8788",
     "test": "node --test \"test/*.test.mjs\"",
     "check": "tsc"
   },

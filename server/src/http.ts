@@ -67,6 +67,8 @@ export async function limit(
     count: number;
   }>();
   if (row && row.count >= max) throw new Refused(429, "Too many tries. Wait a while and try again.");
+  // A new window is the moment to clear out the ones that have passed.
+  if (!row) await DB.prepare("DELETE FROM limits WHERE expires_at < ?").bind(context.now.toISOString()).run();
   await DB.prepare(
     "INSERT INTO limits (key, count, expires_at) VALUES (?, 1, ?) " +
       "ON CONFLICT (key) DO UPDATE SET count = count + 1",

@@ -5,3 +5,10 @@
   Cache-Control: public, max-age=86400
 /fonts/*
   Cache-Control: public, max-age=86400
+# Nobody may put your own page inside theirs.
+/me
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+/me.html
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src https://devquest.sanjay.workers.dev http://127.0.0.1:8787; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Leaderboard - DevQuest</title>
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<main>
+<div class="top"><a class="brand" href="./">DEVQUEST</a><nav><a href="board.html">Leaderboard</a><a href="privacy.html">Privacy</a></nav></div>
+<h1>Global leaderboard</h1>
+<p>Only people who chose to be public are listed. Ranked by active days, then points. The top 100 is shown.</p>
+<p class="note">Please don&#39;t cheat. DevQuest is just for fun and learning. Scores are self-reported and there are no prizes.</p>
+<div class="row"><button data-period="week" aria-pressed="true">This week</button><button data-period="last" aria-pressed="false">Last week</button></div>
+<div id="board" aria-live="polite"><p class="quiet">Loading...</p></div>
+<p class="quiet">Want to be on it? Run <code>quest board on</code>, then <code>quest board private off</code>. Friends&#39; groups are only shown to their members, in <code>quest</code>.</p>
+</main>
+<script src="common.js"></script>
+<script src="board.js"></script>
+</body>
+</html>
