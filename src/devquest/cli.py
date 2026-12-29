@@ -97,8 +97,52 @@ def init(template: Annotated[str | None, typer.Option(
                 change = plans.prepare(conn, text, moment.date())
                 plans.apply(conn, change, moment.date(), moment, use_today=True)
                 ui.say(f"Plan created from the {template} template: {paths.plan_file()}")
+    offer_leetcode()
     ui.say(f"DevQuest is ready. Your data is in {paths.home()}")
     ui.say("Next, run: quest play")
+
+
+def offer_leetcode() -> None:
+    """Ask once, during init, about the optional LeetCode features."""
+    if not home.interactive():
+        return
+    with db.session() as conn:
+        if db.get_meta(conn, "leetcode_asked") or leetcode.username(conn):
+            return
+    ui.say()
+    ui.say("Optional: LeetCode. DevQuest works fully without it.", style="bold")
+    ui.say(leetcode.WARNING, style="yellow")
+    if typer.confirm("Check your passes against your LeetCode account? (optional)",
+                     default=False):
+        name = typer.prompt("LeetCode username (Enter to skip)", default="",
+                            show_default=False).strip()
+        if name:
+            try:
+                with db.session() as conn:
+                    leetcode.connect(conn, name)
+                ui.say(f"Connected to {name}.")
+            except DevQuestError as error:
+                ui.say(str(error), style="red")
+                ui.say("Skipped. You can try later: quest leetcode connect USERNAME")
+    offer_leetcode_mcp()  # asked separately: either can be used without the other
+    with db.session() as conn:
+        db.set_meta(conn, "leetcode_asked", "yes")
+    ui.say()
+
+
+def offer_leetcode_mcp() -> None:
+    ui.say()
+    ui.say("Optional: Claude can also use leetcode-mcp-server, a third-party tool, to look up "
+           "problems while you play. To let it read your submitted code, set LEETCODE_SESSION "
+           "to your session cookie yourself. That cookie gives it your logged-in account. "
+           "DevQuest never asks for it or stores it. The same account risk applies.")
+    if not typer.confirm("Add it to DevQuest's Claude Code folder? (optional)", default=False):
+        return
+    if not shutil.which("npx"):
+        ui.say("It needs Node.js 20 or newer, and npx wasn't found. Skipped.")
+        return
+    arena.add_leetcode_mcp()
+    ui.say("Added. Claude Code will ask you to approve it the next time you play.")
 
 
 @app.command()
@@ -428,6 +472,8 @@ def leetcode_connect(username: str) -> None:
     with db.session() as conn:
         leetcode.connect(conn, username)
     ui.say(f"Connected to {username}. A LeetCode pass is now checked against that account.")
+    arena.ensure()
+    offer_leetcode_mcp()
 
 
 @leetcode_app.command("disconnect")
@@ -435,6 +481,7 @@ def leetcode_disconnect() -> None:
     """Turn the account check off."""
     with db.session() as conn:
         leetcode.disconnect(conn)
+    arena.remove_leetcode_mcp()
     ui.say("Disconnected. LeetCode passes need a file, commit or test again.")
 
 

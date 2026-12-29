@@ -26,6 +26,8 @@ If it is false, don't push it. If they ask, tell them to run `quest leetcode con
 
 ## Check the work before logging
 
+If `leetcode` MCP tools are available, use them only to read: look up the problem, and read their accepted submission instead of asking them to paste it. Never create notes or change lists with them.
+
 Proof only shows that something exists. You decide whether it is right, so always read it.
 
 - **Read it:** the solution file, or `git -C FOLDER show HASH` for a commit. For a test command, read the code and the tests it runs. If you can't read it, say so and don't log a pass.

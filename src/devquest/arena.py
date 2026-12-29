@@ -1,9 +1,10 @@
 """The arena folder, where `quest play` starts Claude Code with DevQuest's own settings."""
 
 import json
+import os
 from pathlib import Path
 
-from . import messages, paths
+from . import DevQuestError, messages, paths
 
 # Only commands that read. `quest log` can run test commands, so it always asks.
 READ_COMMANDS = ("quest stats", "quest today", "quest due", "quest plan show",
@@ -30,6 +31,39 @@ def game_settings() -> dict:
         "spinnerTipsOverride": {"tips": lines.get("tip", []), "excludeDefault": False},
         "statusLine": {"type": "command", "command": "quest statusline", "padding": 0},
     }
+
+
+MCP_PACKAGE = "@jinzcdev/leetcode-mcp-server@1.5.1"  # pinned: newer code isn't run unasked
+
+
+def _mcp_servers(change) -> None:
+    """Edit the arena's .mcp.json, keeping any server the user added."""
+    target = paths.arena() / ".mcp.json"
+    try:
+        config = json.loads(paths.read_text(target)) if target.exists() else {}
+        change(config.setdefault("mcpServers", {}))
+    except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+        raise DevQuestError(f"Can't read {target}. Fix or delete it, then try again.") from None
+    paths.write_text(target, json.dumps(config, indent=2) + "\n")
+
+
+def add_leetcode_mcp() -> None:
+    """Let Claude use the LeetCode MCP server in the arena.
+
+    A session cookie is never stored: the server only gets one if the user sets
+    LEETCODE_SESSION in their own environment.
+    """
+    command = ["npx", "-y", MCP_PACKAGE]
+    if os.name == "nt":
+        command = ["cmd", "/c", *command]  # npx is a .cmd file on Windows
+    server = {"command": command[0], "args": command[1:],
+              "env": {"LEETCODE_SITE": "global", "LEETCODE_SESSION": "${LEETCODE_SESSION:-}"}}
+    _mcp_servers(lambda servers: servers.update(leetcode=server))
+
+
+def remove_leetcode_mcp() -> None:
+    if (paths.arena() / ".mcp.json").exists():
+        _mcp_servers(lambda servers: servers.pop("leetcode", None))
 
 
 def ensure() -> Path:
