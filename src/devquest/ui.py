@@ -95,6 +95,24 @@ def paragraphs(text: str) -> list[str]:
     return found
 
 
+_hint = ""  # shown inside the next input line
+
+
+def split_hint(text: str) -> tuple[str, str]:
+    """`(message without the HINT line, hint)`."""
+    found = re.search(r"^[ \t]*HINT:[ \t]*(.*)$", text, re.MULTILINE)
+    if not found:
+        return text.strip(), ""
+    return (text[:found.start()] + text[found.end():]).strip(), found[1].strip()
+
+
+def take_hint() -> str:
+    """The hint for the input line being opened, used once."""
+    global _hint
+    hint, _hint = _hint, ""
+    return hint
+
+
 def split_ask(text: str) -> tuple[str, str]:
     """`(explanation, what the player must answer)`."""
     body, mark, ask = text.rpartition("ASK:")
@@ -110,6 +128,8 @@ def reply(text: str) -> None:
     """A message from Pip: spaced-out explanation, then the question in its own box."""
     screen = console()
     width = min(screen.width, READING_WIDTH)
+    global _hint
+    text, _hint = split_hint(text)
     body, ask = split_ask(text)
     screen.print("\nPip", style="bold bright_cyan")
     for block in paragraphs(body):

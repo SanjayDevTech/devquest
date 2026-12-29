@@ -10,7 +10,10 @@ from datetime import datetime
 from importlib import resources
 
 from prompt_toolkit import prompt
+from prompt_toolkit.application import get_app
+from prompt_toolkit.filters import Condition
 from prompt_toolkit.formatted_text import FormattedText
+from prompt_toolkit.key_binding import KeyBindings
 from rich.markup import escape
 from rich.panel import Panel
 
@@ -46,6 +49,11 @@ RULES = """You are Pip, the small mascot and game master of DevQuest, a learning
 - Easy to scan: paragraphs of one or two sentences with a blank line between them, and "- " lines
   for lists.
 - End with the one thing the player must answer or do, on its own line starting "ASK:".
+- Tips and examples of how to answer never go in the question. When the player could start from a
+  ready reply, put it last on its own line starting "HINT:": a short reply in their own words that
+  they could send as it is, such as "Only exercises so far", under 60 characters. It is grey text
+  in the input field and Tab types it in. Leave it out for quiz and interview questions, and never
+  invent facts about the player that they are unlikely to share.
 - One question at a time, then wait. The player answers first; never give the answer before it.
 - Hints only when asked, smallest first.
 - Be honest. No empty praise. After a miss, be kind and say what to fix.
@@ -99,12 +107,28 @@ def _plan() -> tuple[plans.Plan, str]:
 # --- Talking -----------------------------------------------------------------
 
 
+def tab_fills(hint: str) -> KeyBindings:
+    """Tab on an empty line types the grey hint in, to edit or send."""
+    keys = KeyBindings()
+    empty = Condition(lambda: bool(hint) and not get_app().current_buffer.text)
+
+    @keys.add("tab", filter=empty)
+    def fill(event) -> None:
+        event.current_buffer.insert_text(hint)
+
+    return keys
+
+
 def read(label: str = "you") -> str:
     """One line, or a whole paste. /quit, /exit and Ctrl+C leave the activity."""
+    hint = ui.take_hint()
+    grey = f"{hint}   (Tab)" if hint else ""
     while True:
         try:
             answer = prompt(FormattedText([("bold ansibrightgreen", f"\n{label} > ")]),
-                            completer=GAME_COMMANDS, complete_while_typing=True).strip()
+                            completer=GAME_COMMANDS, complete_while_typing=True,
+                            placeholder=FormattedText([("ansibrightblack", grey)]),
+                            key_bindings=tab_fills(hint)).strip()
         except (EOFError, KeyboardInterrupt):
             raise Leave from None
         if answer in ("/quit", "/exit"):
@@ -873,6 +897,7 @@ def _chat() -> None:
 
 
 def _run(activity) -> None:
+    ui.take_hint()  # nothing left over from the last activity
     try:
         activity()
     except Leave:

@@ -371,3 +371,21 @@ def test_the_question_is_separated_from_the_explanation():
         "A cache is a copy.", "When is it stale?")
     assert ui.split_ask("A cache is a copy.\n\nWhen is it stale?")[1] == "When is it stale?"
     assert len(ui.paragraphs("This is a sentence about caching. " * 12)) == 6
+    ui.reply("Hello.\n\nASK: What have you built?\nHINT: exercises count")
+    assert ui.take_hint() == "exercises count"
+    assert ui.take_hint() == ""
+
+
+def test_tab_types_the_grey_hint(monkeypatch):
+    from prompt_toolkit import PromptSession
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    from devquest import app, ui
+
+    with create_pipe_input() as keyboard:
+        session = PromptSession(input=keyboard, output=DummyOutput())
+        monkeypatch.setattr(app, "prompt", session.prompt)
+        ui.reply("ASK: What have you built?\nHINT: Only exercises so far")
+        keyboard.send_text("\t, in Python\r")
+        assert app.read() == "Only exercises so far, in Python"
