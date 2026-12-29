@@ -80,14 +80,17 @@ def saved(subject: str):
     return paths.home() / "study" / f"{plan.slugify(subject) or 'topic'}.md"
 
 
-def fetch(subject: str, goal: str, day: date, model: str, meter=None) -> str:
+def fetch(subject: str, goal: str, day: date, model: str, meter=None, on_step=None) -> str:
     """Search the web, drop dead links and save the list."""
     tutor = Tutor(INSTRUCTIONS, model, meter, tools="WebSearch,WebFetch")
+    tutor.on_step = on_step
     reply = tutor.ask(f"Subject: {subject}. The player's goal: {goal or 'not stated'}. "
                       f"Today is {day}.", schema=SHAPE)
     found = reply.get("structured_output")
     if not isinstance(found, dict) or not found.get("topics"):
         raise DevQuestError("Couldn't build the study list. Try again.")
+    if on_step:
+        on_step(f"Checking {len(found.get('resources', []))} links")
     found["resources"] = checked(found.get("resources", []))
     text = render(subject, found, day)
     paths.write_text(saved(subject), text)

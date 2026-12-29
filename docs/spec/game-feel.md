@@ -8,6 +8,7 @@ It should feel alive and a little playful, like Claude Code, but never slow me d
 - The game and chat take the whole screen, as Claude Code's fullscreen mode does, and give the terminal back as it was, with one goodbye line:
   - One header line (version, activity, level, streak), the scrolling page, the input or menu, and one footer line (model, context, limits and keys).
   - The mouse wheel, PgUp, PgDn and Ctrl+Home or End scroll the current page. New text follows unless scrolled up, and then "Jump to the latest" appears.
+  - While Claude works, the loading bar lists the latest steps under it: searches, pages read, apps opened and writing the reply.
   - Dragging with the mouse selects text and copies it on release; a double click takes a word, a third click the line. Menus can also be clicked.
   - Menus scroll and take at most half the window. The big title shows on the home screen only when the window is tall.
   - Ctrl+C stops a chat reply, leaves an activity (also while Pip is thinking) or cancels a sign-in.

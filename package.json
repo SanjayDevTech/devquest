@@ -1,6 +1,6 @@
 {
   "name": "devquest-installer",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Installs DevQuest, a terminal learning game.",
   "private": true,
   "license": "MIT",

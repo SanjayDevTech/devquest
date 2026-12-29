@@ -223,14 +223,16 @@ class Chat:
 
     def say(self, message: str, waiting: str = "Pip is thinking") -> None:
         """Send a message and show the reply, laid out for reading."""
-        with mascot.Loading(waiting, self.fun):
+        with mascot.Loading(waiting, self.fun) as loading:
+            self.tutor.on_step = loading.step
             reply = self.tutor.ask(message)
         ui.reply(str(reply.get("result", "")))
         self.usage()
 
     def data(self, message: str, shape: dict, waiting: str = "Pip is judging") -> dict:
         """Send a message and get back fields matching `shape`."""
-        with mascot.Loading(waiting, self.fun):
+        with mascot.Loading(waiting, self.fun) as loading:
+            self.tutor.on_step = loading.step
             reply = self.tutor.ask(message, schema=shape)
         self.usage()
         found = reply.get("structured_output")
@@ -366,8 +368,10 @@ def study_list(chat: Chat, subject: str, goal: str, then: str = "be interviewed"
     text = paths.read_text(file) if file.exists() else ""
     while True:
         if not text:
-            with mascot.Loading("Pip is searching the web (about a minute)", chat.fun):
-                text = study.fetch(subject, goal, _now().date(), chat.model, chat.meter)
+            with mascot.Loading("Pip is searching the web (about a minute)",
+                                chat.fun) as loading:
+                text = study.fetch(subject, goal, _now().date(), chat.model, chat.meter,
+                                   loading.step)
             chat.usage()
         ui.say()
         for line in text.splitlines():

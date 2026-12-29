@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3 (2026-12-29)
+
+- While Pip works, the steps show under the loading bar: each web search, page read and app opened.
+
 ## 0.6.2 (2026-12-29)
 
 - Every coding quest now names a problem and links to it, also in plans that list none. Today's quests gain theirs.

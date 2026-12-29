@@ -5,7 +5,7 @@ Only tools whose names say they read are offered to the player; everything else 
 
 import re
 
-from . import engine, home, mascot, paths, ui
+from . import engine, home, mascot, paths, steps, ui
 
 READS = re.compile(r"^mcp__.+__(?:[a-z]+[-_])?(search|fetch|get|list|read|query)([-_]|$)", re.I)
 INSTRUCTIONS = """Collect material for a learning plan from the player's connected apps.
@@ -47,6 +47,8 @@ def gather(wanted: str) -> str:
         return answer
 
     def seen(event: dict) -> None:
+        for words in steps.read(event):
+            loading.step(words)
         if event.get("type") == "result":
             reply.append(str(event.get("result") or ""))
 
@@ -57,7 +59,9 @@ def gather(wanted: str) -> str:
     with loading:
         session.start()
         try:
+            loading.step("Connecting to your apps")
             session.wait_for_connectors()
+            loading.step("Asking for what you named")
             session.send(wanted)
         finally:
             session.close()

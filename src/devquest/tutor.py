@@ -11,7 +11,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
-from . import DevQuestError, paths, stage
+from . import DevQuestError, paths, stage, steps
 
 # Variables that would switch billing to an API, or tie the call to a parent session.
 STRIPPED = ("ANTHROPIC_", "CLAUDECODE", "CLAUDE_CODE_USE_", "CLAUDE_CODE_SESSION",
@@ -52,6 +52,7 @@ class Tutor:
         self.model = model
         self.meter = meter
         self.tools = tools
+        self.on_step: Callable[[str], None] | None = None  # told what is being done
 
     def ask(self, message: str, on_text: Callable[[str], None] | None = None,
             schema: dict | None = None) -> dict:
@@ -81,6 +82,9 @@ class Tutor:
                     continue
                 if self.meter:
                     self.meter.see(event)
+                on_step = getattr(self, "on_step", None)
+                for words in steps.read(event) if on_step else []:
+                    on_step(words)
                 if event.get("type") == "result":
                     result = event
                 elif event.get("type") == "stream_event" and on_text:

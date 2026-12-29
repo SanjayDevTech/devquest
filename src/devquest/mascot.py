@@ -11,6 +11,7 @@ from . import animate, stage, ui
 
 WIDTH = 40
 BLOCK = 10  # length of the moving part of the loading bar
+SHOWN = 5  # how many of the latest steps stay under it
 
 # Each mood is a list of (eyes, mouth) frames. Plain ASCII, so the face lines up everywhere.
 MOODS = {
@@ -111,6 +112,26 @@ class Loading:
         self.moving = animate.enabled(fun)
         self.live: Live | None = None
         self.staged = False
+        self.steps: list[str] = []
+
+    def step(self, words: str) -> None:
+        """Note what is being done now. Where nothing moves, it is printed instead."""
+        if self.steps and self.steps[-1] == words:
+            return
+        self.steps.append(words)
+        if not self.moving:
+            ui.say(f"  {words}", style="bright_black")
+
+    def _done(self) -> list[Text]:
+        hidden = max(0, len(self.steps) - SHOWN)
+        lines = [Text(f"  {hidden} earlier", style="bright_black")] if hidden else []
+        shown = self.steps[hidden:]
+        for number, words in enumerate(shown, 1):
+            now = number == len(shown)
+            mark = ui.symbol("▸", ">") if now else ui.symbol("✔", "-")
+            lines.append(Text(f"  {mark} {words}", style="bold" if now else "bright_black",
+                              no_wrap=True, overflow="ellipsis"))
+        return lines
 
     def __rich__(self) -> Group:
         passed = time.monotonic() - self.started
@@ -121,7 +142,8 @@ class Loading:
         bar.append(f" {int(passed)}s", style="bold bright_yellow")
         dots = "." * (1 + int(passed * 3) % 3)
         return Group(with_speech("think", self.words + dots, int(passed * 3)),
-                     Text("  LOADING ", style="bold black on bright_yellow") + Text(" ") + bar)
+                     Text("  LOADING ", style="bold black on bright_yellow") + Text(" ") + bar,
+                     *self._done())
 
     def __enter__(self) -> "Loading":
         self.started = time.monotonic()
