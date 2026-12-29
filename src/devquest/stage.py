@@ -521,11 +521,9 @@ class Stage:
     def drag(self, row: int, column: int) -> None:
         if not self._dragging:
             return
+        # Reaching an edge doesn't scroll: it ran away with the first and last lines.
+        # The wheel still turns while the button is held, to select more than a screenful.
         self._head = (self._start + row, column)
-        if row <= 0:  # at the edge, bring more of the page under the mouse
-            self.scroll(-1)
-        elif row >= self._height - 1:
-            self.scroll(1)
         self.redraw()
 
     def release(self) -> None:

@@ -88,7 +88,7 @@ If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To u
 
 `quest` runs the whole game on DevQuest's own fullscreen display, with Pip the mascot. Your signed-in Claude Code does the teaching through `claude -p`, so it uses your plan's limits, not API credits.
 
-**Getting around.** Scroll with the mouse wheel or PgUp and PgDn; Ctrl+End jumps back to the newest line. Drag to select text and it is copied when you let go (most terminals also let you select the usual way while holding Shift). Menus take arrows, the number or letter shown, or a click. Ctrl+C stops a reply or leaves an activity. When you leave, your terminal is as it was before.
+**Getting around.** Scroll with the mouse wheel or PgUp and PgDn; Ctrl+End jumps back to the newest line. Drag to select text and it is copied when you let go (turn the wheel while holding to select more than a screenful) (most terminals also let you select the usual way while holding Shift). Menus take arrows, the number or letter shown, or a click. Ctrl+C stops a reply or leaves an activity. When you leave, your terminal is as it was before.
 
 If the fullscreen display doesn't suit your terminal, `quest screen plain` goes back to the plain one (`quest screen full` to return), and `DEVQUEST_SCREEN=plain` does it for one run.
 
