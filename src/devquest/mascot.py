@@ -24,29 +24,65 @@ BODY = "bold bright_cyan"
 SCREEN = "bold black on bright_white"  # a lit screen, so the face stands out
 
 
-def face(mood: str = "idle", frame: int = 0) -> Text:
-    """Pip: a little robot, five lines tall and eleven wide."""
+def face(mood: str = "idle", frame: int = 0, arms: tuple[str, str] = (" ", " "),
+         hop: bool = False) -> Text:
+    """Pip: a little robot, eleven wide. Six lines, one of them room to hop into.
+
+    `arms` are the characters beside the mouth line: left, right.
+    """
     eyes, mouth = MOODS[mood][frame % len(MOODS[mood])]
     light = ui.symbol("█", "o") if frame % 2 == 0 else ui.symbol("▄", "*")
     block, top, low = ui.symbol("█", "#"), ui.symbol("▄", "_"), ui.symbol("▀", "-")
-    pip = Text()
+    pip = Text("" if hop else "\n")
     pip.append(f"     {light}     \n", style="bold bright_yellow")
     pip.append(f" {top * 4}{block}{top * 4} \n", style=BODY)
-    for inside in (eyes, mouth):
-        pip.append(f" {block}", style=BODY)
+    for inside, (left, right) in ((eyes, (" ", " ")), (mouth, arms)):
+        pip.append(f"{left}{block}", style=BODY)
         pip.append(f" {inside} ", style=SCREEN)
-        pip.append(f"{block} \n", style=BODY)
+        pip.append(f"{block}{right}\n", style=BODY)
     pip.append(f" {low * 2}{block}{low * 3}{block}{low * 2} ", style=BODY)
+    if hop:
+        pip.append("\n           ")
     return pip
 
 
-def with_speech(mood: str, words: str, frame: int = 0) -> Table:
+def with_speech(mood: str, words: str, frame: int = 0, **pose) -> Table:
     """Pip on the left, what Pip says beside them."""
     grid = Table.grid(padding=(0, 2))
     grid.add_column(no_wrap=True)
     grid.add_column(vertical="middle")
-    grid.add_row(face(mood, frame), Text(words, style="bold"))
+    grid.add_row(face(mood, frame, **pose), Text(words, style="bold"))
     return grid
+
+
+def pose(mood: str, step: int) -> dict:
+    """What Pip's body does at one step of a move."""
+    odd = step % 2 == 1
+    if mood == "happy":  # jumps with both arms up
+        return {"arms": ("\\", "/") if odd else ("/", "\\"), "hop": odd}
+    if mood == "sad":
+        return {"arms": ("/", "\\")}
+    if mood == "boss":  # stamps
+        return {"arms": (">", "<") if odd else (" ", " "), "hop": step % 4 == 1}
+    return {"arms": (" ", "/" if odd else "-")}  # waves
+
+
+def perform(mood: str, words: str, fun: bool = True, seconds: float = 0.9) -> None:
+    """Pip moves while the words type out, then stands still. Any key skips."""
+    console = ui.console()
+    if not animate.enabled(fun):
+        console.print(with_speech(mood, words))
+        return
+
+    def frame(done: float) -> Table:
+        if done >= 1:
+            return with_speech(mood, words)
+        step = int(done * 7)
+        typed = words[:int(len(words) * min(1.0, done * 1.4))]
+        return with_speech(mood, typed, step, **pose(mood, step))
+
+    with animate.Keys() as keys:
+        animate._play(keys, seconds, frame)
 
 
 def _cells(filled: int, start: int, style: str) -> Text:

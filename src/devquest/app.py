@@ -185,7 +185,7 @@ def title(text: str, mood: str = "idle", words: str = "", style: str = "cyan") -
     console.print()
     console.rule(f"[bold]{escape(text)}[/]", style=style)
     if words:
-        console.print(mascot.with_speech(mood, words))
+        mascot.perform(mood, words)
     ui.say("/hint  a hint    /quit  leave without saving", style="dim")
 
 
@@ -197,7 +197,7 @@ def show_verdict(verdict: dict) -> None:
         "miss": ("sad", "Not yet. That's how it starts.", "red"),
     }.get(result, ("idle", "", "cyan"))
     console = ui.console()
-    console.print(mascot.with_speech(mood, words))
+    mascot.perform(mood, words)
     console.print(Panel(escape(verdict["feedback"]), title=result.upper(), border_style=colour))
 
 
@@ -399,7 +399,7 @@ def quests() -> None:
             break
         if not confirm("Next quest?"):
             return
-    ui.console().print(mascot.with_speech("happy", "All of today's quests are done!"))
+    mascot.perform("happy", "All of today's quests are done!")
 
 
 def reviews() -> None:
@@ -407,7 +407,7 @@ def reviews() -> None:
     with db.session() as conn:
         due = attempts.due(conn, plan, _now().date())
     if not due:
-        ui.console().print(mascot.with_speech("happy", "Nothing due. Your memory is safe today."))
+        mascot.perform("happy", "Nothing due. Your memory is safe today.")
         return
     for number, item in enumerate(due, 1):
         subject = " - ".join(p for p in (item["title"], item["item_title"] or item["item"]) if p)
@@ -647,7 +647,7 @@ def _plan_chat(job: str, opening: str, fun: bool) -> None:
                 use_today = first or confirm("Start it today? (No: tomorrow)")
                 with db.session() as conn:
                     start = plans.apply(conn, change, moment.date(), moment, use_today)
-                ui.console().print(mascot.with_speech("happy", f"Plan saved. It starts {start}."))
+                mascot.perform("happy", f"Plan saved. It starts {start}.")
                 return
         message = read()
         while message.startswith("/attach"):
@@ -718,7 +718,7 @@ def home_screen() -> bool:
         words = messages.pick(conn, "greeting")
     start = rules.total_xp_for_level(progress.level)
     end = progress.next_level_xp
-    console.print(mascot.with_speech("idle", words))
+    mascot.perform("idle", words, plan.fun)
     ui.say(f"\nLEVEL {progress.level}  {progress.medal.upper()}    STREAK "
            f"{ui.plural(streak, 'day')}    TODAY +{progress.xp_by_day.get(day, 0)} XP",
            style="bold")
@@ -787,7 +787,7 @@ def play() -> None:
         ui.say()
         picked = home.choose("What next?", list(actions))
         if not picked or actions[picked] is None:
-            ui.console().print(mascot.with_speech("happy", "See you tomorrow!"))
+            mascot.perform("happy", "See you tomorrow!")
             return
         _run(actions[picked])
         pause()
