@@ -687,6 +687,33 @@ def test_the_template_can_be_fitted_and_still_takes_your_own_problems():
     assert added.topic("arrays-hashing").problems[:-1] == before
 
 
+def test_the_reminder_touches_only_its_own_hook(game, tmp_path, monkeypatch):
+    import json
+
+    from devquest import nudge
+
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    monkeypatch.delenv(nudge.INSIDE, raising=False)
+    mine = {"model": "x", "hooks": {"SessionStart": [
+        {"hooks": [{"type": "command", "command": "echo mine"}]}]}}
+    paths.write_text(nudge.settings_file(), json.dumps(mine))
+    old = {"hooks": [{"type": "command", "command": "quest nudge show"}]}
+    paths.write_text(nudge.settings_file(), json.dumps(
+        {**mine, "hooks": {"SessionStart": [*mine["hooks"]["SessionStart"], old, old]}}))
+    nudge.turn_on(game.now)  # replaces what was there, however it got there
+    nudge.turn_on(game.now)
+    assert nudge.is_on() and len(json.loads(paths.read_text(nudge.settings_file()))
+                                 ["hooks"]["SessionStart"]) == 2
+    nudge.turn_off(game.now)
+    assert json.loads(paths.read_text(nudge.settings_file())) == mine
+    day = game.now.date()
+    assert "2 quests left" in nudge.line(day)
+    assert nudge.line(day) == ""  # once a day
+    paths.write_text(nudge.settings_file(), "{ not json")
+    with pytest.raises(DevQuestError, match="left alone"):
+        nudge.turn_on(game.now)
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

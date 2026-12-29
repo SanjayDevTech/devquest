@@ -19,7 +19,8 @@ STRIPPED = ("ANTHROPIC_", "CLAUDECODE", "CLAUDE_CODE_USE_", "CLAUDE_CODE_SESSION
 
 
 def environment() -> dict[str, str]:
-    return {k: v for k, v in os.environ.items() if not k.upper().startswith(STRIPPED)}
+    kept = {k: v for k, v in os.environ.items() if not k.upper().startswith(STRIPPED)}
+    return {**kept, "DEVQUEST_RUNNING": "1"}  # so the reminder stays quiet inside DevQuest
 
 
 def signed_in() -> bool | None:

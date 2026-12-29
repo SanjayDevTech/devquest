@@ -136,6 +136,7 @@ lines = [
 [protip]
 lines = [
     "Leaderboards in the menu: make a group and send friends the join command.",
+    "quest nudge on: a gentle reminder when you start Claude Code.",
     "Your groups see you on their board even while you're private.",
     "To join the global board: Leaderboards, then Public or private.",
     "Leaderboards can show exactly what would be sent, before anything is.",

@@ -22,6 +22,7 @@ Read commands also support `--json`, for the skills to use.
 | `quest progress` | Compares my progress checks over time. |
 | `quest report` | Shows the progress report, described under Progress check (phase 2). |
 | `quest topic add` / `quest topic list` | Manages topics. |
+| `quest nudge [on\|off]` | The optional reminder in Claude Code, described in `game-feel.md`. `quest nudge show` is what the hook runs. |
 | `quest problems [blind75\|neetcode150\|own LINK…]` | Shows or chooses the problem list that comes first. The skills use it. |
 | `quest share [--period day\|week\|month]` | Makes a share card, described in `game-feel.md`. `--learned` and `--name` are optional. |
 | `quest undo [ID]` | Removes a saved attempt, the latest by default, with its proof and XP, after asking. `--list` shows the last 10 with ids, `--yes` skips the question. The game menu has "Undo last entry". |

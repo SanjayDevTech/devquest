@@ -19,8 +19,13 @@ It should feel alive and a little playful, like Claude Code, but never slow me d
 - Show a different greeting, loading text and short line of encouragement each time. Don't repeat any of the last 10.
 - Match the moment: first quest of the day, a pass, a miss, a level-up, a return after missed days. After a miss or a break, be kind and never guilt-trip.
 
+**Reminder in Claude Code**
+- Off until the player turns it on (`quest nudge on`, the menu, or a game offer that works like the leaderboard one, one suggestion at a time). Turning it on says which file changes and asks.
+- It is one `SessionStart` hook in their own Claude Code settings, backed up first; turning it off removes only that hook. There is never more than one, and it checks that `quest` exists first, so after an uninstall it does nothing. A settings file that can't be read is never rewritten.
+- One line, once a day, only while quests are left, shown to the player with `systemMessage` so Claude doesn't get it. Silent on any error, inside DevQuest, and with no network.
+
 **In Claude Code**
-- `quest init` creates an `arena` folder in the data folder, with its own `.claude/settings.json`. `quest play` starts Claude Code there, so my normal Claude Code settings never change.
+- `quest init` creates an `arena` folder in the data folder, with its own `.claude/settings.json`. `quest play` starts Claude Code there, so my normal Claude Code settings never change, except for the reminder below when I turn it on.
 - That file sets `spinnerVerbs` (at least 40 DevQuest loading texts), `spinnerTipsOverride` (short learning tips and encouragement) and `statusLine`. Check the current format in the official Claude Code settings docs before writing it.
 - `statusLine` runs `quest statusline`, which prints one line: level, XP, streak and today's progress. It must finish in under 300 ms and never show an error.
 - Skills announce wins in one short line, using the real numbers from the CLI.

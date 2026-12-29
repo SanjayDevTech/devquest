@@ -872,6 +872,34 @@ def problems_cmd(
         ui.say(f"Problem list: {today.problem_list(conn, plan)}")
 
 
+@app.command("nudge")
+def nudge_cmd(
+    action: Annotated[str, typer.Argument(help="on or off. Nothing shows the state.")] = "",
+) -> None:
+    """An optional one-line reminder when you start Claude Code."""
+    from . import nudge
+
+    if action == "show":  # what Claude Code runs: silent unless there's something to say
+        try:
+            if words := nudge.line(now().date()):
+                print(json.dumps({"systemMessage": words}))
+        except Exception:  # a reminder must never get in the way of their work
+            pass
+    elif action == "off":
+        nudge.turn_off(now())
+        ui.say("The reminder is off.")
+    elif action == "on":
+        if not home.interactive():
+            raise DevQuestError("Only you can turn this on. Run it in a terminal: quest nudge on")
+        from . import app as game
+
+        game.turn_on_reminder()
+    elif action:
+        raise DevQuestError("Use: quest nudge on, or quest nudge off.")
+    else:
+        ui.say(f"The reminder is {'on' if nudge.is_on() else 'off'}.")
+
+
 @app.command("share")
 def share_cmd(
     period: Annotated[str, typer.Option(help="day, week or month.")] = "week",

@@ -167,7 +167,8 @@ def quietly() -> None:
 
 def after_command(args: list[str]) -> None:
     """Sync after a `quest` command, except the ones that run unattended and often."""
-    if args[:1] in (["statusline"], ["hud"]) or args[:2] == ["leetcode", "mcp"]:
+    if args[:1] in (["statusline"], ["hud"]) or args[:2] in (["leetcode", "mcp"],
+                                                             ["nudge", "show"]):
         return
     quietly()
 

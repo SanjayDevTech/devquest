@@ -5,6 +5,7 @@ and saves results, so every number and rule stays with `quest`.
 """
 
 import json
+import shutil
 import sys
 import time
 from contextlib import contextmanager
@@ -37,6 +38,7 @@ from . import (
     mascot,
     messages,
     notes,
+    nudge,
     paths,
     report,
     rules,
@@ -1121,10 +1123,10 @@ OFFER_AGAIN = 7  # days between those
 NEVER = "Don't ask again"
 
 
-def _offer_due(today: date, new_player: bool = False) -> int:
+def _offer_due(today: date, new_player: bool = False, key: str = "board_offered") -> int:
     """Which offer this would be, or 0 when it isn't time."""
     with db.session() as conn:
-        seen = db.get_meta(conn, "board_offered")
+        seen = db.get_meta(conn, key)
         if new_player:  # during setup, before there is any XP
             return 0 if seen or plans.latest(conn) is None else 1
         if seen == "never" or not attempts.progress(conn).xp:
@@ -1132,7 +1134,7 @@ def _offer_due(today: date, new_player: bool = False) -> int:
         if not seen:
             return 1
         if seen == "yes":  # offered before it came back: wait from today
-            db.set_meta(conn, "board_offered", f"1 {today.isoformat()}")
+            db.set_meta(conn, key, f"1 {today.isoformat()}")
             return 0
     count, when = seen.split()
     if int(count) >= OFFERS or (today - date.fromisoformat(when)).days < OFFER_AGAIN:
@@ -1140,9 +1142,59 @@ def _offer_due(today: date, new_player: bool = False) -> int:
     return int(count) + 1
 
 
-def _offered(value: str) -> None:
+def _offered(value: str, key: str = "board_offered") -> None:
     with db.session() as conn:
-        db.set_meta(conn, "board_offered", value)
+        db.set_meta(conn, key, value)
+
+
+def turn_on_reminder() -> None:
+    """Say what changes, and add the reminder only on a yes."""
+    ui.say("A one-line reminder when you start Claude Code, once a day, while quests are left. "
+           f"It adds one hook to {nudge.settings_file()}, after backing that file up. "
+           "Turn it off any time: quest nudge off")
+    if not confirm("Turn it on?"):
+        return
+    try:
+        nudge.turn_on(_now())
+    except (DevQuestError, OSError) as error:
+        ui.say(f"Couldn't turn it on: {error}", style="red")
+        return
+    ui.say("The reminder is on.", style="bold green")
+
+
+def reminder_menu() -> None:
+    if not nudge.is_on():
+        turn_on_reminder()
+    elif confirm("The reminder in Claude Code is on. Turn it off?"):
+        nudge.turn_off(_now())
+        ui.say("The reminder is off.")
+
+
+def offer_reminder() -> None:
+    """Mention it a few times at most, to someone who has Claude Code."""
+    today = _now().date()
+    number = _offer_due(today, key="nudge_offered")
+    if not number or nudge.is_on() or not shutil.which("claude"):
+        return
+    _offered(f"{number} {today.isoformat()}", "nudge_offered")
+    wanted = "Show me how it works"
+    picked = home.choose("Want a gentle reminder inside Claude Code while you do other work?",
+                         ["Skip for now", wanted, NEVER])
+    if picked == wanted:
+        turn_on_reminder()
+    elif picked == NEVER:
+        _offered("never", "nudge_offered")
+
+
+def offer_after_activity() -> None:
+    """One suggestion at a time: the leaderboards, or else the reminder."""
+    with db.session() as conn:
+        before = db.get_meta(conn, "board_offered")
+    offer_leaderboards()
+    with db.session() as conn:
+        asked = db.get_meta(conn, "board_offered") != before
+    if not asked:
+        offer_reminder()
 
 
 def offer_leaderboards(new_player: bool = False) -> None:
@@ -1582,6 +1634,7 @@ def _menu() -> dict:
         "Progress report": progress_report,
         "Change my plan": change_plan,
         "Share card": share_card,
+        f"Claude Code reminder ({'on' if nudge.is_on() else 'off'})": reminder_menu,
         "Undo last entry": undo_last,
         "Ask Pip anything (files, web, tools)": _chat,
         **extra,
@@ -1644,6 +1697,6 @@ def _game() -> None:
             return  # quest has to close to be replaced
         board.quietly()
         if actions[picked] is not leaderboards:
-            _run(offer_leaderboards)
+            _run(offer_after_activity)
         pause()
         home_screen()
