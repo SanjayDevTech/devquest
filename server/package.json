@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "site:dev": "wrangler pages dev ../site",
-    "site:deploy": "wrangler pages deploy ../site --project-name devquest-claude --branch main"
+    "site:dev": "wrangler pages dev ../site"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
