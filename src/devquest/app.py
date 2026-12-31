@@ -639,11 +639,13 @@ def code(plan, sha, quest: dict) -> None:
             conn, plan, quest["type"], quest["topic"],
             quest["item"]) if quest["item"] else ("", "")
     pasted = quest["item"] if quest["type"] == "leetcode" else ""
+    about = "why they built it this way and what would break it" \
+        if quest["type"] == "build" else "the approach and its cost"
     while True:
         submitted = _submitted_work(account, problem) if account else None
         proof, work = ({}, submitted) if submitted else _ask_proof(quest["proof"], account, pasted)
         given, hints = chat.rounds(
-            "Here is my work. Ask me one question about the approach and its cost, "
+            f"Here is my work. Ask me one question about {about}, "
             f"without giving your judgement yet.\n\n<work>\n{work}\n</work>", answers=1)
         verdict = chat.data(f"My answer: {given[0]}\n\nNow give the verdict on the work "
                             "and the answer. In feedback, also give the key idea, a better "
@@ -1014,12 +1016,21 @@ def duel() -> None:
         schema(score={"type": "number"}, feedback=TEXT, summary=TEXT))
     score = _score(verdict["score"])
     result = "pass" if score >= 4 else "partial" if score >= 3 else "miss"
-    show_verdict({"result": result, "feedback": f"Score {score:g}/5\n\n{verdict['feedback']}"})
+    show_verdict({"result": result, "feedback": f"Score {score:g}/5\n\n{verdict['feedback']}\n\n"
+                  f"In short:\n{verdict['summary']}"})
     where_to_learn(chat, plan, row["id"], row["title"],
                    "To go further" if result == "pass" else "To learn what you missed")
     save(plan, sha, attempts.Entry("duel", result, topic=row["id"], score=score, hints=hints,
                                    minutes=_minutes(started),
                                    notes=f"{verdict['summary']}\nMissed: {verdict['feedback']}"))
+
+
+DIFFICULTY = {
+    "Bronze": "fundamentals, easy to medium",
+    "Silver": "medium, with follow-ups",
+    "Gold": "medium to hard, with scale and failures",
+}
+HARDEST = "hard and open-ended, with deep trade-offs"
 
 
 def boss() -> None:
@@ -1038,7 +1049,8 @@ def boss() -> None:
     ui.say("/done  finish early", style="dim")
     listed = "\n".join(f"- {r['id']}: {r['title']} ({r['area']})" for r in rows)
     everything = "Cover every area of the plan. " if info["final_boss"] else ""
-    chat = Chat(f"Run a boss battle at {info['difficulty_medal']} difficulty. {everything}"
+    level = DIFFICULTY.get(info["difficulty_medal"], HARDEST)
+    chat = Chat(f"Run a boss battle at {info['difficulty_medal']} difficulty: {level}. {everything}"
                 "Pick one coding or practical problem and one design or discussion question from "
                 f"two different topics, favouring these: weak {info['weak_topics']}, recent "
                 f"{info['recent_topics']}. Ask one thing at a time, push on weak answers, move to "
@@ -1056,9 +1068,10 @@ def boss() -> None:
         "gaps with what to practise as feedback, and a short summary.",
         schema(result=RESULT, score={"type": "number"}, covered=ids, gaps=ids, feedback=TEXT,
                summary=TEXT))
-    show_verdict(verdict)
+    score = _score(verdict["score"])
+    show_verdict({**verdict, "feedback": f"Score {score:g}/5\n\n{verdict['feedback']}"})
     save(plan, sha, attempts.Entry(
-        "boss", verdict["result"], score=_score(verdict["score"]), covered=verdict["covered"],
+        "boss", verdict["result"], score=score, covered=verdict["covered"],
         gaps=list(dict.fromkeys(verdict["gaps"]))[:3], minutes=_minutes(started),
         notes=f"{verdict['summary']}\nGaps: {verdict['feedback']}"))
 
@@ -1306,7 +1319,8 @@ def check() -> None:
     wanted = f"these skills: {skills}" if skills else f"3 to 5 of these areas: {areas}"
     made = chat.data(
         f"Write two new questions for each of {wanted}. Use the skill name exactly. Goal: "
-        f"{plan.goal or 'not stated'}. Don't repeat or reword any of: "
+        f"{plan.goal or 'not stated'}. Keep the difficulty similar to the earlier questions. "
+        f"Don't repeat or reword any of: "
         f"{[q['question'] for q in asked]}",
         schema(questions={"type": "array", "items": schema(skill=TEXT, question=TEXT)}),
         "Pip is writing your questions")["questions"]
@@ -1346,7 +1360,8 @@ def progress_report() -> None:
     chat = Chat("Explain a progress report in a few short plain sentences: what improved, what "
                 "didn't and the evidence. Quote its numbers; never compute or extend them. "
                 "'not enough data yet' means exactly that. Judge by results, not XP or streak. "
-                "Say 'linked with', not 'caused by'.", plan.fun, "report")
+                "Say 'linked with', not 'caused by'. Keep first tries and repeats separate. If "
+                "they aren't improving, say so clearly and kindly.", plan.fun, "report")
     given, _ = chat.rounds("Explain it, then ask me one question about it.\n\n" + "\n".join(lines),
                            answers=1)
     chat.say(f"My answer: {given[0]}\nSuggest one change to my plan. Make no change yet.")
@@ -1553,8 +1568,11 @@ def setup() -> None:
         if not _in_chat:
             ui.console().clear()  # the greeting has done its job
         _plan_chat("Help make a learning plan for any goal. Take anything they share, say what "
-                   "you understood, and ask only what would change the plan, one question at a "
-                   "time, at most five.",
+                   "you understood, keeping what their material says apart from your guesses, and "
+                   "ask only what would change the plan, one question at a time, usually at most "
+                   "five. For an interview goal always learn the role or roles, the languages and "
+                   "tools, how much experience and what is new, the interview date and the time "
+                   "a day. 'Not sure' is always fine.",
                    f"Today is {_now().date()}. Ask what I want to achieve.", True)
     ask_list_for_new_plan()
     offer_leaderboards(new_player=True)

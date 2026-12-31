@@ -4,6 +4,7 @@
 
 - With your LeetCode cookie saved, `quest` reads your accepted submission instead of asking for a solution file.
 - For LeetCode problems you can paste your code instead of saving a file first.
+- Setup asks about your roles, tools, experience, date and time for an interview goal. Boss and duel show the score and summary, and after a problem you hear about a better approach.
 
 ## 0.9.0 (2026-12-29)
 
