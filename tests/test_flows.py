@@ -714,6 +714,27 @@ def test_the_reminder_touches_only_its_own_hook(game, tmp_path, monkeypatch):
         nudge.turn_on(game.now)
 
 
+def test_submitted_code_is_asked_of_the_leetcode_server(tmp_path, monkeypatch):
+    import sys
+
+    from devquest import arena
+
+    server = tmp_path / "server.py"
+    server.write_text("""import json, sys
+for line in sys.stdin:
+    ask = json.loads(line)
+    if ask.get("id") == 2:
+        detail = {"code": "def two_sum(): " + str(ask["params"]["arguments"]["id"])}
+        text = json.dumps({"detail": detail}) if detail["code"].endswith("7") else "no"
+        print("a log line")
+        print(json.dumps({"id": 2, "result": {"content": [{"text": text}]}}), flush=True)
+""", encoding="utf-8")
+    monkeypatch.setattr(arena, "_server", lambda session: ([sys.executable, str(server)], None))
+    assert arena.submitted_code("7", "cookie") == "def two_sum(): 7"
+    with pytest.raises(DevQuestError, match="cookie may have expired"):
+        arena.submitted_code("8", "cookie")
+
+
 def test_version_is_printed():
     from typer.testing import CliRunner
 

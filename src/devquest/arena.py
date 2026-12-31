@@ -3,7 +3,9 @@
 import json
 import os
 import shutil
+import signal
 import subprocess
+import threading
 from importlib import resources
 from pathlib import Path
 
@@ -77,15 +79,77 @@ def has_leetcode_mcp() -> bool:
         return False
 
 
-def run_leetcode_mcp(session: str) -> int:
-    """Run the server on this process's input and output."""
+def _server(session: str) -> tuple[list[str], dict[str, str]]:
     npx = shutil.which("npx")
     if not npx:
         raise DevQuestError("The LeetCode MCP server needs Node.js 20 or newer (npx).")
     env = os.environ | {"LEETCODE_SITE": "global"}
     if session:
         env["LEETCODE_SESSION"] = session
-    return subprocess.run([npx, "-y", MCP_PACKAGE], env=env, check=False).returncode
+    return [npx, "-y", MCP_PACKAGE], env
+
+
+def run_leetcode_mcp(session: str) -> int:
+    """Run the server on this process's input and output."""
+    command, env = _server(session)
+    return subprocess.run(command, env=env, check=False).returncode
+
+
+def submitted_code(submission: str, session: str, wait: float = 60) -> str:
+    """The code of one of the player's own submissions, asked of the MCP server.
+
+    DevQuest talks to the server itself, so the cookie still goes nowhere else.
+    """
+    command, env = _server(session)
+    asks = [
+        {"id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "devquest", "version": "1"}}},
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/call", "params": {
+            "name": "get_problem_submission_report", "arguments": {"id": int(submission)}}},
+    ]
+    server = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, encoding="utf-8", errors="replace",
+                              start_new_session=True)
+    stop = threading.Timer(wait, _end, [server])
+    stop.start()
+    try:
+        server.stdin.write("".join(json.dumps({"jsonrpc": "2.0", **ask}) + "\n" for ask in asks))
+        server.stdin.flush()
+        for line in server.stdout:
+            try:
+                reply = json.loads(line)
+                if reply.get("id") != 2:
+                    continue
+            except (ValueError, AttributeError):
+                continue  # a log line
+            try:
+                code = json.loads(reply["result"]["content"][0]["text"])["detail"]["code"]
+            except (ValueError, KeyError, IndexError, TypeError):
+                break
+            if isinstance(code, str) and code.strip():
+                return code
+            break
+    except OSError:
+        pass
+    finally:
+        stop.cancel()
+        _end(server)
+    raise DevQuestError("Couldn't read your code from LeetCode. The cookie may have expired: "
+                        "quest leetcode session")
+
+
+def _end(server: subprocess.Popen) -> None:
+    """Stop the server, with the programs npx started for it."""
+    if server.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(server.pid)], capture_output=True,
+                       check=False)
+    else:
+        os.killpg(server.pid, signal.SIGKILL)
+    server.wait()
 
 
 def remove_leetcode_mcp() -> None:

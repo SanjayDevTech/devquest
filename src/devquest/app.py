@@ -25,6 +25,7 @@ from rich.panel import Panel
 
 from . import (
     DevQuestError,
+    arena,
     attempts,
     board,
     checks,
@@ -188,7 +189,7 @@ def read(label: str = "you") -> str:
         return answer
 
 
-def write_note(text: str = "") -> str | None:
+def write_note(text: str = "", label: str = "note") -> str | None:
     """A small editor: Enter makes a new line. None when the player leaves without saving."""
     keys = KeyBindings()
 
@@ -200,10 +201,10 @@ def write_note(text: str = "") -> str | None:
     ui.say("\nEnter for a new line. Ctrl+S (or Esc, then Enter) saves. Ctrl+C leaves.",
            style="dim")
     if stage.active:
-        written = stage.active.edit("note:", text)
+        written = stage.active.edit(f"{label}:", text)
         return None if written is None else written.strip()
     try:
-        return prompt(FormattedText([("bold ansibrightgreen", "note:\n")]), multiline=True,
+        return prompt(FormattedText([("bold ansibrightgreen", f"{label}:\n")]), multiline=True,
                       default=text, key_bindings=keys).strip()
     except (EOFError, KeyboardInterrupt):
         return None
@@ -499,20 +500,32 @@ def concept(plan, sha, quest: dict) -> None:
                                    notes=verdict["summary"]))
 
 
-def _ask_proof(allowed: str, account: str) -> tuple[dict, str]:
-    """`(proof fields, the work to review)`."""
+def _ask_proof(allowed: str, account: str, problem: str = "") -> tuple[dict, str]:
+    """`(proof fields, the work to review)`. `problem` names the file for pasted code."""
     kinds = {"Solution file": "file", "Commit": "commit", "Test command": "test"}
     if allowed != "code":
         kinds = {k: v for k, v in kinds.items() if v == allowed}
     if account:
         kinds = {"Solution file": "file"}
         ui.say(f"Submit it on LeetCode first: it is checked against {account}'s submissions. "
-               "Then point me at your code.")
+               "Then give me your code.")
+    if problem and "file" in kinds.values():
+        kinds = {"Paste my code": "paste", **kinds}
     while True:
         picked = home.choose("Ready? Show me your work", [*kinds, "Not now"])
         if picked not in kinds:
             raise Leave
         try:
+            if kinds[picked] == "paste":
+                code = write_note(label="code")
+                if not code:
+                    continue
+                if account:  # LeetCode is the proof; the code is only reviewed
+                    return {}, code
+                stamp = _now().strftime("%Y%m%d-%H%M%S")
+                saved = paths.home() / "solutions" / f"{problem}-{stamp}.txt"
+                paths.write_text(saved, code + "\n")
+                return {"file": str(saved)}, code
             if kinds[picked] == "file":
                 path = sources.unquote(read("path of your solution file"))
                 return ({} if account else {"file": path}), sources.read(path)
@@ -527,6 +540,34 @@ def _ask_proof(allowed: str, account: str) -> tuple[dict, str]:
             return {"test": command, "test_dir": folder}, sources.read(path)
         except DevQuestError as error:
             ui.say(str(error), style="red")
+
+
+def _submitted_work(account: str, problem: str) -> str | None:
+    """The code they submitted on LeetCode, or None to ask them for it instead."""
+    cookie = leetcode.session()
+    if not cookie or not arena.has_leetcode_mcp():
+        ui.say("To have your submitted code read for you: quest leetcode session", style="dim")
+        return None
+    done, myself = "I've submitted it: read my code", "I'll give the code myself"
+    while True:
+        picked = home.choose("Submit it on LeetCode, then:", [done, myself, "Not now"])
+        if picked == myself:
+            return None
+        if picked != done:
+            raise Leave
+        try:
+            found = leetcode.verify(account, problem, _now().date())
+        except DevQuestError as error:
+            ui.say(str(error), style="red")
+            continue
+        try:
+            with mascot.Loading("Reading your submission"):
+                code = arena.submitted_code(found.value.partition(":")[2], cookie)
+        except DevQuestError as error:
+            ui.say(str(error), style="yellow")
+            return None
+        ui.say(f"Read your accepted submission: {len(code.splitlines())} lines.", style="green")
+        return code
 
 
 def _heading(quest: dict) -> None:
@@ -594,15 +635,20 @@ def code(plan, sha, quest: dict) -> None:
                style="dim")
     ui.say("\nGo and solve it. Come back here when you're done.", style="bold")
     with db.session() as conn:
-        account = attempts.account_problem(conn, plan, quest["type"], quest["topic"],
-                                           quest["item"])[0] if quest["item"] else ""
+        account, problem = attempts.account_problem(
+            conn, plan, quest["type"], quest["topic"],
+            quest["item"]) if quest["item"] else ("", "")
+    pasted = quest["item"] if quest["type"] == "leetcode" else ""
     while True:
-        proof, work = _ask_proof(quest["proof"], account)
+        submitted = _submitted_work(account, problem) if account else None
+        proof, work = ({}, submitted) if submitted else _ask_proof(quest["proof"], account, pasted)
         given, hints = chat.rounds(
             "Here is my work. Ask me one question about the approach and its cost, "
             f"without giving your judgement yet.\n\n<work>\n{work}\n</work>", answers=1)
         verdict = chat.data(f"My answer: {given[0]}\n\nNow give the verdict on the work "
-                            "and the answer.", VERDICT)
+                            "and the answer. In feedback, also give the key idea, a better "
+                            "approach if there is one, and what to remember next time, without "
+                            "writing the code.", VERDICT)
         show_verdict(verdict)
         passed = verdict["result"] == "pass"
         if hidden:

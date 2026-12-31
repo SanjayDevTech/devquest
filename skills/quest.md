@@ -20,7 +20,7 @@ When a quest has `pattern_hidden`, don't name or hint at its topic until they've
 
 ## Running each type
 
-- **leetcode:** Show the title, difficulty and link only; don't paste the problem. Offer to show the pattern first, as a study list. Let them solve it. Then ask for proof: a solution file, a commit (hash and repo folder) or a test command (and folder).
+- **leetcode:** Show the title, difficulty and link only; don't paste the problem. Offer to show the pattern first, as a study list. Let them solve it. Then ask for proof: a solution file, a commit (hash and repo folder) or a test command (and folder). If they'd rather paste the code, ask them to save it to a file.
 - **concept:** Offer, in this order for a topic with no history: a study list (the points to cover, without explaining them, plus recent, well-regarded articles and YouTube videos found by searching the web now, never links from memory), teaching it in small parts, or going straight to questions. Then interview: ask them to apply it, with one or two follow-up questions. Don't repeat the lesson's words as the question. Correct mistakes after they answer. Write a short summary of what they said and missed.
 - **build:** Agree one small, concrete thing to build on the topic, sized to their time. They write the code. Then ask for proof.
 - **Other task types:** follow the task title. `proof` says what is needed: `summary`, `commit`, `test`, `file` or `code` (any of the last three).
@@ -29,7 +29,7 @@ Never write their solution or code for them, and never create proof for them.
 
 ## LeetCode account check
 
-If `leetcode_account` is true, `quest` checks a LeetCode pass against their account: they submit on LeetCode first, then log with `--item` and no proof option. Still ask them to paste the code and review it as below.
+If `leetcode_account` is true, `quest` checks a LeetCode pass against their account: they submit on LeetCode first, then log with `--item` and no proof option. Review the code as below: read their submission with the `leetcode` tools if you have them, and ask them to paste it if not.
 If it is false, don't push it. If they ask, tell them to run `quest leetcode connect USERNAME` themselves; it warns that LeetCode's terms forbid this and their account could be banned. Never run it or agree for them.
 
 ## Check the work before logging

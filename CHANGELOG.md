@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 (2026-12-31)
+
+- With your LeetCode cookie saved, `quest` reads your accepted submission instead of asking for a solution file.
+- For LeetCode problems you can paste your code instead of saving a file first.
+
 ## 0.9.0 (2026-12-29)
 
 - Optional reminder when you start, resume or clear Claude Code on other work: `quest nudge on`, or from the menu. Off until you say yes.
