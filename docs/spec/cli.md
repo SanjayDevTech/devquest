@@ -34,5 +34,6 @@ Read commands also support `--json`, for the skills to use.
 | `quest prove ATTEMPT_ID` | Adds proof to a passed code attempt that was saved without it, such as one from the chat skill, and gives its XP. |
 | `quest check save --file FILE` / `skip` / `postpone [--days N]` | Saves a finished progress check, or puts it off. The skills use these. |
 
+- While the game, the chat or plan changes are open, the terminal's title reads "DevQuest", where the terminal allows it, and the old title comes back on leaving.
 - Long notes and summaries can be passed with `--notes-file`, pointing to a UTF-8 file.
 - Give every attempt a UUID, so importing the same file twice never duplicates attempts or XP.

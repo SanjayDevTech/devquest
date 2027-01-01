@@ -94,6 +94,40 @@ def wanted() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
+_titled = False
+
+
+@contextmanager
+def titled():
+    """Name the terminal's tab "DevQuest" while it runs, then put the old name back."""
+    global _titled
+    out = sys.__stdout__
+    if _titled or not (out and out.isatty()) or os.environ.get("TERM") == "dumb":
+        yield
+        return
+    _titled = True
+    old = None
+    if os.name == "nt":  # works in cmd, PowerShell and Windows Terminal
+        import ctypes
+
+        kernel = ctypes.windll.kernel32
+        old = ctypes.create_unicode_buffer(1024)
+        kernel.GetConsoleTitleW(old, len(old))
+        kernel.SetConsoleTitleW("DevQuest")
+    else:  # save the title, then set it: the usual xterm codes, ignored where unsupported
+        out.write("\x1b[22;0t\x1b]0;DevQuest\x07")
+        out.flush()
+    try:
+        yield
+    finally:
+        _titled = False
+        if old is not None:
+            kernel.SetConsoleTitleW(old.value)
+        else:
+            out.write("\x1b[23;0t")
+            out.flush()
+
+
 def show(work: Callable):
     """Run `work` on the fullscreen display where that is possible, else as it is."""
     return run(work) if active or wanted() else work()

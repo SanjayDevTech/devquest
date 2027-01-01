@@ -248,7 +248,8 @@ def run(light: bool = False) -> None:
     if not home.interactive():
         raise DevQuestError("Chat needs a terminal.")
     inside = stage.active is not None  # opened from the game's menu
-    stage.show(lambda: _talk(light, inside))
+    with stage.titled():
+        stage.show(lambda: _talk(light, inside))
 
 
 def _talk(light: bool, inside: bool) -> None:

@@ -3,6 +3,7 @@
 ## 0.10.1 (2027-01-01)
 
 - Fixed: an accepted LeetCode submission wasn't found when your public list of submissions is empty. With your cookie saved, `quest` now checks your own submissions.
+- The terminal's tab is titled "DevQuest" while it's open.
 
 ## 0.10.0 (2027-01-01)
 

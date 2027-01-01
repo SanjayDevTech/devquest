@@ -1741,14 +1741,16 @@ def plan_command(wanted: str = "") -> None:
         planned = plans.latest(conn) is not None
     activity = (lambda: change_plan(wanted)) if planned else setup
     if stage.active or not stage.wanted():
-        _run(activity)
+        with stage.titled():
+            _run(activity)
         return
 
     def alone() -> None:
         _run(activity)
         pause()  # or the last lines go with the screen
 
-    stage.run(alone)
+    with stage.titled():
+        stage.run(alone)
 
 
 # --- Home --------------------------------------------------------------------
@@ -1878,7 +1880,8 @@ def play() -> None:
     """The game: home screen and menu until the player leaves."""
     if not home.interactive():
         raise DevQuestError("The game needs a terminal.")
-    stage.show(_game)
+    with stage.titled():
+        stage.show(_game)
 
 
 def _game() -> None:
