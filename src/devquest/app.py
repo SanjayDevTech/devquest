@@ -1168,7 +1168,9 @@ def boss() -> None:
     asked = (f"My last answer: {given[-1]}\n\nThe boss is over. Give the result, a score 0 to 5, "
              "the topic ids tested (covered, at least two), up to three gap topic ids, the three "
              "biggest gaps with what to practise as feedback, and a short summary. A gap that "
-             "no listed topic covers goes in new_gaps with a short title, not in gaps.")
+             "no listed topic covers goes in new_gaps with a short title, not in gaps. A new gap "
+             "is a subject to study, never a habit such as explaining aloud. Name gaps only from "
+             "what you actually asked about.")
     verdict = chat.data(asked, shape)
     missing = _areas_missed(rows, verdict) if info["final_boss"] else []
     if missing:
