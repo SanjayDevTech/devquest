@@ -4,7 +4,7 @@
 
 A learning game in your terminal. It gives you daily tasks, interviews you, brings back what you got wrong and rewards real work.
 
-The `quest` command keeps your data and applies the rules. Claude Code skills do the teaching. Your plan, progress and notes stay on your machine, and there is no API key. The only thing that sends anything about your play is the [leaderboards](#leaderboards-optional), which are off unless you turn them on.
+The `quest` command keeps your data and applies the rules. Claude Code skills do the teaching. Your plan, progress and notes stay on your machine, and there is no API key. What you type goes to Claude through your own account. Otherwise, only the [leaderboards](#leaderboards-optional) and the [LeetCode account check](#leetcode-account-check-optional) send anything about you, and both are off unless you turn them on.
 
 ## You need
 
@@ -49,7 +49,7 @@ winget install --id Git.Git -e
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Open a new window, then run the five commands above.
+Open a new window, then run the four commands above.
 
 ### First time on Windows (cmd)
 
@@ -58,7 +58,7 @@ winget install --id Git.Git -e
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Open a new window, then run the five commands above.
+Open a new window, then run the four commands above.
 
 ### First time on macOS
 
@@ -69,7 +69,7 @@ xcode-select --install        # git
 brew install uv node
 ```
 
-Open a new shell, then run the five commands above. Tell us what breaks in a GitHub issue.
+Open a new shell, then run the four commands above. Tell us what breaks in a GitHub issue.
 
 ### First time on Linux
 
@@ -78,9 +78,9 @@ sudo apt install git          # or your distribution's package manager
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Open a new shell, then run the five commands above.
+Open a new shell, then run the four commands above.
 
-If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To update later, `git pull` and run `uv run install.py` again.
+If `quest` isn't found, run `uv tool update-shell` and open a new terminal. To update later, run `quest update`, or `git pull` and `uv run install.py` in your clone.
 
 `install.py` installs the command and copies the skills to `~/.claude/skills`. It is safe to run twice and never overwrites a skill it didn't create. It doesn't change your Claude Code settings: DevQuest's spinner texts and status line live in an `arena` folder that `quest play --classic` uses. The one exception is the optional reminder below.
 
@@ -145,6 +145,7 @@ You only need `quest`. The rest are shortcuts, or are used by DevQuest and its s
 | `quest note [TOPIC] [TEXT]` | Keeps your own notes on a topic, or reads them. `--edit` changes saved notes. You can also just ask: in **Ask Pip anything**, Claude Code or the Claude app. Also "My notes" in the game menu, with a multiline editor. No XP. |
 | `quest undo [ID]` | Removes an entry saved by mistake, with its XP. `--list` shows ids. Also in the game menu. |
 | `quest doctor` | Says what is missing or out of date, and how to fix it. |
+| `quest nudge [on\|off]` | The optional reminder in Claude Code. |
 | `quest plan show` / `quest plan path` | Shows the plan, or where its file is. |
 | `quest plan apply FILE [--yes] [--today]` | Checks a changed plan, shows the changes, applies it. |
 | `quest topic add TITLE --area AREA` / `quest topic list` | Manages topics. |

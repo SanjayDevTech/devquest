@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 (2027-01-01)
+
+- While solving a coding or build quest you can ask for a hint, or say you couldn't solve it: you're taught the idea, and it comes back as a review.
+- A duel, boss or progress check is no longer lost when a verdict fails: try again. The final boss asks about areas you haven't faced.
+- Boss XP counts once a day.
+- Fixed: a link search in the middle of a quest could replace the quest's instructions.
+- Fixed: topic names without the letters a-z or digits all became one topic; check scores didn't compare when skill names differed only in capitals; `/hint` during a check was saved as an answer.
+- A new duel topic asks for its area, a boss gap without a topic becomes one, "Change my plan" can switch the problem list, and after today's quests you see what else is waiting.
+
 ## 0.9.1 (2026-12-31)
 
 - With your LeetCode cookie saved, `quest` reads your accepted submission instead of asking for a solution file.

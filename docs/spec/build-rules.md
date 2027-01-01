@@ -2,7 +2,7 @@
 
 - Use `pathlib` for every path. No hardcoded paths, shell scripts or OS-only commands.
 - Use `platformdirs` for the database folder.
-- macOS is supported without having been tested: keep OS branches POSIX-friendly, open files with `open`, and say that it is untested wherever it is mentioned.
+- macOS is supported without having been tested: keep OS branches POSIX-friendly, open files with `open`, and say in the README that it is untested. The website lists it with Windows and Linux, by the owner's choice.
 - Everything must work the same in PowerShell, cmd and Linux shells. Give commands in the README and in messages that work in all of them, or show each version.
 - Find `claude`, `git` and `uv` with `shutil.which`, because on Windows they can be `.exe` or `.cmd` files.
 - Run git and test commands through `subprocess` with an argument list. Never use `shell=True`.

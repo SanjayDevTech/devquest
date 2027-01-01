@@ -33,6 +33,7 @@ def test_only_dates_kinds_and_scrambled_ids_are_sent(game, monkeypatch):
 
 def test_a_silent_server_neither_breaks_nor_stalls_a_command(game, monkeypatch):
     game.log("concept", topic="caching", notes="Something")
+    monkeypatch.setattr(board, "QUICK", 0.5)  # the same behaviour, without the wait
     with socket.socket() as silent:
         silent.bind(("127.0.0.1", 0))
         silent.listen()  # accepts the connection and never answers

@@ -26,11 +26,13 @@ Read commands also support `--json`, for the skills to use.
 | `quest problems [blind75\|neetcode150\|own LINK…]` | Shows or chooses the problem list that comes first. The skills use it. |
 | `quest share [--period day\|week\|month]` | Makes a share card, described in `game-feel.md`. `--learned` and `--name` are optional. |
 | `quest undo [ID]` | Removes a saved attempt, the latest by default, with its proof and XP, after asking. `--list` shows the last 10 with ids, `--yes` skips the question. The game menu has "Undo last entry". |
-| `quest chat` | Opens the chat directly. Hidden from help. In the chat, `/note [TOPIC]`, `/undo`, `/share`, `/board`, `/stats`, `/quest-plan` and `/game` are DevQuest's own: they run without Claude and don't clear the conversation (`/game` opens the game screen). |
+| `quest chat [--light]` | Opens the chat directly; `--light` leaves out MCP servers. Hidden from help. In the chat, `/note [TOPIC]`, `/undo`, `/share`, `/board`, `/stats`, `/quest-plan` and `/game` are DevQuest's own: they run without Claude and don't clear the conversation (`/game` opens the game screen). |
 | `quest play --classic` | Opens interactive Claude Code in the DevQuest arena folder, on `/quest-menu` or `/quest-setup`. Warns if `ANTHROPIC_API_KEY` is set and asks before continuing. |
 | `quest leetcode connect NAME` / `disconnect` / `status` | Turns the optional LeetCode account check on or off. `quest leetcode session` saves the optional cookie. |
 | `quest board` / `quest group` | The optional leaderboards, described in `leaderboard.md`. |
-| `quest export FILE` / `quest import FILE` | Moves my plan and progress between machines as JSON. Phase 3 adds `quest prove`, described below. |
+| `quest export FILE` / `quest import FILE` | Moves my plan and progress between machines as JSON. |
+| `quest prove ATTEMPT_ID` | Adds proof to a passed code attempt that was saved without it, such as one from the chat skill, and gives its XP. |
+| `quest check save --file FILE` / `skip` / `postpone [--days N]` | Saves a finished progress check, or puts it off. The skills use these. |
 
 - Long notes and summaries can be passed with `--notes-file`, pointing to a UTF-8 file.
 - Give every attempt a UUID, so importing the same file twice never duplicates attempts or XP.
