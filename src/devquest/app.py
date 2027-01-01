@@ -236,24 +236,36 @@ class Chat:
         else:
             ui.say(f"[{line}]", style="bright_black")
 
+    def _send(self, message: str, waiting: str, shape: dict | None = None) -> dict:
+        """Ask Claude, offering another try so a long session isn't lost to one failure."""
+        while True:
+            try:
+                with mascot.Loading(waiting, self.fun) as loading:
+                    self.tutor.on_step = loading.step
+                    reply = self.tutor.ask(message, schema=shape) if shape else \
+                        self.tutor.ask(message)
+                if shape:
+                    found = reply.get("structured_output")
+                    if not isinstance(found, dict) or \
+                            not all(k in found for k in shape["required"]):
+                        raise DevQuestError("Claude didn't answer in the expected form.")
+                return reply
+            except DevQuestError as error:
+                ui.say(str(error), style="red")
+                if not confirm("Try again? Nothing is lost yet."):
+                    raise DevQuestError("Nothing was saved.") from None
+
     def say(self, message: str, waiting: str = "Pip is thinking") -> None:
         """Send a message and show the reply, laid out for reading."""
-        with mascot.Loading(waiting, self.fun) as loading:
-            self.tutor.on_step = loading.step
-            reply = self.tutor.ask(message)
+        reply = self._send(message, waiting)
         ui.reply(str(reply.get("result", "")))
         self.usage()
 
     def data(self, message: str, shape: dict, waiting: str = "Pip is judging") -> dict:
         """Send a message and get back fields matching `shape`."""
-        with mascot.Loading(waiting, self.fun) as loading:
-            self.tutor.on_step = loading.step
-            reply = self.tutor.ask(message, schema=shape)
+        reply = self._send(message, waiting, shape)
         self.usage()
-        found = reply.get("structured_output")
-        if not isinstance(found, dict) or not all(k in found for k in shape["required"]):
-            raise DevQuestError("Claude didn't answer in the expected form. Nothing was saved.")
-        return found
+        return reply["structured_output"]
 
     def rounds(self, opening: str, answers: int, hints_allowed: bool = True,
                limit_minutes: int = 0) -> tuple[list[str], int]:
@@ -500,7 +512,25 @@ def concept(plan, sha, quest: dict) -> None:
                                    notes=verdict["summary"]))
 
 
-def _ask_proof(allowed: str, account: str, problem: str = "") -> tuple[dict, str]:
+STUCK, GAVE_UP = "I'm stuck: a hint", "I couldn't solve it"
+
+
+class GaveUp(Exception):
+    """The player couldn't solve the quest, and wants that recorded."""
+
+
+def _stuck(picked: str | None, hint) -> bool:
+    """Deal with the two choices for someone who hasn't solved it. True when it was one."""
+    if picked == STUCK:
+        hint()
+        return True
+    if picked == GAVE_UP and confirm("Record it as a miss and see how it's done? "
+                                     "It comes back as a review."):
+        raise GaveUp
+    return picked == GAVE_UP
+
+
+def _ask_proof(allowed: str, account: str, hint, problem: str = "") -> tuple[dict, str]:
     """`(proof fields, the work to review)`. `problem` names the file for pasted code."""
     kinds = {"Solution file": "file", "Commit": "commit", "Test command": "test"}
     if allowed != "code":
@@ -512,7 +542,9 @@ def _ask_proof(allowed: str, account: str, problem: str = "") -> tuple[dict, str
     if problem and "file" in kinds.values():
         kinds = {"Paste my code": "paste", **kinds}
     while True:
-        picked = home.choose("Ready? Show me your work", [*kinds, "Not now"])
+        picked = home.choose("Ready? Show me your work", [*kinds, STUCK, GAVE_UP, "Not now"])
+        if _stuck(picked, hint):
+            continue
         if picked not in kinds:
             raise Leave
         try:
@@ -542,7 +574,7 @@ def _ask_proof(allowed: str, account: str, problem: str = "") -> tuple[dict, str
             ui.say(str(error), style="red")
 
 
-def _submitted_work(account: str, problem: str) -> str | None:
+def _submitted_work(account: str, problem: str, hint) -> str | None:
     """The code they submitted on LeetCode, or None to ask them for it instead."""
     cookie = leetcode.session()
     if not cookie or not arena.has_leetcode_mcp():
@@ -550,7 +582,10 @@ def _submitted_work(account: str, problem: str) -> str | None:
         return None
     done, myself = "I've submitted it: read my code", "I'll give the code myself"
     while True:
-        picked = home.choose("Submit it on LeetCode, then:", [done, myself, "Not now"])
+        picked = home.choose("Submit it on LeetCode, then:",
+                             [done, myself, STUCK, GAVE_UP, "Not now"])
+        if _stuck(picked, hint):
+            continue
         if picked == myself:
             return None
         if picked != done:
@@ -639,11 +674,30 @@ def code(plan, sha, quest: dict) -> None:
             conn, plan, quest["type"], quest["topic"],
             quest["item"]) if quest["item"] else ("", "")
     pasted = quest["item"] if quest["type"] == "leetcode" else ""
+    # Kept for the day, so leaving and coming back doesn't forget the hints used.
+    mark = f"hints:{_now().date()}:{quest['type']}:{quest['topic']}:{quest['item']}"
+    with db.session() as conn:
+        stuck = int(db.get_meta(conn, mark, "0"))
+
+    def hint() -> None:
+        nonlocal stuck
+        keep = " Don't name the pattern." if hidden else ""
+        chat.say("I'm still solving it and I'm stuck. Give one small hint, the smallest that "
+                 f"moves me on. Don't solve it or write code.{keep}")
+        stuck += 1
+        with db.session() as conn:
+            db.set_meta(conn, mark, str(stuck))
+
     about = "why they built it this way and what would break it" \
         if quest["type"] == "build" else "the approach and its cost"
     while True:
-        submitted = _submitted_work(account, problem) if account else None
-        proof, work = ({}, submitted) if submitted else _ask_proof(quest["proof"], account, pasted)
+        try:
+            submitted = _submitted_work(account, problem, hint) if account else None
+            proof, work = ({}, submitted) if submitted else \
+                _ask_proof(quest["proof"], account, hint, pasted)
+        except GaveUp:
+            _gave_up(chat, plan, sha, quest, stuck, started)
+            return
         given, hints = chat.rounds(
             f"Here is my work. Ask me one question about {about}, "
             f"without giving your judgement yet.\n\n<work>\n{work}\n</work>", answers=1)
@@ -661,7 +715,8 @@ def code(plan, sha, quest: dict) -> None:
         if not passed and confirm("Fix it and show me again before saving?"):
             continue
         entry = attempts.Entry(quest["type"], verdict["result"], topic=quest["topic"],
-                               item=quest["item"], hints=hints, minutes=_minutes(started),
+                               item=quest["item"], hints=stuck + hints,
+                               minutes=_minutes(started),
                                notes=verdict["summary"], **(proof if passed else {}))
         try:
             save(plan, sha, entry)
@@ -670,6 +725,20 @@ def code(plan, sha, quest: dict) -> None:
             ui.say(str(error), style="red")
             if not confirm("Try the proof again?"):
                 return
+
+
+def _gave_up(chat: Chat, plan, sha, quest: dict, hints: int, started: float) -> None:
+    """Teach what was missing, then record the miss so it comes back."""
+    chat.say("I couldn't solve it. Teach me the key idea and the approach step by step in plain "
+             "words, why it works, its cost, and what to remember next time. No full code: I'll "
+             "write it myself when it comes back.")
+    if quest.get("pattern_hidden"):
+        ui.say(f"The pattern was: {quest['topic_title']}", style="bold cyan")
+    if quest["topic_title"]:
+        where_to_learn(chat, plan, quest["topic"], quest["topic_title"], "To learn what you missed")
+    save(plan, sha, attempts.Entry(
+        quest["type"], "miss", topic=quest["topic"], item=quest["item"], hints=hints,
+        minutes=_minutes(started), notes="Couldn't solve it."))
 
 
 SHARE_AT = 0.65  # two of three quests counts as "about 70%"

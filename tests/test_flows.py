@@ -647,6 +647,46 @@ def test_patterns_hide_passes_confirm_and_reviews_resolve(tmp_path):
                                    ("2031-03-06", "pass")])
 
 
+def test_a_quest_you_cant_solve_counts_hints_and_comes_back(game, monkeypatch):
+    from devquest import app
+
+    picks = iter([app.STUCK, app.GAVE_UP])
+    monkeypatch.setattr(app.home, "choose", lambda question, options: next(picks))
+    monkeypatch.setattr(app, "confirm", lambda question: True)
+    monkeypatch.setattr(app, "_now", lambda: game.now)
+    monkeypatch.setattr(app, "where_to_learn", lambda *args: None)
+    monkeypatch.setattr(app, "_before_solving", lambda *args: True)
+    said = []
+
+    class Chat:
+        def __init__(self, job, activity, fun=True):
+            pass
+
+        def say(self, message, waiting=""):
+            said.append(message)
+
+    monkeypatch.setattr(app, "Chat", Chat)
+    with db.session() as conn:
+        current, sha = plan.load_active(conn, game.now.date())
+    app.code(current, sha, game.quests()[0])
+
+    with db.session() as conn:
+        saved = conn.execute("SELECT result, hints, base_xp FROM attempts").fetchone()
+    assert tuple(saved) == ("miss", 1, 0)
+    assert "hint" in said[-2] and "Teach me" in said[-1]
+    game.next_day()
+    assert [d["item"] for d in game.due()] == ["two-sum"]
+
+
+def test_a_second_tutor_leaves_the_first_ones_instructions(data_home, monkeypatch):
+    from devquest import tutor
+
+    monkeypatch.setattr(tutor.shutil, "which", lambda name: name)
+    lesson, search = tutor.Tutor("Teach."), tutor.Tutor("Find links.")
+    assert paths.read_text(lesson.prompt_file) == "Teach."
+    assert lesson.prompt_file != search.prompt_file
+
+
 def test_a_dragged_in_path_keeps_working_in_quotes(tmp_path):
     from devquest import sources
 

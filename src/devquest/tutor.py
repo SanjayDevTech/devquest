@@ -4,6 +4,7 @@ API key variables are removed, so it can never bill API credits. Customisations 
 so are all tools, except web search and fetch for study lists.
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -46,7 +47,10 @@ class Tutor:
         if not self.claude:
             raise DevQuestError("Claude Code isn't installed, or 'claude' isn't on PATH.")
         self.folder: Path = paths.home() / "app"
-        self.prompt_file = self.folder / "tutor.md"
+        # One file per set of instructions: a search in the middle of a lesson is another
+        # tutor, and must not replace the lesson's.
+        name = hashlib.sha256(instructions.encode()).hexdigest()[:12]
+        self.prompt_file = self.folder / f"tutor-{name}.md"
         paths.write_text(self.prompt_file, instructions)
         self.session = ""
         self.last_text = ""

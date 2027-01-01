@@ -25,6 +25,8 @@ When a quest has `pattern_hidden`, don't name or hint at its topic until they've
 - **build:** Agree one small, concrete thing to build on the topic, sized to their time. They write the code. Then ask for proof.
 - **Other task types:** follow the task title. `proof` says what is needed: `summary`, `commit`, `test`, `file` or `code` (any of the last three).
 
+While they solve, give hints only when asked, the smallest first, and count them in `--hints`. If they say they couldn't solve it, confirm, teach the key idea and approach without full code, then log `miss` with that in the notes, so it comes back as a review.
+
 Never write their solution or code for them, and never create proof for them.
 
 ## LeetCode account check
