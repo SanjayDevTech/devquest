@@ -1,8 +1,10 @@
 """Opt-in check of a LeetCode account's recent accepted submissions.
 
 LeetCode has no official API for this and its terms forbid automated access, so
-nothing here runs until the user has read WARNING and agreed. It reads only
-public data, one request per check, and never logs in.
+nothing here runs until the user has read WARNING and agreed. It only reads, one
+request per check, or two when the signed-in one can't answer. With a saved session
+cookie it reads the account's own submissions, because the public list of some
+accounts comes back empty. It never logs in with a password.
 """
 
 import json
@@ -28,17 +30,51 @@ QUERY = """query recent($username: String!, $limit: Int!) {
   matchedUser(username: $username) { username }
   recentAcSubmissionList(username: $username, limit: $limit) { id titleSlug timestamp }
 }"""
+MINE = """query mine($slug: String!, $limit: Int!) {
+  userStatus { isSignedIn username }
+  submissionList(offset: 0, limit: $limit, questionSlug: $slug) {
+    submissions { id statusDisplay timestamp }
+  }
+}"""
+
+
+def _post(body: dict, cookie: str = "") -> object:
+    headers = {"Content-Type": "application/json", "Referer": "https://leetcode.com/",
+               "User-Agent": "devquest"}
+    if cookie:
+        headers["Cookie"] = f"LEETCODE_SESSION={cookie}"
+    request = urllib.request.Request(URL, data=json.dumps(body).encode(), headers=headers)
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+
+def mine(name: str, problem: str) -> list[dict] | None:
+    """The account's own accepted submissions of one problem, newest first.
+
+    None when the saved cookie can't answer for this account: there is none, it has
+    expired, it is someone else's or LeetCode refused.
+    """
+    cookie = session()
+    if not cookie:
+        return None
+    try:
+        data = _post({"query": MINE, "variables": {"slug": problem, "limit": RECENT}},
+                     cookie)["data"]
+        status = data["userStatus"]
+        if not status["isSignedIn"] or status["username"].casefold() != name.casefold():
+            return None
+        return [{"id": s["id"], "titleSlug": problem, "timestamp": s["timestamp"]}
+                for s in data["submissionList"]["submissions"]
+                if s["statusDisplay"] == "Accepted"]
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError,
+            AttributeError):
+        return None
 
 
 def fetch(username: str) -> list[dict]:
     """The account's recent accepted submissions, newest first."""
-    body = json.dumps({"query": QUERY, "variables": {"username": username, "limit": RECENT}})
-    request = urllib.request.Request(URL, data=body.encode(), headers={
-        "Content-Type": "application/json", "Referer": "https://leetcode.com/",
-        "User-Agent": "devquest"})
     try:
-        with urllib.request.urlopen(request, timeout=15) as response:
-            data = json.load(response)
+        data = _post({"query": QUERY, "variables": {"username": username, "limit": RECENT}})
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
         raise DevQuestError(f"Couldn't reach LeetCode ({error}). Try again later, or turn the "
                             "check off: quest leetcode disconnect") from None
@@ -68,9 +104,10 @@ def disconnect(conn: sqlite3.Connection) -> None:
 
 SESSION_WARNING = (
     "Your LEETCODE_SESSION cookie is your logged-in account: whoever has it can act as you. "
-    "DevQuest saves it in a plain text file in your data folder, never exports it, and gives "
-    "it only to the LeetCode MCP server. LeetCode's terms forbid this kind of automated "
-    "access, so your account could be restricted or banned."
+    "DevQuest saves it in a plain text file in your data folder and never exports it. It uses "
+    "it to read your own submissions from LeetCode, and gives it to the LeetCode MCP server. "
+    "LeetCode's terms forbid this kind of automated access, so your account could be "
+    "restricted or banned."
 )
 SESSION_HELP = (
     "To copy it: sign in at leetcode.com, press F12, open Application (Firefox: Storage), "
@@ -108,13 +145,9 @@ def remove_session() -> None:
 
 def signed_in_as(value: str) -> str | None:
     """The username the cookie belongs to, "" if it isn't signed in, None if unreachable."""
-    body = json.dumps({"query": "query { userStatus { isSignedIn username } }"})
-    request = urllib.request.Request(URL, data=body.encode(), headers={
-        "Content-Type": "application/json", "Referer": "https://leetcode.com/",
-        "User-Agent": "devquest", "Cookie": f"LEETCODE_SESSION={value}"})
     try:
-        with urllib.request.urlopen(request, timeout=15) as response:
-            status = json.load(response)["data"]["userStatus"]
+        status = _post({"query": "query { userStatus { isSignedIn username } }"},
+                       value)["data"]["userStatus"]
         return status["username"] if status["isSignedIn"] else ""
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
         return None
@@ -128,11 +161,14 @@ def slug(url: str) -> str:
 
 def verify(name: str, problem: str, since: date) -> Proof:
     """Proof that the account had `problem` accepted on or after `since`."""
-    for item in fetch(name):
+    own = mine(name, problem)
+    for item in fetch(name) if own is None else own:
         if item.get("titleSlug") == problem and \
                 date.fromtimestamp(int(item["timestamp"])) >= since:
             return Proof("leetcode", f"leetcode:{item['id']}",
                          f"{problem}, submission {item['id']}")
-    raise DevQuestError(
-        f"LeetCode shows no accepted '{problem}' for {name} since {since}. Submit it there, "
-        f"then log it. Only the last {RECENT} accepted submissions can be seen.")
+    hint = "" if own is not None else (
+        f" Only the last {RECENT} accepted submissions are public, and for some accounts none "
+        "are. Save your cookie, or a fresh one, to check your own list: quest leetcode session")
+    raise DevQuestError(f"LeetCode shows no accepted '{problem}' for {name} since {since}. "
+                        f"Submit it there, then log it.{hint}")

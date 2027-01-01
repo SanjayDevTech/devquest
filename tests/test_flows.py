@@ -349,6 +349,23 @@ def test_a_connected_leetcode_account_decides_a_pass(game, monkeypatch):
         game.log("leetcode", **fields)
 
 
+def test_a_saved_cookie_checks_your_own_submissions(game, monkeypatch):
+    from devquest import leetcode
+
+    today = game.now.date()
+    answer = {"data": {"userStatus": {"isSignedIn": True, "username": "Me"}, "submissionList": {
+        "submissions": [{"id": "7", "statusDisplay": "Accepted",
+                         "timestamp": str(int(game.now.timestamp()))}]}}}
+    monkeypatch.setattr(leetcode, "_post", lambda body, cookie="": answer)
+    monkeypatch.setattr(leetcode, "fetch", lambda name: [])  # the public list is empty
+    with pytest.raises(DevQuestError, match="leetcode session"):
+        leetcode.verify("me", "two-sum", today)
+    leetcode.save_session("x" * 30)
+    assert leetcode.verify("me", "two-sum", today).fingerprint == "leetcode:7"
+    with pytest.raises(DevQuestError, match="no accepted"):
+        leetcode.verify("someone-else", "two-sum", today)  # not the cookie's account
+
+
 def test_the_leetcode_cookie_is_never_exported(game):
     import json
 
