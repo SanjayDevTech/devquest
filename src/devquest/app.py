@@ -849,6 +849,10 @@ def quests() -> None:
     # After a quest, stay on the screen so the verdict can still be read.
     (mascot.perform if started else lambda mood, words: header(words, mood))(
         "happy", "All of today's quests are done!")
+    with db.session() as conn:
+        waiting = hud.waiting(conn, plan, _now().date())
+    if waiting:
+        ui.say("Waiting for you on the menu: " + ", ".join(waiting) + ".", style="bold")
 
 
 LIST_NAMES = {"blind75": "Blind 75", "neetcode150": "NeetCode 150", "own": "your own set"}
@@ -1048,6 +1052,14 @@ def reviews() -> None:
             return
 
 
+def _add_topic(conn, topic_id: str, title: str, area: str) -> None:
+    """A topic of the player's own. An archived one with the same id comes back."""
+    conn.execute(
+        "INSERT INTO topics (id, title, area, source, created_on) VALUES (?, ?, ?, 'user', ?) "
+        "ON CONFLICT (id) DO UPDATE SET archived_on = NULL",
+        (topic_id, title, area, _now().date().isoformat()))
+
+
 def duel() -> None:
     plan, sha = _plan()
     with db.session() as conn:
@@ -1065,11 +1077,12 @@ def duel() -> None:
         if not wanted:
             return
         topic_id = plans.topic_slug(wanted)
+        areas = list(dict.fromkeys(t.area for t in plan.topics if not t.problems)) or ["General"]
+        area = areas[0] if len(areas) == 1 else home.choose("Which area is it?", areas)
+        if not area:
+            return
         with db.session() as conn:
-            conn.execute(
-                "INSERT INTO topics (id, title, area, source, created_on) VALUES "
-                "(?, ?, 'HLD', 'user', ?) ON CONFLICT (id) DO UPDATE SET archived_on = NULL",
-                (topic_id, wanted, _now().date().isoformat()))
+            _add_topic(conn, topic_id, wanted, area)
             row = attempts.topic(conn, topic_id)
     elif picked in names:
         row = names[picked]
@@ -1148,10 +1161,14 @@ def boss() -> None:
     ids = {"type": "array", "items": {"type": "string", "enum": [r["id"] for r in rows]}}
     shape = schema(result=RESULT, score={"type": "number"},
                    covered={**ids, "minItems": 2, "uniqueItems": True}, gaps=ids,
+                   new_gaps={"type": "array", "items": schema(
+                       title=TEXT, area={"type": "string", "enum": sorted({r["area"]
+                                                                           for r in rows})})},
                    feedback=TEXT, summary=TEXT)
     asked = (f"My last answer: {given[-1]}\n\nThe boss is over. Give the result, a score 0 to 5, "
              "the topic ids tested (covered, at least two), up to three gap topic ids, the three "
-             "biggest gaps with what to practise as feedback, and a short summary.")
+             "biggest gaps with what to practise as feedback, and a short summary. A gap that "
+             "no listed topic covers goes in new_gaps with a short title, not in gaps.")
     verdict = chat.data(asked, shape)
     missing = _areas_missed(rows, verdict) if info["final_boss"] else []
     if missing:
@@ -1166,8 +1183,24 @@ def boss() -> None:
     show_verdict({**verdict, "feedback": f"Score {score:g}/5\n\n{verdict['feedback']}"})
     save(plan, sha, attempts.Entry(
         "boss", verdict["result"], score=score, covered=verdict["covered"],
-        gaps=list(dict.fromkeys(verdict["gaps"]))[:3], minutes=_minutes(started),
+        gaps=_boss_gaps(verdict), minutes=_minutes(started),
         notes=f"{verdict['summary']}\nGaps: {verdict['feedback']}"))
+
+
+def _boss_gaps(verdict: dict) -> list[str]:
+    """Up to three topic ids to review, adding the topics the plan didn't have."""
+    found = []
+    with db.session() as conn:
+        for gap in verdict["new_gaps"]:
+            name = " ".join(gap["title"].split())[:80]
+            try:
+                topic_id = plans.topic_slug(name)
+            except plans.PlanError:
+                continue
+            if len(found) < 3:
+                _add_topic(conn, topic_id, name, gap["area"])
+                found.append(topic_id)
+    return list(dict.fromkeys([*found, *verdict["gaps"]]))[:3]
 
 
 def _areas_missed(rows, verdict: dict) -> list[str]:
@@ -1207,11 +1240,7 @@ def learned() -> None:
         except plans.PlanError:  # no letters an id can be made from: don't share one id
             topic_id = f"topic-{plans.sha(name)[:8]}" if name else "learned"
         with db.session() as conn:
-            conn.execute(
-                "INSERT INTO topics (id, title, area, source, created_on) VALUES "
-                "(?, ?, ?, 'user', ?) ON CONFLICT (id) DO UPDATE SET archived_on = NULL",
-                (topic_id, verdict["title"].strip() or topic_id,
-                 verdict["area"].strip() or "General", _now().date().isoformat()))
+            _add_topic(conn, topic_id, name or topic_id, verdict["area"].strip() or "General")
     save(plan, sha, attempts.Entry("learned", verdict["result"], topic=topic_id,
                                    minutes=_minutes(started), notes=verdict["summary"]))
 
@@ -1689,6 +1718,13 @@ def setup() -> None:
 
 def change_plan(wanted: str = "") -> None:
     plan, _ = _plan()
+    if not wanted and any(t.problems for t in plan.topics):
+        say, switch = "Tell Pip what to change", "Switch the problem list"
+        picked = home.choose("What do you want to change?", [say, switch, "Back"])
+        if picked == switch:
+            choose_problem_list(plan)
+        if picked != say:
+            return
     with db.session() as conn:
         current = plans.latest(conn)["toml"]
     title("Change the plan", words="What should be different?")

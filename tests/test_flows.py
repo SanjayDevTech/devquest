@@ -132,6 +132,18 @@ def test_names_stay_apart_and_skills_match_whatever_the_case(game):
         assert [list(c.scores) for c in checks.done_checks(conn)] == [["Backend"], ["Backend"]]
 
 
+def test_a_boss_gap_with_no_topic_is_added_and_reviewed(game, monkeypatch):
+    from devquest import app
+
+    monkeypatch.setattr(app, "_now", lambda: game.now)
+    gaps = app._boss_gaps({"gaps": ["queues"], "new_gaps": [{"title": "Back pressure",
+                                                             "area": "Backend"}]})
+    assert gaps == ["back-pressure", "queues"]
+    game.log("boss", "partial", covered=["arrays", "caching"], gaps=gaps, score=2, notes="n")
+    game.next_day()
+    assert sorted(d["topic"] for d in game.due()) == ["back-pressure", "queues"]
+
+
 def test_a_changed_plan_keeps_history_and_starts_tomorrow(game):
     game.log("concept", topic="queues", notes="At least once delivery")
     without_queues = PLAN.split('[[topics]]\nid = "queues"')[0].replace("Test plan", "Smaller")

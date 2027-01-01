@@ -28,6 +28,20 @@ def week(xp_by_day: dict[date, int], day: date) -> str:
     return "  ".join(f"{d:%a}"[:2] + (hit if xp_by_day.get(d, 0) else miss) for d in days)
 
 
+def waiting(conn: sqlite3.Connection, plan: plans.Plan, day: date) -> list[str]:
+    """What is due besides today's quests."""
+    found = []
+    due = len(attempts.due(conn, plan, day))
+    if due:
+        found.append(f"{ui.plural(due, 'review')} due")
+    if attempts.boss_info(conn, plan, day)["due"]:
+        found.append("a boss is waiting")
+    check = checks.next_due(conn, day)
+    if check and check <= day:
+        found.append("progress check due")
+    return found
+
+
 def text(conn: sqlite3.Connection, day: date) -> str:
     lines = [*TITLE, f"v{update.current()}", ""]
     loaded = plans.load_active(conn, day)
@@ -56,17 +70,9 @@ def text(conn: sqlite3.Connection, day: date) -> str:
     lines += ["", f"TODAY'S QUESTS  {done}/{len(quests)}"]
     lines += [ui.quest_line(n, q) for n, q in enumerate(quests, 1)]
 
-    waiting = []
-    due = len(attempts.due(conn, plan, day))
-    if due:
-        waiting.append(f"{ui.plural(due, 'review')} due")
-    if attempts.boss_info(conn, plan, day)["due"]:
-        waiting.append("a boss is waiting")
-    check = checks.next_due(conn, day)
-    if check and check <= day:
-        waiting.append("progress check due")
-    if waiting:
-        lines.append("Also: " + ", ".join(waiting))
+    also = waiting(conn, plan, day)
+    if also:
+        lines.append("Also: " + ", ".join(also))
 
     lines += ["", "YOUR MOVES"]
     lines += [f"  {command:<15}{what}" for command, what in MOVES]
