@@ -67,7 +67,7 @@ def goal_line(plan: Plan, today: date) -> str | None:
     days = (plan.goal_date - today).days
     if days < 0:
         return (f"The goal date ({plan.goal_date}) has passed. Want to move it? "
-                "Ask /quest-plan when you're ready. Nothing is lost.")
+                "Change my plan (or /quest-plan) when you're ready. Nothing is lost.")
     if plan.date_status == "tentative":
         return f"About {plural(days, 'day')} to your goal (tentative)"
     return f"{plural(days, 'day')} to your goal"

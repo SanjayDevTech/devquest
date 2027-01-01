@@ -659,7 +659,7 @@ def topic_add(
         "--id", help="Defaults to one made from the title.")] = "",
 ) -> None:
     """Add a topic of your own."""
-    topic_id = topic_id or plans.slugify(title)
+    topic_id = topic_id or plans.topic_slug(title)
     if not plans.SLUG.match(topic_id) or not title.strip() or not area.strip():
         raise DevQuestError("A topic needs a title, an area and an id of lower-case letters, "
                             "digits and hyphens.")

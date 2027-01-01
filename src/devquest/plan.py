@@ -103,6 +103,13 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:64] or "item"
 
 
+def topic_slug(name: str) -> str:
+    """The id for a topic the player names. Refused when none can be made from it."""
+    if not re.search(r"[A-Za-z0-9]", name):
+        raise PlanError("Give the topic a name with some letters a-z or digits in it.")
+    return slugify(name)
+
+
 def _fail(where: str, problem: str) -> None:
     raise PlanError(f"{where}: {problem}")
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from conftest import PLAN, Game
 
-from devquest import DevQuestError, attempts, db, notes, paths, plan, transfer
+from devquest import DevQuestError, attempts, checks, db, notes, paths, plan, transfer
 
 
 def test_a_day_of_quests(game, tmp_path):
@@ -117,6 +117,19 @@ def test_a_failed_verdict_can_be_tried_again(data_home, monkeypatch):
     monkeypatch.setattr(app, "confirm", lambda question: True)
     shape = app.schema(scores=app.schema(A={"type": "number"}))
     assert app.Chat("job", "check", False).data("score", shape) == {"scores": {"A": 3}}
+
+
+def test_names_stay_apart_and_skills_match_whatever_the_case(game):
+    for name in ("", "Кэш"):
+        with pytest.raises(DevQuestError, match="letters"):
+            plan.topic_slug(name)
+    for skill, day in (("Backend", 0), ("backend", 1)):
+        saved = {"minutes": 5, "scores": {skill: 3},
+                 "answers": [{"skill": skill, "question": f"q{day}", "answer": "a"}]}
+        with db.session() as conn:
+            checks.save(conn, saved, game.now.date() + timedelta(days=day))
+    with db.session() as conn:
+        assert [list(c.scores) for c in checks.done_checks(conn)] == [["Backend"], ["Backend"]]
 
 
 def test_a_changed_plan_keeps_history_and_starts_tomorrow(game):

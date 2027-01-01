@@ -209,7 +209,7 @@ def compare_checks(checks: Sequence[Check], attempts: Sequence[Attempt] = ()) ->
         "improved": [], "not_improved": [], "suggestion": None,
     }
     if not checks:
-        result["verdict"] = "No progress check yet. Run /quest-check to set your baseline."
+        result["verdict"] = "No progress check yet. Take one to set your baseline."
         return result
     latest = checks[-1]
     for skill, score in latest.scores.items():

@@ -54,9 +54,7 @@ def topic_for(conn: sqlite3.Connection, name: str, day: date) -> sqlite3.Row:
     found = find(conn, name)
     if found:
         return found
-    if not re.search(r"[A-Za-z0-9]", name):
-        raise DevQuestError("Give the topic a name with some letters a-z or digits in it.")
-    topic_id = plans.slugify(name)
+    topic_id = plans.topic_slug(name)
     conn.execute("INSERT INTO topics (id, title, area, source, created_on) VALUES "
                  "(?, ?, 'General', 'user', ?)", (topic_id, name.strip(), day.isoformat()))
     return find(conn, topic_id)

@@ -1062,9 +1062,9 @@ def duel() -> None:
     picked = home.choose("Duel on which topic? (weakest first)", [*names, other, "Back"])
     if picked == other:
         wanted = read("topic")
-        topic_id = plans.slugify(wanted)
-        if not topic_id:
+        if not wanted:
             return
+        topic_id = plans.topic_slug(wanted)
         with db.session() as conn:
             conn.execute(
                 "INSERT INTO topics (id, title, area, source, created_on) VALUES "
@@ -1201,7 +1201,11 @@ def learned() -> None:
     show_verdict(verdict)
     topic_id = verdict["topic_id"]
     if topic_id not in {r["id"] for r in rows}:
-        topic_id = plans.slugify(verdict["title"]) or "learned"
+        name = verdict["title"].strip()
+        try:
+            topic_id = plans.topic_slug(name)
+        except plans.PlanError:  # no letters an id can be made from: don't share one id
+            topic_id = f"topic-{plans.sha(name)[:8]}" if name else "learned"
         with db.session() as conn:
             conn.execute(
                 "INSERT INTO topics (id, title, area, source, created_on) VALUES "
@@ -1429,7 +1433,10 @@ def check() -> None:
     answers = []
     for number, item in enumerate(made, 1):
         ui.reply(f"Question {number} of {len(made)}: {item['skill']}\n\nASK: {item['question']}")
-        answers.append({**item, "answer": read() or "I don't know"})
+        while (answer := read()) in ("/hint", "/done"):
+            ui.say("No hints in a check, and every question counts. Say you don't know if so.",
+                   style="yellow")
+        answers.append({**item, "answer": answer or "I don't know"})
     names = list(dict.fromkeys(a["skill"] for a in answers))
     scored = chat.data(
         f"Score the answers with the rubric and say what was missed.\n{answers}",

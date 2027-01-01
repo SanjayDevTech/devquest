@@ -76,6 +76,16 @@ def save(conn: sqlite3.Connection, data: object, today: date, check_id: str = ""
                             "answer for every question.")
     if {a["skill"] for a in answers} != set(scores):
         raise DevQuestError("Every scored skill needs at least one answer.")
+    # "backend" and "Backend" are one skill: keep the spelling used first, so checks compare.
+    known: dict[str, str] = {}
+    for row in conn.execute("SELECT s.skill_id FROM check_scores s JOIN checks c "
+                            "ON c.id = s.check_id ORDER BY c.day, c.rowid"):
+        known.setdefault(row["skill_id"].casefold(), row["skill_id"])
+    names = {skill: known.get(skill.casefold(), skill) for skill in scores}
+    if len(set(names.values())) != len(names):
+        raise DevQuestError("Two scores are for the same skill, written differently.")
+    scores = {names[skill]: value for skill, value in scores.items()}
+    answers = [{**a, "skill": names[a["skill"]]} for a in answers]
     check_id = _add(conn, today, "done", minutes, check_id=check_id)
     conn.executemany("INSERT INTO check_scores VALUES (?, ?, ?)",
                      [(check_id, skill, score) for skill, score in scores.items()])
