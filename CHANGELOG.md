@@ -3,6 +3,7 @@
 ## 0.10.2 (2027-01-01)
 
 - Fixed: the game crashed after finding your accepted LeetCode submission, before reading its code.
+- Fixed: updating on Windows while DevQuest was open could leave `quest` unable to start. The installer now stops first and asks you to close it.
 
 ## 0.10.1 (2027-01-01)
 

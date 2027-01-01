@@ -890,6 +890,17 @@ def test_undo_takes_back_xp_level_quest_and_proof(game, tmp_path):
     assert game.quests()[1]["done"]  # the other concept ticks the quest instead
 
 
+def test_an_open_quest_stops_the_install_before_it_changes_anything(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    import install
+
+    monkeypatch.setattr(install.shutil, "which", lambda name: name)
+    monkeypatch.setattr(install, "still_open", lambda uv: True)
+    monkeypatch.setattr(install.subprocess, "run", lambda *a, **k: pytest.fail("uv was run"))
+    with pytest.raises(SystemExit, match="Nothing was changed"):
+        install.install_cli()
+
+
 def test_doctor_knows_the_installed_skills(game, tmp_path, monkeypatch):
     root = Path(__file__).resolve().parents[1]
     monkeypatch.syspath_prepend(str(root))

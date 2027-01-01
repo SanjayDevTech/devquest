@@ -22,10 +22,40 @@ def skills_folder() -> Path:
     return (Path(config) if config else Path.home() / ".claude") / "skills"
 
 
+def _running(program: Path) -> bool:
+    """Windows won't open a program for writing while it runs."""
+    try:
+        with open(program, "r+b"):
+            return False
+    except PermissionError:
+        return True
+    except OSError:  # not there
+        return False
+
+
+def still_open(uv: str) -> bool:
+    """Whether the installed DevQuest is in use. Replacing it then leaves it broken."""
+    if os.name != "nt":
+        return False  # elsewhere a running program can be replaced
+
+    def folder(*args: str) -> Path:
+        done = subprocess.run([uv, "tool", "dir", *args], capture_output=True, text=True,
+                              encoding="utf-8", check=False)
+        return Path(done.stdout.strip() or "missing")
+
+    scripts = folder() / "devquest" / "Scripts"
+    programs = [folder("--bin") / "quest.exe",
+                *(scripts / name for name in ("quest.exe", "python.exe", "pythonw.exe"))]
+    return any(_running(program) for program in programs)
+
+
 def install_cli() -> None:
     uv = shutil.which("uv")
     if not uv:
         sys.exit("uv wasn't found on PATH. Install it from https://docs.astral.sh/uv/")
+    if still_open(uv):
+        sys.exit("DevQuest is still open: a quest window, or a Claude Code session playing it. "
+                 "Close it, then run this again. Nothing was changed.")
     command = [uv, "tool", "install", "--force", "--reinstall", str(ROOT)]
     if subprocess.run(command, check=False).returncode != 0:
         sys.exit("Couldn't install the quest command. If quest is running, close it and retry.")

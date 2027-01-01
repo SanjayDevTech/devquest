@@ -10,7 +10,7 @@ Read commands also support `--json`, for the skills to use.
 | `quest plan` | Changes the plan in a conversation, or makes the first one. Chat's `/quest-plan` does the same. |
 | `quest --version` (`-V`) | Prints the version. The home screen shows it under the title. |
 | `quest screen [full\|plain]` | Shows or saves the display: fullscreen (the default) or plain. `DEVQUEST_SCREEN` overrides it for one run. Not exported. |
-| `quest update [--check] [--auto on\|off]` | Installs the latest version from GitHub. The home screen shows a notice when there is one, checking at most once a day, and sends nothing about the user. |
+| `quest update [--check] [--auto on\|off]` | Installs the latest version from GitHub. On Windows it changes nothing while DevQuest is still open. The home screen shows a notice when there is one, checking at most once a day, and sends nothing about the user. |
 | `quest plan show` / `quest plan path` | Shows the current plan, or where its file is. |
 | `quest plan apply FILE` | Checks a changed plan, shows what will change, asks for confirmation, backs up the old plan, then applies it. `--yes` skips the question. |
 | `quest today` | Shows today's tasks from the plan. By default: 1 LeetCode problem, 1 concept and 1 build task. Stays the same all day. Prefers weak topics. |
