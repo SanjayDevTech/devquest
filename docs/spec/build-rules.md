@@ -36,6 +36,7 @@ Keep tests few and useful.
 - Run tests only after a major step, such as finishing a phase or changing the database, XP or plan logic. Don't run them after every edit.
 - If a test fails, fix it and rerun only that test, then run the full suite once.
 - The whole suite should finish in under 20 seconds.
+- Before each commit run `uv run ruff check .`, `uv run pyright` and `uv run pytest`. Pyright's settings are in `pyproject.toml`.
 
 ## Sharing with friends
 

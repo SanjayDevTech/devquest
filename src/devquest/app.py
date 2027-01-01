@@ -13,6 +13,7 @@ from datetime import date, datetime
 from difflib import get_close_matches
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from prompt_toolkit import prompt
 from prompt_toolkit.application import get_app
@@ -383,12 +384,12 @@ def save(plan, sha, entry: attempts.Entry) -> attempts.Recorded:
     return saved
 
 
-def pause() -> None:
+def pause(message: str = "Press Enter to continue") -> None:
     if stage.active:
-        stage.active.pause()
+        stage.active.pause(message)
         return
     try:
-        prompt("\nPress Enter to continue ")
+        prompt(f"\n{message} ")
     except (EOFError, KeyboardInterrupt):
         pass
 
@@ -397,7 +398,7 @@ def _minutes(started: float) -> int:
     return round((time.monotonic() - started) / 60)
 
 
-def _score(value: object) -> float:
+def _score(value: float | str) -> float:
     return max(0.0, min(5.0, float(value)))
 
 
@@ -825,7 +826,7 @@ def pick_quest(found: list, started: bool) -> dict | None:
     left = {ui.quest_line(number, q): q for number, q in enumerate(found, 1) if not q["done"]}
     if len(left) == 1 and not started:
         return next(iter(left.values()))
-    return left.get(home.choose("Which quest?", [*left, "Back"]))
+    return left.get(home.choose("Which quest?", [*left, "Back"]) or "")
 
 
 def quests() -> None:
@@ -909,7 +910,7 @@ def own_set(plan) -> None:
         moment = _now()
         with db.session() as conn:
             plans.add_today(conn, found, moment.date(), moment)
-            changed, _ = plans.load_active(conn, moment.date())
+            changed, _ = _load(conn)
             today.set_own_set(conn, changed, [item["slug"] for item in found], moment.date())
         ui.say("Your set is in the plan. Its problems come first.", style="bold green")
         return
@@ -935,8 +936,9 @@ def _tick_off(subject: str) -> None:
         lines = paths.read_text(file).splitlines() if file.exists() else []
         with db.session() as conn:
             done = set(json.loads(db.get_meta(conn, "links_read", "[]")))
-        entries = {line: ("point", number) for number, line in enumerate(lines)
-                   if line.startswith(("[ ] ", "[x] "))}
+        entries: dict[str, tuple[str, Any]] = {  # what ticking each one changes
+            line: ("point", number) for number, line in enumerate(lines)
+            if line.startswith(("[ ] ", "[x] "))}
         for name, url in study.saved_links(subject):
             entries[f"[{'x' if url in done else ' '}] Read: {name}"] = ("link", url)
         picked = home.choose("Tick or untick", [*entries, "Back"])
@@ -1262,7 +1264,7 @@ def _pick_note_topic(plan, sha, day) -> str:
     picked = home.choose("Notes for which topic?", [*shown, other, "Back"])
     if picked == other:
         return read("topic")
-    return choices.get(picked, "")
+    return choices.get(picked or "", "")
 
 
 def my_notes(name: str = "") -> None:
@@ -1626,7 +1628,7 @@ def ask_list_for_new_plan() -> None:
     with db.session() as conn:
         if plans.latest(conn) is None or db.get_meta(conn, "problem_list"):
             return
-        plan, _ = plans.load_active(conn, _now().date())
+        plan, _ = _load(conn)
     if any(leetcode.slug(p.url) for topic in plan.topics for p in topic.problems):
         choose_problem_list(plan)
 

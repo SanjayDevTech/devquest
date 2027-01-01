@@ -57,7 +57,7 @@ def topic_for(conn: sqlite3.Connection, name: str, day: date) -> sqlite3.Row:
     topic_id = plans.topic_slug(name)
     conn.execute("INSERT INTO topics (id, title, area, source, created_on) VALUES "
                  "(?, ?, 'General', 'user', ?)", (topic_id, name.strip(), day.isoformat()))
-    return find(conn, topic_id)
+    return conn.execute("SELECT * FROM topics WHERE id = ?", (topic_id,)).fetchone()
 
 
 def add(topic_id: str, title: str, text: str, day: date) -> Path:

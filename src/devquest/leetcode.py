@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from . import DevQuestError, db, paths
 from .proof import Proof
@@ -38,7 +39,7 @@ MINE = """query mine($slug: String!, $limit: Int!) {
 }"""
 
 
-def _post(body: dict, cookie: str = "") -> object:
+def _post(body: dict, cookie: str = "") -> Any:
     headers = {"Content-Type": "application/json", "Referer": "https://leetcode.com/",
                "User-Agent": "devquest"}
     if cookie:

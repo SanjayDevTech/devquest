@@ -90,7 +90,7 @@ def choose(message: str, choices: list[str]) -> str | None:
         return stage.active.choose(message, choices)
     question = questionary.select(message, choices=choices, use_shortcuts=True)
 
-    @question.application.key_bindings.add(Keys.Escape, eager=True)
+    @question.application.key_bindings.add(Keys.Escape, eager=True)  # pyright: ignore
     def _leave(event) -> None:
         event.app.exit(result=None)
 

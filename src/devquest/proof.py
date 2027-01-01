@@ -152,4 +152,4 @@ def check(required: str, *, commit_hash: str | None, repo: str | None, test: str
         return globals()["commit"](commit_hash, repo or ".", since)
     if test:
         return test_command(test, test_dir or ".")
-    return solution_file(file)
+    return solution_file(file or "")  # one of the three is given

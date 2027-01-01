@@ -588,6 +588,19 @@ def test_sharing_opens_a_filled_in_post_and_copies_the_picture(monkeypatch, tmp_
     assert "\n" not in opened[0] and copied == ["wide.png"]
 
 
+def test_sharing_somewhere_else_waits_before_copying_the_picture(monkeypatch, tmp_path):
+    from devquest import app, share
+
+    copied, pressed = [], []
+    monkeypatch.setattr(app.home, "choose", lambda question, options: "Somewhere else")
+    monkeypatch.setattr(app.stage, "copy_text", lambda words: None)
+    monkeypatch.setattr(app, "prompt", lambda message: pressed.append(message))
+    monkeypatch.setattr(share, "caption", lambda card: "words")
+    monkeypatch.setattr(share, "copy_picture", lambda path: copied.append(path) or True)
+    app.post_card(None, [tmp_path / f"{name}.png" for name in share.SHAPES])
+    assert "copy the picture" in pressed[0] and copied == [tmp_path / "square.png"]
+
+
 def test_blind_75_comes_first_when_the_goal_names_it(data_home):
     from devquest import today
 

@@ -20,9 +20,9 @@ def setup_streams() -> None:
         if not hasattr(stream, "reconfigure"):
             continue
         if stream.isatty():
-            stream.reconfigure(errors="replace")
+            stream.reconfigure(errors="replace")  # pyright: ignore
         else:
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding="utf-8", errors="replace")  # pyright: ignore
 
 
 def console() -> Console:

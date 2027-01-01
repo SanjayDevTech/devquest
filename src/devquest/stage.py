@@ -18,13 +18,14 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
+from typing import Any
 
 from prompt_toolkit.application import Application
 from prompt_toolkit.buffer import Buffer
 from prompt_toolkit.data_structures import Point
 from prompt_toolkit.filters import Condition
 from prompt_toolkit.formatted_text import ANSI, split_lines, to_formatted_text
-from prompt_toolkit.key_binding import KeyBindings, merge_key_bindings
+from prompt_toolkit.key_binding import KeyBindings, KeyBindingsBase, merge_key_bindings
 from prompt_toolkit.keys import Keys
 from prompt_toolkit.layout import (
     ConditionalContainer,
@@ -43,7 +44,12 @@ from prompt_toolkit.layout.controls import (
 )
 from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.layout.menus import CompletionsMenu
-from prompt_toolkit.layout.processors import AfterInput, BeforeInput, ConditionalProcessor
+from prompt_toolkit.layout.processors import (
+    AfterInput,
+    BeforeInput,
+    ConditionalProcessor,
+    Processor,
+)
 from prompt_toolkit.mouse_events import MouseButton, MouseEventType
 from prompt_toolkit.output.defaults import create_output
 from prompt_toolkit.styles import Style
@@ -135,6 +141,7 @@ def show(work: Callable):
 
 def console() -> Console:
     """A Rich console whose output goes to the page."""
+    assert active, "only while the screen is up"
     return _PageConsole(active)
 
 
@@ -710,7 +717,7 @@ class Stage:
 
     # -- asking ---------------------------------------------------------------
 
-    def _ask(self, make: Callable[[], Question]):
+    def _ask(self, make: Callable[[], Question]) -> Any:
         """Put a question at the bottom and wait for the player, from the worker thread."""
         reply: queue.Queue = queue.Queue()
 
@@ -741,7 +748,7 @@ class Stage:
         question.reply.put(value)
 
     def text(self, label: str = "you > ", *, completer=None, placeholder=None,
-             keys: KeyBindings | None = None, history=None) -> str:
+             keys: KeyBindingsBase | None = None, history=None) -> str:
         """One line, or several with a new-line key. Raises KeyboardInterrupt and EOFError."""
         label = label.lstrip("\n")
 
@@ -887,11 +894,11 @@ class Stage:
     def _half(self) -> Dimension:
         return Dimension(min=1, max=max(3, self.app.output.get_size().rows // 2))
 
-    def _input(self, label: str, completer, placeholder, history, keys: KeyBindings,
+    def _input(self, label: str, completer, placeholder, history, keys: KeyBindingsBase,
                above: str = "") -> Question:
         buffer = Buffer(completer=completer, complete_while_typing=True, history=history,
                         multiline=True)
-        processors = [BeforeInput([("class:label", label)])]
+        processors: list[Processor] = [BeforeInput([("class:label", label)])]
         if placeholder:
             empty = Condition(lambda: not buffer.text)
             processors.append(ConditionalProcessor(AfterInput(placeholder), empty))

@@ -5,6 +5,7 @@ import sys
 import time
 from collections.abc import Callable
 
+from rich.console import RenderableType
 from rich.live import Live
 from rich.text import Text
 
@@ -66,7 +67,7 @@ class Keys:
         return self.skipped
 
 
-def _play(keys: Keys, seconds: float, frame: Callable[[float], Text]) -> None:
+def _play(keys: Keys, seconds: float, frame: Callable[[float], RenderableType]) -> None:
     """Draw `frame(0..1)` for up to `seconds`, always ending on the last one."""
     if stage.active:
         with stage.active.animation():

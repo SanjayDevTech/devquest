@@ -18,7 +18,11 @@ dependencies = [
 quest = "devquest.__main__:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = [
+    "pyright[nodejs]>=1.1.414",
+    "pytest>=8",
+    "ruff>=0.6",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -37,3 +41,16 @@ ignore = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+include = ["src", "install.py", "build_skills.py", "package_skill.py"]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"
+# "Might be None" warnings are off: sqlite rows and pipes trip them everywhere the code
+# already guards. A field or method that doesn't exist is still an error.
+reportOptionalMemberAccess = false
+reportOptionalSubscript = false
+reportOptionalIterable = false
+reportOptionalOperand = false
+reportOptionalCall = false

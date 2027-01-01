@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from . import DevQuestError, db, stage
 from .tutor import environment
@@ -192,8 +193,9 @@ class Session:
                 self.noise.append(line.strip())
 
     def start(self) -> None:
-        own_group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
-                     else {"start_new_session": True})  # Ctrl+C must interrupt, not kill
+        own_group: dict[str, Any] = (  # Ctrl+C must interrupt, not kill
+            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
+            else {"start_new_session": True})
         self.process = subprocess.Popen(
             self.command, cwd=self.folder, env=environment(), text=True, encoding="utf-8",
             errors="replace", stdin=subprocess.PIPE, stdout=subprocess.PIPE,

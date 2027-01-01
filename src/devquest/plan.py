@@ -7,6 +7,7 @@ import sqlite3
 import tomllib
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from typing import NoReturn
 
 from . import DevQuestError, catalog, db, paths, rules
 
@@ -110,7 +111,7 @@ def topic_slug(name: str) -> str:
     return slugify(name)
 
 
-def _fail(where: str, problem: str) -> None:
+def _fail(where: str, problem: str) -> NoReturn:
     raise PlanError(f"{where}: {problem}")
 
 
