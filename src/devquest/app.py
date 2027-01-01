@@ -606,7 +606,7 @@ def _submitted_work(account: str, problem: str, hint) -> str | None:
             continue
         try:
             with mascot.Loading("Reading your submission"):
-                code = arena.submitted_code(found.value.partition(":")[2], cookie)
+                code = arena.submitted_code(found.fingerprint.partition(":")[2], cookie)
         except DevQuestError as error:
             ui.say(str(error), style="yellow")
             return None

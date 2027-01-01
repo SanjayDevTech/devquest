@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2 (2027-01-01)
+
+- Fixed: the game crashed after finding your accepted LeetCode submission, before reading its code.
+
 ## 0.10.1 (2027-01-01)
 
 - Fixed: an accepted LeetCode submission wasn't found when your public list of submissions is empty. With your cookie saved, `quest` now checks your own submissions.

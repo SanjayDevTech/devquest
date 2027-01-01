@@ -366,6 +366,18 @@ def test_a_saved_cookie_checks_your_own_submissions(game, monkeypatch):
         leetcode.verify("someone-else", "two-sum", today)  # not the cookie's account
 
 
+def test_the_accepted_submission_is_read_after_the_check(data_home, monkeypatch):
+    from devquest import app, leetcode
+    from devquest.proof import Proof
+
+    monkeypatch.setattr(leetcode, "session", lambda: "cookie")
+    monkeypatch.setattr(app.arena, "has_leetcode_mcp", lambda: True)
+    monkeypatch.setattr(app.home, "choose", lambda question, options: options[0])
+    monkeypatch.setattr(leetcode, "verify", lambda *args: Proof("leetcode", "leetcode:77", ""))
+    monkeypatch.setattr(app.arena, "submitted_code", lambda number, cookie: f"# {number}")
+    assert app._submitted_work("me", "two-sum", None) == "# 77"
+
+
 def test_the_leetcode_cookie_is_never_exported(game):
     import json
 
