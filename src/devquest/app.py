@@ -103,6 +103,16 @@ def schema(**fields) -> dict:
     return {"type": "object", "properties": fields, "required": list(fields)}
 
 
+def _fits(value: object, shape: dict) -> bool:
+    """Whether every field the shape requires is there, however deep."""
+    if shape.get("type") == "object":
+        return isinstance(value, dict) and all(
+            k in value and _fits(value[k], shape["properties"][k]) for k in shape["required"])
+    if shape.get("type") == "array":
+        return isinstance(value, list) and all(_fits(v, shape["items"]) for v in value)
+    return True
+
+
 VERDICT = schema(result=RESULT, feedback=TEXT, summary=TEXT)
 
 
@@ -246,8 +256,7 @@ class Chat:
                         self.tutor.ask(message)
                 if shape:
                     found = reply.get("structured_output")
-                    if not isinstance(found, dict) or \
-                            not all(k in found for k in shape["required"]):
+                    if not _fits(found, shape):
                         raise DevQuestError("Claude didn't answer in the expected form.")
                 return reply
             except DevQuestError as error:
@@ -1079,6 +1088,8 @@ def duel() -> None:
     started = time.monotonic()
     given, hints = chat.rounds(opening + "Open the interview.", answers=20,
                                limit_minutes=30)
+    if not given:
+        return
     verdict = chat.data(
         f"My last answer: {given[-1]}\n\nThe interview is over. Score 0 to 5 (5 excellent), "
         "list what was missed in feedback, and give a 5-line summary.",
@@ -1115,6 +1126,10 @@ def boss() -> None:
             return
     title(f"BOSS BATTLE  ({info['difficulty_medal']})", "boss",
           "45 minutes. No hints. No teaching until the end.", "red")
+    with db.session() as conn:
+        if attempts.boss_xp_on(conn, _now().date().isoformat()):
+            ui.say("You've had today's boss XP: this one adds only what a better result is "
+                   "worth.", style="dim")
     ui.say("/done  finish early", style="dim")
     listed = "\n".join(f"- {r['id']}: {r['title']} ({r['area']})" for r in rows)
     everything = "Cover every area of the plan. " if info["final_boss"] else ""
@@ -1131,18 +1146,36 @@ def boss() -> None:
     if not given:
         return
     ids = {"type": "array", "items": {"type": "string", "enum": [r["id"] for r in rows]}}
-    verdict = chat.data(
-        f"My last answer: {given[-1]}\n\nThe boss is over. Give the result, a score 0 to 5, the "
-        "topic ids tested (covered, at least two), up to three gap topic ids, the three biggest "
-        "gaps with what to practise as feedback, and a short summary.",
-        schema(result=RESULT, score={"type": "number"}, covered=ids, gaps=ids, feedback=TEXT,
-               summary=TEXT))
+    shape = schema(result=RESULT, score={"type": "number"},
+                   covered={**ids, "minItems": 2, "uniqueItems": True}, gaps=ids,
+                   feedback=TEXT, summary=TEXT)
+    asked = (f"My last answer: {given[-1]}\n\nThe boss is over. Give the result, a score 0 to 5, "
+             "the topic ids tested (covered, at least two), up to three gap topic ids, the three "
+             "biggest gaps with what to practise as feedback, and a short summary.")
+    verdict = chat.data(asked, shape)
+    missing = _areas_missed(rows, verdict) if info["final_boss"] else []
+    if missing:
+        ui.say(f"The final boss covers the whole plan. Still to face: {', '.join(missing)}.",
+               style="bold red")
+        more, _ = chat.rounds(
+            f"Not finished: ask one question on each of these areas: {', '.join(missing)}.",
+            answers=len(missing), hints_allowed=False)
+        verdict = chat.data(f"My last answer: {more[-1]}\n\nThe boss is over. Judge the whole "
+                            "battle again, with every area you asked about in covered.", shape)
     score = _score(verdict["score"])
     show_verdict({**verdict, "feedback": f"Score {score:g}/5\n\n{verdict['feedback']}"})
     save(plan, sha, attempts.Entry(
         "boss", verdict["result"], score=score, covered=verdict["covered"],
         gaps=list(dict.fromkeys(verdict["gaps"]))[:3], minutes=_minutes(started),
         notes=f"{verdict['summary']}\nGaps: {verdict['feedback']}"))
+
+
+def _areas_missed(rows, verdict: dict) -> list[str]:
+    """Plan areas a passing final boss hasn't touched."""
+    if verdict["result"] != "pass":
+        return []
+    tested = {r["area"] for r in rows if r["id"] in verdict["covered"]}
+    return sorted({r["area"] for r in rows} - tested)
 
 
 def learned() -> None:

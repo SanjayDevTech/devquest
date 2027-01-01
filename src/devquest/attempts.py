@@ -287,6 +287,13 @@ def check_entry(conn: sqlite3.Connection, plan: Plan, entry: Entry) -> None:
             topic(conn, topic_id)
 
 
+def boss_xp_on(conn: sqlite3.Connection, day: str, skip_id: str = "") -> int:
+    """Boss XP already given for a day."""
+    return conn.execute(
+        "SELECT COALESCE(SUM(base_xp), 0) FROM attempts "
+        "WHERE task_type = 'boss' AND day = ? AND id != ?", (day, skip_id)).fetchone()[0]
+
+
 def record(conn: sqlite3.Connection, plan: Plan, plan_sha: str, entry: Entry,
            now: datetime) -> Recorded:
     """Check an attempt and its proof, then save it. Raises without saving anything."""
@@ -331,6 +338,8 @@ def record(conn: sqlite3.Connection, plan: Plan, plan_sha: str, entry: Entry,
         entry.task_type, entry.result, entry.hints, proof_kind=task.proof, xp=task.xp,
         xp_hints=task.xp_hints, has_summary=bool(notes), has_proof=found is not None,
         review_due=review_due)
+    if entry.task_type == "boss":  # one a day: a better one adds only the difference
+        base_xp = max(0, base_xp - boss_xp_on(conn, day))
 
     before = progress(conn)
     streak_before = streak(conn, today)

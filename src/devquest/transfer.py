@@ -130,6 +130,8 @@ def add_attempt(conn: sqlite3.Connection, plan: plans.Plan, row: dict, proof: di
         row["task_type"], row["result"], row["hints"], proof_kind=task.proof, xp=task.xp,
         xp_hints=task.xp_hints, has_summary=bool(row["notes"].strip()), has_proof=has_proof,
         review_due=review_due)
+    if row["task_type"] == "boss":
+        base_xp = max(0, base_xp - attempts.boss_xp_on(conn, row["day"], row["id"]))
     if known:
         conn.execute("INSERT INTO proofs VALUES (?, ?, ?, ?)",
                      (row["id"], proof["kind"], proof["fingerprint"], proof.get("detail", "")))

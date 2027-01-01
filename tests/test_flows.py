@@ -88,6 +88,37 @@ def test_a_boss_gives_xp_once_and_its_gaps_become_reviews(game):
     assert [d["topic"] for d in game.due()] == ["queues"]
 
 
+def test_boss_xp_counts_once_a_day_also_after_an_import(game, tmp_path, monkeypatch):
+    def fight(result, notes):
+        return game.log("boss", result, covered=["arrays", "caching"], score=2, notes=notes).xp
+
+    assert [fight("miss", "a"), fight("miss", "b"), fight("pass", "c")] == [100, 0, 50]
+    with db.session() as conn:
+        data = transfer.export_data(conn, game.now)
+    monkeypatch.setenv("DEVQUEST_HOME", str(tmp_path / "other"))
+    with db.session(create=True) as conn:
+        transfer.import_data(conn, data, game.now.date())
+        assert attempts.progress(conn).xp == 150
+
+
+def test_a_failed_verdict_can_be_tried_again(data_home, monkeypatch):
+    from devquest import app
+
+    replies = [{"structured_output": {"scores": {}}}, {"structured_output": {"scores": {"A": 3}}}]
+
+    class Fake:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def ask(self, message, schema=None):
+            return replies.pop(0)
+
+    monkeypatch.setattr(app, "Tutor", Fake)
+    monkeypatch.setattr(app, "confirm", lambda question: True)
+    shape = app.schema(scores=app.schema(A={"type": "number"}))
+    assert app.Chat("job", "check", False).data("score", shape) == {"scores": {"A": 3}}
+
+
 def test_a_changed_plan_keeps_history_and_starts_tomorrow(game):
     game.log("concept", topic="queues", notes="At least once delivery")
     without_queues = PLAN.split('[[topics]]\nid = "queues"')[0].replace("Test plan", "Smaller")

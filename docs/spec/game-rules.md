@@ -32,7 +32,7 @@
 - Optional LeetCode account check, off until the user turns it on. On first use, warn that LeetCode's terms forbid scraping and the account could be banned, and get their own yes. While on, a pass on a LeetCode problem must appear in the account's recent accepted submissions, dated on or after the day of the task.
 - Optional LeetCode session cookie for the MCP server: only after its own warning and yes, typed by the user as hidden input. Kept in a file outside the database, never exported or written into Claude Code's files.
 - A commit used as proof must change files and be made on or after the day of the task.
-- Concepts, duels, bosses, reviews and things learned need a saved summary. A boss gives either the completed or the passed XP, not both. Things learned earn XP once a day at most.
+- Concepts, duels, bosses, reviews and things learned need a saved summary. A boss gives either the completed or the passed XP, not both. Boss XP counts once a day: a later boss the same day adds only what a better result is worth, and still counts for medal gates. Things learned earn XP once a day at most.
 - The same proof can't earn XP twice.
 - A plan can set 5 to 50 XP per task, but can't change boss XP or the level rules. Apart from bosses, at most 250 XP counts per day.
 

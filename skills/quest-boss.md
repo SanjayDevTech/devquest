@@ -15,6 +15,8 @@ Bronze: fundamentals, easy to medium. Silver: medium, with follow-ups. Gold: med
 
 If `final_boss` is true, cover topics from every area of the plan, not just two.
 
+Boss XP counts once a day. If they fought one today, say that another adds XP only if it goes better.
+
 ## During
 
 Ask one thing at a time. No hints, even if asked: say hints aren't allowed in a boss. Push on weak answers. Keep an eye on the time and move on to the second question around the halfway point.
